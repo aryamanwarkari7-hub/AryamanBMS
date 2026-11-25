@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Attendance & Payroll Summary Styles
+   ========================================================================== */
+
+/* Sleek Pay Days Formula Callout Strip */
+.attendance-formula-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.95rem;
+  background: linear-gradient(
+    135deg,
+    rgba(219, 234, 254, 0.45),
+    rgba(248, 250, 252, 0.95)
+  );
+  border: 1px solid rgba(32, 114, 175, 0.18);
+  border-left: 4px solid var(--primary-color, #2072af);
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  color: var(--text-secondary, #475569);
+  margin-bottom: 1rem;
+}
+
+.attendance-formula-strip .formula-icon {
+  color: var(--primary-color, #2072af);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.attendance-formula-strip .formula-title {
+  font-weight: var(--fw-bold);
+  color: var(--text-primary, #0f172a);
+  margin-right: 0.25rem;
+}
+
+.attendance-formula-strip .formula-body {
+  font-weight: 500;
+}
+
+.attendance-formula-strip .formula-note {
+  color: rgb(242, 102, 102);
+}
+
+/* When placed directly inside card-header, blend seamlessly without extra margin */
+.card-header .attendance-formula-strip {
+  margin-bottom: 0;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+}

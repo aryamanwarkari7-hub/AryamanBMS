@@ -1,3 +1,4 @@
+using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Extensions;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
@@ -29,6 +30,7 @@ namespace AryamanBMS.Controllers
         // Service
         private readonly ISalaryExcelImportService _salaryExcelImportService;
         private readonly ISalaryAttendanceSummaryService _salaryAttendanceSummaryService;
+        private readonly ILeaveAttendanceSalarySyncService _leaveSyncService;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
         public SalaryController(
@@ -37,6 +39,7 @@ namespace AryamanBMS.Controllers
       UserManager<ApplicationUserModel> userManager,
       ISalaryExcelImportService salaryExcelImportService,
       ISalaryAttendanceSummaryService salaryAttendanceSummaryService,
+      ILeaveAttendanceSalarySyncService leaveSyncService,
       IWebHostEnvironment webHostEnvironment,
       ApplicationDbContext context,
       INotificationService notificationService,
@@ -47,10 +50,23 @@ namespace AryamanBMS.Controllers
             _userManager = userManager;
             _salaryExcelImportService = salaryExcelImportService;
             _salaryAttendanceSummaryService = salaryAttendanceSummaryService;
+            _leaveSyncService = leaveSyncService;
             _webHostEnvironment = webHostEnvironment;
             _context = context;
             _notificationService = notificationService;
             _logger = logger;
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,HR,Master")]
+        public async Task<IActionResult> SyncLeaveAttendance(int? month = null, int? year = null)
+        {
+            int targetYear = year ?? (DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year);
+            int targetMonth = month ?? DateTime.Today.Month;
+            var result = await _leaveSyncService.SyncAllAsync(targetYear);
+            TempData["Success"] = result.Message;
+            return RedirectToAction(nameof(Index), new { month = targetMonth, year = targetYear });
         }
 
         [Authorize(Roles = "Admin,HR")]

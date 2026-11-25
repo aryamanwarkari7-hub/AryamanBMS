@@ -30,6 +30,8 @@ namespace AryamanBMS.Controllers
         private readonly IConfiguration _configuration;
         private readonly INotificationService _notificationService;
         private readonly IWorkingDayService _workingDayService;
+        private readonly IDailyWorkReportRepository _dailyWorkReportRepository;
+        private readonly ILeaveAttendanceSalarySyncService _leaveSyncService;
 
         private readonly ISalaryAttendanceSummaryService _salaryAttendanceSummaryService;
         private const decimal MonthlyPaidLeaveAccrual = 1.5m;
@@ -46,7 +48,9 @@ namespace AryamanBMS.Controllers
             ApplicationDbContext context,
             IConfiguration configuration,
             INotificationService notificationService,
-            IWorkingDayService workingDayService
+            IWorkingDayService workingDayService,
+            IDailyWorkReportRepository dailyWorkReportRepository,
+            ILeaveAttendanceSalarySyncService leaveSyncService
         )
         {
             _attendanceRepository = attendanceRepository;
@@ -59,6 +63,8 @@ namespace AryamanBMS.Controllers
             _configuration = configuration;
             _notificationService = notificationService;
             _workingDayService = workingDayService;
+            _dailyWorkReportRepository = dailyWorkReportRepository;
+            _leaveSyncService = leaveSyncService;
         }
 
         public async Task<IActionResult> Index()
@@ -229,6 +235,12 @@ namespace AryamanBMS.Controllers
             ViewBag.PaidLeaveBalance = await GetPaidLeaveBalanceAsOfAsync(
                 employee,
                 balanceReferenceDate
+            );
+
+            // Check if employee has submitted today's daily work report
+            ViewBag.HasSubmittedDwrToday = await _dailyWorkReportRepository.ExistsForDateAsync(
+                employee.Id,
+                DateTime.Today
             );
 
             return View(
@@ -617,6 +629,16 @@ namespace AryamanBMS.Controllers
                 TempData["Error"] = "Already checked out.";
                 return RedirectToAction(nameof(Index));
             }
+            bool hasSubmittedDwr = await _dailyWorkReportRepository.ExistsForDateAsync(
+                employee.Id,
+                DateTime.Today
+            );
+            if (!hasSubmittedDwr)
+            {
+                TempData["Error"] =
+                    "You must submit your Daily Work Report for today before checking out.";
+                return RedirectToAction(nameof(Index));
+            }
 
             attendance.CheckOutTime = DateTime.Now;
 
@@ -775,6 +797,17 @@ namespace AryamanBMS.Controllers
         }
 
         [Authorize(Roles = "Admin,HR,Master")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,HR,Master")]
+        public async Task<IActionResult> SyncLeaveAttendance(int? year = null)
+        {
+            int targetYear = year ?? (DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year);
+            var result = await _leaveSyncService.SyncAllAsync(targetYear);
+            TempData["Success"] = result.Message;
+            return RedirectToAction(nameof(Register));
+        }
+
         public async Task<IActionResult> Register(
             string? searchText,
             DateTime? fromDate,

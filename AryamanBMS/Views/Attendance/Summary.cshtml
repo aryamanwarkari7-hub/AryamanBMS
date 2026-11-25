@@ -18,14 +18,20 @@
 
     <div class="module-header-actions">
 
-        <a asp-action="Dashboard"
-           class="btn-app btn-secondary-app">
+        <form asp-action="SyncLeaveAttendance" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-app btn-primary-app"
+                    onclick="return confirm('Sync attendance records with approved leaves and calendar?');">
+                <i class="bi bi-arrow-repeat"></i> Sync Attendance
+            </button>
+        </form>
+
+        <a asp-action="Dashboard" class="btn-app btn-secondary-app">
             <i class="bi bi-grid"></i>
             Dashboard
         </a>
 
-        <a asp-action="Register"
-           class="btn-app btn-secondary-app">
+        <a asp-action="Register" class="btn-app btn-secondary-app">
             <i class="bi bi-table"></i>
             Register
         </a>
@@ -43,7 +49,7 @@
 
     <div class="stats-card">
         <div class="stats-label">Present</div>
-        <div class="stats-number">@Model.Sum(x => x.PresentCount)</div>
+        <div class="stats-number">@Model.Sum(x => x.PresentCount).ToString("0.##")</div>
     </div>
 
     <div class="stats-card">
@@ -88,8 +94,7 @@
                         Month
                     </label>
 
-                    <select name="month"
-                            class="app-select">
+                    <select name="month" class="app-select">
 
                         @for (int month = 1; month <= 12; month++)
                         {
@@ -121,8 +126,7 @@
                         Year
                     </label>
 
-                    <select name="year"
-                            class="app-select">
+                    <select name="year" class="app-select">
 
                         @for (int year = DateTime.Today.Year - 2;
                                                 year <= DateTime.Today.Year + 2;
@@ -148,8 +152,7 @@
 
                 <div class="filter-form-actions">
 
-                    <button type="submit"
-                            class="btn-app btn-primary-app">
+                    <button type="submit" class="btn-app btn-primary-app">
                         <i class="bi bi-search"></i>
                         Load
                     </button>
@@ -164,16 +167,21 @@
 
 </div>
 
-<div class="alert alert-info mb-3">
-    Attendance summary uses the same payable-days calculation as payroll.
-</div>
-
 <div class="app-card table-card">
 
-    <div class="card-header">
-        <h5 class="card-title">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="card-title mb-0">
             Attendance Summary - @ViewBag.Month/@ViewBag.Year
         </h5>
+
+        <div class="attendance-formula-strip">
+            <i class="bi bi-info-circle formula-icon"></i>
+            <div>
+                <span class="formula-title">Pay Days Formula:</span>
+                <span class="formula-body">Present + On Duty + Paid Leaves + Holidays + Week Offs</span>
+                <span class="formula-note">( Half-day credits : 0.5 Present + 0.5 Leave )</span>
+            </div>
+        </div>
     </div>
 
     <div class="card-body">
@@ -276,7 +284,7 @@
                                 </td>
 
                                 <td>
-                                    <strong>
+                                    <strong class="text-primary">
                                         @employee.PayDays.ToString("0.##")
                                     </strong>
                                 </td>

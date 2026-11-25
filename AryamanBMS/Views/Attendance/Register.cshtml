@@ -47,7 +47,8 @@
         @if (!isMaster)
         {
             <a asp-action="ExportExcel" asp-route-searchText="@ViewBag.SearchText" asp-route-fromDate="@ViewBag.FromDate"
-               asp-route-toDate="@ViewBag.ToDate" asp-route-statusFilter="@ViewBag.StatusFilter" class="btn-app btn-success-app">
+               asp-route-toDate="@ViewBag.ToDate" asp-route-statusFilter="@ViewBag.StatusFilter"
+               class="btn-app btn-success-app">
 
                 <i class="bi bi-file-earmark-excel"></i>
                 Export Excel
@@ -156,6 +157,14 @@
         <h5 class="card-title">
             Attendance List
         </h5>
+
+        <form asp-action="SyncLeaveAttendance" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-app btn-primary-app"
+                    onclick="return confirm('Sync all approved leaves into the attendance register?');">
+                <i class="bi bi-arrow-repeat"></i> Sync Attendance
+            </button>
+        </form>
 
     </div>
 
@@ -289,9 +298,9 @@
                                     <span
                                         title="Check In: @(attendance.CheckInTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckInTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                                            : "-") | Check Out: @(attendance.CheckOutTime.HasValue
+                                                                                                                                                                                                                                                                                                : "-") | Check Out: @(attendance.CheckOutTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckOutTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                                            : "-")">
+                                                                                                                                                                                                                                                                                                : "-")">
                                         @attendance.WorkingHours.ToString("0.00") hrs
                                     </span>
                                 </td>
