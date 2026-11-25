@@ -29,6 +29,7 @@ namespace AryamanBMS.Controllers
         private const int DeviceIdCookieDays = 365;
         private readonly IPasswordChangeLogService _passwordChangeLogService;
         private readonly ApplicationDbContext _context;
+        private readonly IDailyWorkReportRepository _dailyWorkReportRepository;
 
         public AccountController(
             SignInManager<ApplicationUserModel> signInManager,
@@ -40,7 +41,8 @@ namespace AryamanBMS.Controllers
             ILogger<AccountController> logger,
             ILoginHistoryService loginHistoryService,
             IPasswordChangeLogService passwordChangeLogService,
-            ApplicationDbContext context
+            ApplicationDbContext context,
+            IDailyWorkReportRepository dailyWorkReportRepository
         )
         {
             _signInManager = signInManager;
@@ -53,6 +55,7 @@ namespace AryamanBMS.Controllers
             _loginHistoryService = loginHistoryService;
             _passwordChangeLogService = passwordChangeLogService;
             _context = context;
+            _dailyWorkReportRepository = dailyWorkReportRepository;
         }
 
         // ==========================================
@@ -247,6 +250,39 @@ namespace AryamanBMS.Controllers
 
             if (user != null)
             {
+                // Check if user is linked to an active employee profile
+                var employee = await _employeeRepository.Employees.FirstOrDefaultAsync(e =>
+                    e.ApplicationUserId == user.Id && e.IsActive
+                );
+
+                if (employee != null)
+                {
+                    // Check if employee checked in today
+                    var todayAttendance =
+                        await _attendanceRepository.Attendances.FirstOrDefaultAsync(a =>
+                            a.EmployeeId == employee.Id && a.AttendanceDate.Date == DateTime.Today
+                        );
+
+                    if (todayAttendance != null && todayAttendance.CheckInTime != null)
+                    {
+                        bool hasSubmittedDwr = await _dailyWorkReportRepository.ExistsForDateAsync(
+                            employee.Id,
+                            DateTime.Today
+                        );
+
+                        if (!hasSubmittedDwr)
+                        {
+                            TempData["Error"] =
+                                "You cannot log out until you submit your Daily Work Report for today.";
+                            return RedirectToAction(
+                                "Index",
+                                "DailyWorkReport",
+                                new { mine = true }
+                            );
+                        }
+                    }
+                }
+
                 await SetActivityStatusAsync(user, "Offline");
             }
 

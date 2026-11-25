@@ -93,6 +93,7 @@
             currentController == "LeaveApplication" &&
             (currentAction == "MyPaidLeaveBalance" ||
              Context.Request.Query["mine"] == "true") ||
+             (currentController == "DailyWorkReport" && Context.Request.Query["mine"] == "true") ||
             currentController == "CompOffCredit" &&
             Context.Request.Query["mine"] == "true" ||
             currentController == "Employee" &&
@@ -154,8 +155,9 @@ currentController == "LeaveApplication" ||
     currentController == "PasswordChangeLog";
 
     bool isAttendanceActive =
-        !isMyWorkspaceActive &&
-        currentController == "Attendance";
+    !isMyWorkspaceActive &&
+    (currentController == "Attendance" ||
+     (currentController == "DailyWorkReport" && Context.Request.Query["mine"] != "true"));
 
     bool isLeaveActive =
         !isMyWorkspaceActive &&

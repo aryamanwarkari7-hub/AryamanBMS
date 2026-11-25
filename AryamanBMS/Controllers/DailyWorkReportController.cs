@@ -63,16 +63,40 @@ namespace AryamanBMS.Controllers
             var fDate = fromDate ?? new DateTime(now.Year, now.Month, 1);
             var tDate = toDate ?? now;
 
-            // Restrict employees to only their reports
+            // Restrict employees to only their reports, handle admin gracefully
             int? targetEmployeeId = null;
-            if (!isAdmin || mine)
+            if (mine)
             {
+                if (currentEmployee == null)
+                {
+                    if (isAdmin)
+                    {
+                        // Admin without linked employee profile falls back to viewing team reports
+                        mine = false;
+                        targetEmployeeId = employeeId;
+                    }
+                    else
+                    {
+                        TempData["Error"] =
+                            "Your user account is not linked to an employee profile.";
+                        return RedirectToAction("Index", "Home");
+                    }
+                }
+                else
+                {
+                    targetEmployeeId = currentEmployee.Id;
+                }
+            }
+            else if (!isAdmin)
+            {
+                // Regular employees always see only their own reports
                 if (currentEmployee == null)
                 {
                     TempData["Error"] = "Your user account is not linked to an employee profile.";
                     return RedirectToAction("Index", "Home");
                 }
                 targetEmployeeId = currentEmployee.Id;
+                mine = true;
             }
             else
             {
