@@ -14,6 +14,11 @@
         public decimal MonthlyAccrual { get; set; }
         public decimal ProratedEntitlement { get; set; }
 
+        // --- NEW: Accrued till date properties ---
+        public decimal AccruedToDateEntitlement { get; set; }
+        public decimal CurrentBalance { get; set; }
+        public string AccrualMonthLabel { get; set; } = string.Empty;
+
         public decimal CarryForwardDays { get; set; }
 
         public decimal PaidUsed { get; set; }

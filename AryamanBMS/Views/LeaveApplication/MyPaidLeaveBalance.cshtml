@@ -20,8 +20,7 @@
                 <select name="year" class="app-select">
                     @foreach (int optionYear in ViewBag.YearOptions)
                     {
-                        <option value="@optionYear"
-                                selected="@(optionYear == selectedYear)">
+                        <option value="@optionYear" selected="@(optionYear == selectedYear)">
                             @optionYear-@((optionYear + 1).ToString()[2..])
                         </option>
                     }
@@ -34,9 +33,7 @@
                     Apply
                 </button>
 
-                <a asp-action="MyPaidLeaveBalance"
-                   asp-controller="LeaveApplication"
-                   class="btn-app btn-secondary-app">
+                <a asp-action="MyPaidLeaveBalance" asp-controller="LeaveApplication" class="btn-app btn-secondary-app">
                     <i class="bi bi-arrow-counterclockwise"></i>
                     Reset
                 </a>
@@ -71,103 +68,118 @@
 
             <div class="stats-card">
                 <div class="stats-label">Earned this FY</div>
-                <div class="stats-number">@Model.ProratedEntitlement.ToString("0.##") / @Model.AnnualEntitlement.ToString("0.##")</div>
-            </div>
+                <div class="stats-number">@Model.ProratedEntitlement.ToString("0.##") /
+                    @Model.AnnualEntitlement.ToString("0.##")</div>
+                </div>
 
-            <div class="stats-card">
-                <div class="stats-label">Carry Forward</div>
-                <div class="stats-number">@Model.CarryForwardDays.ToString("0.##")</div>
-            </div>
+                <div class="stats-card">
+                    <div class="stats-label">Carry Forward</div>
+                    <div class="stats-number">@Model.CarryForwardDays.ToString("0.##")</div>
+                </div>
 
-            <div class="stats-card">
-                <div class="stats-label">Total Annual Leave</div>
-                <div class="stats-number">
-                    @((Model.ProratedEntitlement + Model.CarryForwardDays).ToString("0.##"))
+                <div class="stats-card">
+                    <div class="stats-label">Total Annual Leave</div>
+                    <div class="stats-number">
+                        @((Model.ProratedEntitlement + Model.CarryForwardDays).ToString("0.##"))
+                    </div>
+                </div>
+
+                <div class="stats-card">
+                    <div class="stats-label">Used Paid Leaves</div>
+                    <div class="stats-number">@Model.PaidLeaveUsed.ToString("0.##") / @((Model.ProratedEntitlement +
+                                            Model.CarryForwardDays).ToString("0.##"))</div>
+                    </div>
+
+                    <div class="stats-card">
+                        <div class="stats-label">Pending Approvals</div>
+                        <div class="stats-number">@Model.PendingPaidLeaveReserved.ToString("0.##")</div>
+                    </div>
+
+                    <div class="stats-card stats-card-primary">
+                        <div class="stats-label">Available Balance</div>
+                        <div class="stats-number">@Model.PaidLeaveBalance.ToString("0.##") / @((Model.ProratedEntitlement +
+                                                Model.CarryForwardDays).ToString("0.##"))</div>
+                        </div>
+                    </div>
+
+                    <div class="card-header px-0">
+                        <h5 class="card-title">Birthday Leave Summary</h5>
+                    </div>
+
+                    <div class="leave-balance-card-grid">
+                        <div class="stats-card">
+                            <div class="stats-label">Birthday Leave Entitlement</div>
+                            <div class="stats-number">
+                                @Model.BirthdayLeave.Entitlement.ToString("0.##")
+                            </div>
+                        </div>
+
+                        <div class="stats-card">
+                            <div class="stats-label">Birthday Leave Used</div>
+                            <div class="stats-number">
+                                @Model.BirthdayLeave.Used.ToString("0.##")
+                            </div>
+                        </div>
+
+                        <div class="stats-card stats-card-primary">
+                            <div class="stats-label">Birthday Leave Available</div>
+                            <div class="stats-number">
+                                @Model.BirthdayLeave.Available.ToString("0.##")
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
+            <div class="app-card table-card mt-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Monthly Leave Passbook</h5>
+                    <span class="text-muted" style="font-size: 0.8rem;">
+                        <i class="bi bi-info-circle text-primary me-1"></i>
+                        Balance Left = Starting Balance + Earned - Taken
+                    </span>
+                </div>
 
-            <div class="stats-card">
-                <div class="stats-label">Used Paid Leaves</div>
-                <div class="stats-number">@Model.PaidLeaveUsed.ToString("0.##") / @((Model.ProratedEntitlement + Model.CarryForwardDays).ToString("0.##"))</div>
-            </div>
-
-            <div class="stats-card">
-                <div class="stats-label">Pending Approvals</div>
-                <div class="stats-number">@Model.PendingPaidLeaveReserved.ToString("0.##")</div>
-            </div>
-
-            <div class="stats-card stats-card-primary">
-                <div class="stats-label">Available Balance</div>
-                <div class="stats-number">@Model.PaidLeaveBalance.ToString("0.##") / @((Model.ProratedEntitlement + Model.CarryForwardDays).ToString("0.##"))</div>
-            </div>
-        </div>
-
-        <div class="card-header px-0">
-            <h5 class="card-title">Birthday Leave Summary</h5>
-        </div>
-
-        <div class="leave-balance-card-grid">
-            <div class="stats-card">
-                <div class="stats-label">Birthday Leave Entitlement</div>
-                <div class="stats-number">
-                    @Model.BirthdayLeave.Entitlement.ToString("0.##")
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="app-table">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th class="text-center">Starting Balance</th>
+                                    <th class="text-center">Earned (+)</th>
+                                    <th class="text-center">Taken (-)</th>
+                                    <th class="text-center">Balance Left</th>
+                                    <th>Notes & Activity</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var credit in Model.MonthlyCredits)
+                                {
+                                    <tr
+                                        class="@(credit.IsCurrentMonth ? "table-active" : "") @(credit.IsFutureMonth ? "text-muted" : "")">
+                                        <td>
+                                            <strong>@credit.MonthLabel</strong>
+                                            @if (credit.IsCurrentMonth)
+                                            {
+                                                <span class="badge bg-primary ms-1" style="font-size: 0.7rem;">Current</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">@credit.StartingBalance.ToString("0.##")</td>
+                                        <td class="text-center text-success fw-semibold">
+                                            @(credit.Credit > 0 ? $"+{credit.Credit:0.##}" : "0")
+                                        </td>
+                                        <td class="text-center @(credit.Used > 0 ? "text-danger fw-semibold" : "")">
+                                            @(credit.Used > 0 ? $"-{credit.Used:0.##}" : "0")
+                                        </td>
+                                        <td class="text-center fw-bold text-primary">
+                                            @credit.BalanceLeft.ToString("0.##")
+                                        </td>
+                                        <td>@credit.Remarks</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-
-            <div class="stats-card">
-                <div class="stats-label">Birthday Leave Used</div>
-                <div class="stats-number">
-                    @Model.BirthdayLeave.Used.ToString("0.##")
-                </div>
-            </div>
-
-            <div class="stats-card stats-card-primary">
-                <div class="stats-label">Birthday Leave Available</div>
-                <div class="stats-number">
-                    @Model.BirthdayLeave.Available.ToString("0.##")
-                </div>
-            </div>
-        </div>
-
-    </div>
-</div>
-<div class="app-card table-card mt-3">
-    <div class="card-header">
-        <h5 class="card-title">Monthly Paid Leave Credit</h5>
-    </div>
-
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="app-table">
-                <thead>
-                    <tr>
-                        <th>Month</th>
-                        <th>Credit</th>
-                        <th>Remarks</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var credit in Model.MonthlyCredits)
-                    {
-                        <tr>
-                            <td>@credit.MonthLabel</td>
-                            <td>
-                                <strong>@credit.Credit.ToString("0.##")</strong>
-                            </td>
-                            <td>@credit.Remarks</td>
-                        </tr>
-                    }
-
-                    <tr>
-                        <td><strong>Current FY Total</strong></td>
-                        <td>
-                            <strong>@Model.MonthlyCredits.Sum(x => x.Credit).ToString("0.##")</strong>
-                        </td>
-                        <td>-</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>

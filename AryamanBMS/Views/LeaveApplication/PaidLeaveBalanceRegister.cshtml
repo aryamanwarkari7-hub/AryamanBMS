@@ -1,4 +1,4 @@
-﻿@model List<AryamanBMS.ViewModels.EmployeePaidLeaveBalanceViewModel>
+@model List<AryamanBMS.ViewModels.EmployeePaidLeaveBalanceViewModel>
 
 @{
     bool isMaster = User.IsInRole("Master");
@@ -105,28 +105,42 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="year" value="@ViewBag.SelectedYear" />
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Recalculate leave allocations for all employees for this financial year?');">
-                <i class="bi bi-arrow-repeat"></i> Recalculate All Balances
+                    onclick="return confirm('Recalculate and synchronize all leaves, attendance, and salary records for this financial year?');">
+                <i class="bi bi-arrow-repeat"></i> Recalculate & Sync All
             </button>
         </form>
     </div>
 
     <div class="card-body">
+        <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center gap-2 text-muted"
+             style="font-size: 0.85rem;">
+            <i class="bi bi-info-circle text-primary fs-6"></i>
+            <div>
+                <strong>Till Date:</strong> Prorated leaves earned up to current month (1.5 days/month) &bull;
+                <strong>Yearly:</strong> Full annual quota (18 days) &bull;
+                <strong>Current Balance:</strong> Available leaves earned to date.
+            </div>
+        </div>
         <div class="table-responsive">
             <table class="table app-table">
                 <thead>
                     <tr>
-                        <th>#</th>
-                        <th>Employee Code</th>
-                        <th>Employee Name</th>
-                        <th>Joining Date</th>
-                        <th>FY Period</th>
-                        <th>Entitlement</th>
-                        <th>Carry Forward</th>
-                        <th>Used Paid</th>
-                        <th>Pending Reserved</th>
-                        <th>Balance</th>
-                        <th>Birthday Leave</th>
+                        <th rowspan="2" class="align-middle">#</th>
+                        <th rowspan="2" class="align-middle">Employee Code</th>
+                        <th rowspan="2" class="align-middle">Employee Name</th>
+                        <th rowspan="2" class="align-middle">Joining Date</th>
+                        <th colspan="2" class="text-center border-bottom">Entitlement</th>
+                        <th rowspan="2" class="align-middle">Carry Forward</th>
+                        <th rowspan="2" class="align-middle">Used Paid</th>
+                        <th rowspan="2" class="align-middle">Pending Approvals</th>
+                        <th colspan="2" class="text-center border-bottom">Balance</th>
+                        <th rowspan="2" class="align-middle">Birthday Leave</th>
+                    </tr>
+                    <tr>
+                        <th class="text-center text-nowrap">Till Date</th>
+                        <th class="text-center text-nowrap">Yearly</th>
+                        <th class="text-center text-nowrap">Till Date</th>
+                        <th class="text-center text-nowrap">Yearly</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -140,8 +154,16 @@
                                 <td>@item.EmployeeCode</td>
                                 <td>@item.EmployeeName</td>
                                 <td>@item.JoiningDate.ToString("dd-MMM-yyyy")</td>
-                                <td>@item.FinancialYearLabel</td>
-                                <td>@item.ProratedEntitlement.ToString("0.##")</td>
+                                
+                                <!-- Entitlement: Till Date -->
+                                <td class="text-center fw-semibold">
+                                    @item.AccruedToDateEntitlement.ToString("0.##")
+                                </td>
+                                <!-- Entitlement: Yearly -->
+                                <td class="text-center text-muted">
+                                    @item.ProratedEntitlement.ToString("0.##")
+                                </td>
+                                <!-- Carry Forward -->
                                 <td>
                                     @if (isMaster)
                                     {
@@ -152,14 +174,11 @@
                                         <form asp-action="UpdatePaidLeaveCarryForward" asp-controller="LeaveApplication"
                                               method="post" class="d-flex gap-2 align-items-center">
                                             @Html.AntiForgeryToken()
-
                                             <input type="hidden" name="employeeId" value="@item.EmployeeId" />
                                             <input type="hidden" name="year" value="@selectedYear" />
-
                                             <input type="number" name="carryForwardDays"
                                                    value="@item.CarryForwardDays.ToString("0.##")" min="0" step="0.5" class="app-input"
                                                    style="max-width: 90px;" />
-
                                             <button type="submit" class="btn-app btn-secondary-app btn-icon"
                                                     title="Update carry forward">
                                                 <i class="bi bi-check-lg"></i>
@@ -167,6 +186,7 @@
                                         </form>
                                     }
                                 </td>
+                                <!-- Used Paid -->
                                 <td>
                                     @if (item.PaidUsed > 0)
                                     {
@@ -181,14 +201,20 @@
                                         <span>0</span>
                                     }
                                 </td>
+                                <!-- Pending Approvals -->
                                 <td>@item.PendingPaidLeaveReserved.ToString("0.##")</td>
-                                <td>
+                                <!-- Balance: Till Date -->
+                                <td class="text-center">
+                                    <strong class="text-primary">@item.CurrentBalance.ToString("0.##")</strong>
+                                </td>
+                                <!-- Balance: Yearly -->
+                                <td class="text-center text-muted">
                                     <strong>@item.PaidBalance.ToString("0.##")</strong>
                                 </td>
+                                <!-- Birthday Leave -->
                                 <td>
                                     <span>
-                                        @item.BirthdayLeave.Available.ToString("0.##")
-                                        available
+                                        @item.BirthdayLeave.Available.ToString("0.##") available
                                     </span>
                                     <small class="text-muted d-block">
                                         Used: @item.BirthdayLeave.Used.ToString("0.##") / 1
@@ -200,7 +226,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="10" class="text-center text-muted">
+                            <td colspan="12" class="text-center text-muted">
                                 No employees found.
                             </td>
                         </tr>
@@ -313,20 +339,20 @@
                         totalUnpaid += item.unpaidDays;
 
                         rows += `
-                            <tr>
-                                <td class="fw-bold">${item.applicationNumber}</td>
-                                <td>${item.leaveType}</td>
-                                <td><small>${item.fromDate} to ${item.toDate}</small></td>
-                                <td class="text-end">${item.numberOfDays}</td>
-                                <td class="text-end fw-bold text-primary">${item.paidDays}</td>
-                                <td class="text-end ${item.unpaidDays > 0 ? 'text-danger fw-bold' : 'text-muted'}">${item.unpaidDays}</td>
-                                <td class="text-center">
-                                    <a href="/LeaveApplication/Details/${item.id}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Application Details">
-                                        <i class="bi bi-eye"></i> View
-                                    </a>
-                                </td>
-                            </tr>
-                        `;
+                                                                            <tr>
+                                                                                <td class="fw-bold">${item.applicationNumber}</td>
+                                                                                <td>${item.leaveType}</td>
+                                                                                <td><small>${item.fromDate} to ${item.toDate}</small></td>
+                                                                                <td class="text-end">${item.numberOfDays}</td>
+                                                                                <td class="text-end fw-bold text-primary">${item.paidDays}</td>
+                                                                                <td class="text-end ${item.unpaidDays > 0 ? 'text-danger fw-bold' : 'text-muted'}">${item.unpaidDays}</td>
+                                                                                <td class="text-center">
+                                                                                    <a href="/LeaveApplication/Details/${item.id}" target="_blank" class="btn btn-icon btn-primary-app" title="View Application Details">
+                                                                                        <i class="bi bi-eye"></i> 
+                                                                                    </a>
+                                                                                </td>
+                                                                            </tr>
+                                                                        `;
                     });
 
                     tbody.innerHTML = rows;

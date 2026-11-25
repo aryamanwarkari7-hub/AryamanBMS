@@ -31,6 +31,8 @@ namespace AryamanBMS.Controllers
         private readonly ICompOffUsageRepository _compOffUsageRepository;
         private readonly INotificationService _notificationService;
         private readonly IWorkingDayService _workingDayService;
+
+        private readonly ILeaveAttendanceSalarySyncService _leaveSyncService;
         private readonly ILogger<LeaveApplicationController> _logger;
         private const decimal AnnualPaidLeaveEntitlement = 18m;
         private const decimal MonthlyPaidLeaveAccrual = 1.5m;
@@ -49,6 +51,7 @@ namespace AryamanBMS.Controllers
             ILeaveBalanceRepository leaveBalanceRepository,
             INotificationService notificationService,
             IWorkingDayService workingDayService,
+            ILeaveAttendanceSalarySyncService leaveSyncService,
             ILogger<LeaveApplicationController> logger
         )
         {
@@ -63,6 +66,7 @@ namespace AryamanBMS.Controllers
             _compOffUsageRepository = compOffUsageRepository;
             _notificationService = notificationService;
             _workingDayService = workingDayService;
+            _leaveSyncService = leaveSyncService;
             _logger = logger;
         }
 
@@ -1706,13 +1710,26 @@ namespace AryamanBMS.Controllers
                 x => x.BirthdayUsed
             );
 
+            // Determine accrual reference date: if viewing current FY, accrue up to today; if past FY, all 12 months; if future, 0
+            DateTime accrualRefDate = today < fyStart ? fyStart : (today > fyEnd ? fyEnd : today);
+            string accrualMonthLabel = accrualRefDate.ToString("MMM yyyy");
+
             var model = employees
                 .Select(employee =>
                 {
+                    // Full-year entitlement (e.g. 18.0)
                     decimal entitlement = GetProratedPaidLeaveEntitlement(
                         employee.JoiningDate,
                         fyStart
                     );
+
+                    // Till-date prorated entitlement (accrued from April up to current month)
+                    decimal accruedToDate = BuildPaidLeaveMonthlyCredits(
+                            employee.JoiningDate,
+                            fyStart
+                        )
+                        .Where(x => x.MonthStart.Date <= accrualRefDate.Date)
+                        .Sum(x => x.Credit);
 
                     decimal carryForwardDays = carryForwardMap.TryGetValue(
                         employee.Id,
@@ -1723,9 +1740,16 @@ namespace AryamanBMS.Controllers
 
                     decimal used = usedMap.TryGetValue(employee.Id, out var value) ? value : 0m;
 
+                    // Full-year balance before pending
                     decimal balanceBeforePending = Math.Max(
                         0,
                         carryForwardDays + entitlement - used
+                    );
+
+                    // Till-date balance before pending
+                    decimal currentBalanceBeforePending = Math.Max(
+                        0,
+                        carryForwardDays + accruedToDate - used
                     );
 
                     decimal pendingRequested = pendingMap.TryGetValue(
@@ -1755,10 +1779,13 @@ namespace AryamanBMS.Controllers
                         AnnualEntitlement = AnnualPaidLeaveEntitlement,
                         MonthlyAccrual = MonthlyPaidLeaveAccrual,
                         ProratedEntitlement = entitlement,
+                        AccruedToDateEntitlement = accruedToDate,
                         CarryForwardDays = carryForwardDays,
                         PaidUsed = used,
                         PendingPaidLeaveReserved = pendingReserved,
-                        PaidBalance = Math.Max(0, balanceBeforePending - pendingReserved),
+                        PaidBalance = Math.Max(0, balanceBeforePending - pendingReserved), // Year-End projected balance
+                        CurrentBalance = Math.Max(0, currentBalanceBeforePending - pendingReserved), // Till-Date active balance
+                        AccrualMonthLabel = accrualMonthLabel,
                         BirthdayLeave = new BirthdayLeaveBalanceViewModel
                         {
                             Entitlement = 1m,
@@ -1900,8 +1927,8 @@ namespace AryamanBMS.Controllers
 
             await _leaveBalanceRepository.SaveAsync();
 
-            // Automatically re-evaluate all approved leaves for this employee in this FY
-            await RecalculateEmployeePaidLeavesAsync(employeeId, year);
+            // Automatically re-evaluate and sync leaves, attendance, and salary for this employee in this FY
+            await _leaveSyncService.SyncEmployeeAsync(employeeId, year);
 
             TempData["Success"] =
                 $"Paid leave carry forward updated and historical leaves recalculated for {employee.FullName} ({employee.EmployeeCode}).";
@@ -2740,8 +2767,74 @@ namespace AryamanBMS.Controllers
                 );
             }
 
-            decimal paidLeaveUsed =
-                await approvedLeavesQuery.SumAsync(x => (decimal?)x.PaidDays) ?? 0m;
+            var approvedLeaves = await approvedLeavesQuery.ToListAsync();
+            decimal paidLeaveUsed = approvedLeaves.Sum(x => x.PaidDays);
+
+            // Fetch day-wise breakdown for accurate month-by-month usage
+            var approvedLeaveIds = approvedLeaves.Select(x => x.Id).ToList();
+            var approvedLeaveDays = await _leaveApplicationDayRepository
+                .LeaveApplicationDays.AsNoTracking()
+                .Where(x => approvedLeaveIds.Contains(x.LeaveApplicationId) && x.Status == "Active")
+                .ToListAsync();
+
+            DateTime today = DateTime.Today;
+
+            // Compute dynamic passbook for each month (StartingBalance + Credit - Used = BalanceLeft)
+            decimal runningBalance = carryForwardDays;
+
+            foreach (var mc in monthlyCredits)
+            {
+                var monthStart = mc.MonthStart;
+                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+                bool isCurrentMonth = (
+                    today.Year == monthStart.Year && today.Month == monthStart.Month
+                );
+                bool isFutureMonth = (monthStart > today);
+
+                mc.IsCurrentMonth = isCurrentMonth;
+                mc.IsFutureMonth = isFutureMonth;
+
+                if (employee.JoiningDate.Date > monthEnd)
+                {
+                    mc.StartingBalance = 0m;
+                    mc.Used = 0m;
+                    mc.BalanceLeft = 0m;
+                    continue;
+                }
+
+                // Calculate paid leaves taken in this specific month
+                decimal usedInMonth = approvedLeaveDays.Any()
+                    ? approvedLeaveDays
+                        .Where(d => d.LeaveDate >= monthStart && d.LeaveDate <= monthEnd)
+                        .Sum(d => d.PaidDays)
+                    : approvedLeaves
+                        .Where(l =>
+                            l.FromDate.Year == monthStart.Year
+                            && l.FromDate.Month == monthStart.Month
+                        )
+                        .Sum(l => l.PaidDays);
+
+                mc.StartingBalance = runningBalance;
+                mc.Used = usedInMonth;
+                mc.BalanceLeft = Math.Max(0, runningBalance + mc.Credit - usedInMonth);
+
+                // Balance left rolls forward as next month's starting balance
+                runningBalance = mc.BalanceLeft;
+
+                if (usedInMonth > 0)
+                {
+                    mc.Remarks = $"{usedInMonth.ToString("0.##")} day(s) paid leave taken";
+                }
+                else if (isCurrentMonth)
+                {
+                    mc.Remarks = "Current active month";
+                }
+                else if (isFutureMonth)
+                {
+                    mc.Remarks = "Projected accrual";
+                }
+            }
 
             var pendingLeavesQuery = _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
@@ -2768,17 +2861,35 @@ namespace AryamanBMS.Controllers
             decimal pendingRequestedDays =
                 await pendingLeavesQuery.SumAsync(x => (decimal?)x.NumberOfDays) ?? 0m;
 
+            DateTime accrualRefDate = today < fyStart ? fyStart : (today > fyEnd ? fyEnd : today);
+            string accrualMonthLabel = accrualRefDate.ToString("MMM yyyy");
+
+            // Till-date prorated entitlement (accrued from April up to current month)
+            decimal accruedToDate = monthlyCredits
+                .Where(x => x.MonthStart.Date <= accrualRefDate.Date)
+                .Sum(x => x.Credit);
+
+            // Full year balance before pending
             decimal balanceBeforePending = Math.Max(
                 0,
                 carryForwardDays + proratedEntitlement - paidLeaveUsed
             );
 
+            // Till-date active balance before pending
+            decimal currentBalanceBeforePending = Math.Max(
+                0,
+                carryForwardDays + accruedToDate - paidLeaveUsed
+            );
+
             decimal pendingPaidLeaveReserved = Math.Min(pendingRequestedDays, balanceBeforePending);
 
-            decimal paidLeaveBalance = Math.Max(0, balanceBeforePending - pendingPaidLeaveReserved);
+            decimal paidLeaveBalance = Math.Max(0, balanceBeforePending - pendingPaidLeaveReserved); // Year-End projected
+            decimal currentBalance = Math.Max(
+                0,
+                currentBalanceBeforePending - pendingPaidLeaveReserved
+            ); // Till-Date available
 
             decimal paidDaysForRequest = Math.Min(requestedDays, paidLeaveBalance);
-
             decimal unpaidDaysForRequest = Math.Max(0, requestedDays - paidDaysForRequest);
 
             return new PaidLeaveBalanceSnapshotViewModel
@@ -2788,6 +2899,9 @@ namespace AryamanBMS.Controllers
                 AnnualEntitlement = AnnualPaidLeaveEntitlement,
                 MonthlyAccrual = MonthlyPaidLeaveAccrual,
                 ProratedEntitlement = proratedEntitlement,
+                AccruedToDateEntitlement = accruedToDate,
+                CurrentBalance = currentBalance,
+                AccrualMonthLabel = accrualMonthLabel,
                 CarryForwardDays = carryForwardDays,
                 PaidLeaveUsed = paidLeaveUsed,
                 PendingPaidLeaveReserved = pendingPaidLeaveReserved,
@@ -2967,21 +3081,11 @@ namespace AryamanBMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin,HR")]
+        [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> RecalculateAllPaidLeaveBalances(int year)
         {
-            var employees = await _employeeRepository
-                .Employees.Where(e => e.IsActive && e.IsEligibleForPaidLeave)
-                .Select(e => e.Id)
-                .ToListAsync();
-
-            foreach (var empId in employees)
-            {
-                await RecalculateEmployeePaidLeavesAsync(empId, year);
-            }
-
-            TempData["Success"] =
-                $"Successfully recalculated paid leave allocations for all active employees for FY {year}-{year + 1}.";
+            var result = await _leaveSyncService.SyncAllAsync(year);
+            TempData["Success"] = result.Message;
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }
 
