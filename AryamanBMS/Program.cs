@@ -1,4 +1,8 @@
+using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Data;
+// Database context for the application
+using AryamanBMS.Database.Context;
 using AryamanBMS.Hubs;
 using AryamanBMS.Middleware;
 using AryamanBMS.Models;
@@ -14,11 +18,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 
-// Database context for the application
-using AryamanBMS.Database.Context;
-using AryamanBMS.Business.Interfaces;
-using AryamanBMS.Business.Services;
-
 // =============================
 // APPLICATION HOST AND CONFIGURATION
 // =============================
@@ -27,117 +26,88 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' is not configured.");
+        "Connection string 'DefaultConnection' is not configured."
+    );
 
 // =============================
 // DATABASE REGISTRATION
 // =============================
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseMySql(
-    connectionString,
-    new MySqlServerVersion(new Version(8, 0, 43))
-    );
+    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 43)));
 });
 
 builder.Services.AddDbContext<LocationDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<AttendanceCalendarDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<PasswordChangeLogDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<CompanyProfileDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<GstConfigurationDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<FinancialAuditDocumentDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<PayrollConfigurationDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<LoginHistoryDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<NotificationDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<CalendarManualEventDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<NoticeDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<CompanyDocumentDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 builder.Services.AddDbContext<DailyWorkReportDbContext>(options =>
 {
-    options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString));
+    options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 });
 
 // Attendance working-day configuration
-builder.Services.Configure<WorkingDayOptions>(
-    builder.Configuration.GetSection("Attendance"));
+builder.Services.Configure<WorkingDayOptions>(builder.Configuration.GetSection("Attendance"));
 
 // IDENTITY, PASSWORD SECURITY, AND ACCOUNT LOCKOUT
-builder.Services
-    .AddIdentity<ApplicationUserModel, IdentityRole>(options =>
+builder
+    .Services.AddIdentity<ApplicationUserModel, IdentityRole>(options =>
     {
         options.Lockout.AllowedForNewUsers = true;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
@@ -173,7 +143,10 @@ builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IEmployeeAcademicRepository, EmployeeAcademicRepository>();
 
 builder.Services.AddScoped<IEmployeeDocumentRepository, EmployeeDocumentRepository>();
-builder.Services.AddScoped<IEmployeePreviousEmploymentRepository, EmployeePreviousEmploymentRepository>();
+builder.Services.AddScoped<
+    IEmployeePreviousEmploymentRepository,
+    EmployeePreviousEmploymentRepository
+>();
 
 builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 
@@ -291,6 +264,9 @@ builder.Services.AddScoped<IProposalTemplateRepository, ProposalTemplateReposito
 builder.Services.AddScoped<IDailyWorkReportRepository, DailyWorkReportRepository>();
 builder.Services.AddScoped<IDailyWorkReportService, DailyWorkReportService>();
 
+// Leave, Attendance & Salary Synchronization Service
+builder.Services.AddScoped<ILeaveAttendanceSalarySyncService, LeaveAttendanceSalarySyncService>();
+
 // =============================
 // APPLICATION SERVICES
 // =============================
@@ -298,6 +274,7 @@ builder.Services.AddScoped<IDailyWorkReportService, DailyWorkReportService>();
 builder.Services.AddScoped<ISalaryExcelImportService, SalaryExcelImportService>();
 builder.Services.AddScoped<IAttendanceSummaryCalculator, AttendanceSummaryCalculator>();
 builder.Services.AddScoped<ISalaryAttendanceSummaryService, SalaryAttendanceSummaryService>();
+builder.Services.AddScoped<ILeaveAttendanceSalarySyncService, LeaveAttendanceSalarySyncService>();
 
 // Employee services
 builder.Services.AddScoped<IEmployeeDocumentService, EmployeeDocumentService>();
@@ -315,7 +292,10 @@ builder.Services.AddScoped<IFinancialYearService, FinancialYearService>();
 builder.Services.AddScoped<IPurchaseReportService, PurchaseReportService>();
 builder.Services.AddScoped<IReceivablesReportService, ReceivablesReportService>();
 builder.Services.AddScoped<IPaymentReceiptTrackerService, PaymentReceiptTrackerService>();
-builder.Services.AddScoped<IAccountsFinanceDashboardRepository, AccountsFinanceDashboardRepository>();
+builder.Services.AddScoped<
+    IAccountsFinanceDashboardRepository,
+    AccountsFinanceDashboardRepository
+>();
 builder.Services.AddScoped<IAccountsFinanceDashboardService, AccountsFinanceDashboardService>();
 builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<IGstCalculationService, GstCalculationService>();
@@ -370,8 +350,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute(
-    "/System/NotFoundPage");
+app.UseStatusCodePagesWithReExecute("/System/NotFoundPage");
 
 // HTTPS, STATIC FILES, AND ROUTING
 app.UseHttpsRedirection();
@@ -387,9 +366,7 @@ app.UseMiddleware<UserActivityMiddleware>();
 app.UseAuthorization();
 
 // MVC DEFAULT ROUTE AND SIGNALR NOTIFICATION HUB
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Account}/{action=Login}/{id?}");
+app.MapControllerRoute(name: "default", pattern: "{controller=Account}/{action=Login}/{id?}");
 
 app.MapHub<NotificationHub>("/notificationHub");
 

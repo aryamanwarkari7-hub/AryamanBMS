@@ -3,58 +3,45 @@ using AryamanBMS.Models;
 
 namespace AryamanBMS.Business.Services
 {
-    public class AttendanceSummaryCalculator
-        : IAttendanceSummaryCalculator
+    public class AttendanceSummaryCalculator : IAttendanceSummaryCalculator
     {
         private readonly IWorkingDayService _workingDayService;
 
-        public AttendanceSummaryCalculator(
-            IWorkingDayService workingDayService)
+        public AttendanceSummaryCalculator(IWorkingDayService workingDayService)
         {
             _workingDayService = workingDayService;
         }
 
         public async Task<List<AttendanceSummaryResult>> CalculateAsync(
-            AttendanceSummaryCalculationInput input)
+            AttendanceSummaryCalculationInput input
+        )
         {
-            int totalDays = DateTime.DaysInMonth(
-                input.Year,
-                input.Month);
+            int totalDays = DateTime.DaysInMonth(input.Year, input.Month);
 
-            var startDate = new DateTime(
-                input.Year,
-                input.Month,
-                1);
+            var startDate = new DateTime(input.Year, input.Month, 1);
 
-            var endDate = new DateTime(
-                input.Year,
-                input.Month,
-                totalDays);
+            var endDate = new DateTime(input.Year, input.Month, totalDays);
 
             var summaries = new List<AttendanceSummaryResult>();
 
-            var employees = input.Employees
-                .Where(e =>
-                    e.JoiningDate.Date <= endDate &&
-                    (
-                        e.IsActive ||
-                        (
-                            e.LastWorkingDate.HasValue &&
-                            e.LastWorkingDate.Value.Date >= startDate
-                        )
-                    ))
+            var employees = input
+                .Employees.Where(e =>
+                    e.JoiningDate.Date <= endDate
+                    && (
+                        e.IsActive
+                        || (e.LastWorkingDate.HasValue && e.LastWorkingDate.Value.Date >= startDate)
+                    )
+                )
                 .OrderBy(e => e.EmployeeCode);
 
             foreach (var employee in employees)
             {
                 DateTime eligibleStart =
-                    employee.JoiningDate.Date > startDate
-                        ? employee.JoiningDate.Date
-                        : startDate;
+                    employee.JoiningDate.Date > startDate ? employee.JoiningDate.Date : startDate;
 
                 DateTime eligibleEnd =
-                    employee.LastWorkingDate.HasValue &&
-                    employee.LastWorkingDate.Value.Date < endDate
+                    employee.LastWorkingDate.HasValue
+                    && employee.LastWorkingDate.Value.Date < endDate
                         ? employee.LastWorkingDate.Value.Date
                         : endDate;
 
@@ -63,19 +50,18 @@ namespace AryamanBMS.Business.Services
                     continue;
                 }
 
-                decimal eligibleDays =
-                    (eligibleEnd - eligibleStart).Days + 1;
+                decimal eligibleDays = (eligibleEnd - eligibleStart).Days + 1;
 
-                var employeeAttendance = employee.Attendances
-                    .Where(a =>
-                        a.AttendanceDate.Date >= eligibleStart &&
-                        a.AttendanceDate.Date <= eligibleEnd)
+                var employeeAttendance = employee
+                    .Attendances.Where(a =>
+                        a.AttendanceDate.Date >= eligibleStart
+                        && a.AttendanceDate.Date <= eligibleEnd
+                    )
                     .GroupBy(a => a.AttendanceDate.Date)
                     .ToDictionary(
                         g => g.Key,
-                        g => g.OrderByDescending(
-                            a => a.AttendanceRecordId)
-                            .First());
+                        g => g.OrderByDescending(a => a.AttendanceRecordId).First()
+                    );
 
                 decimal presentCount = 0;
                 decimal markedAbsentCount = 0;
@@ -87,45 +73,123 @@ namespace AryamanBMS.Business.Services
                 decimal onDutyCount = 0;
                 decimal missingDays = 0;
 
-                for (var date = eligibleStart.Date;
-                     date <= eligibleEnd.Date;
-                     date = date.AddDays(1))
+                for (
+                    var date = eligibleStart.Date;
+                    date <= eligibleEnd.Date;
+                    date = date.AddDays(1)
+                )
                 {
-                    var workingDayStatus =
-                        await _workingDayService
-                            .GetDayStatusAsync(date);
+                    var workingDayStatus = await _workingDayService.GetDayStatusAsync(date);
 
-                    employeeAttendance.TryGetValue(
-                        date,
-                        out var attendance);
+                    employeeAttendance.TryGetValue(date, out var attendance);
 
-                    decimal attendanceValue =
-                        NormalizeDayValue(
-                            attendance?.AttendanceValue ?? 1m);
+                    decimal attendanceValue = NormalizeDayValue(attendance?.AttendanceValue ?? 1m);
 
-                    if (IsStatus(
-                        attendance?.Status,
-                        "P",
-                        "Present"))
+                    // 1. Holiday checked first (calendar & status priority)
+                    if (
+                        IsStatus(attendance?.Status, "H", "Holiday")
+                        || workingDayStatus == "Holiday"
+                    )
                     {
-                        presentCount += attendanceValue;
+                        holidayCount += 1m;
                         continue;
                     }
 
-                    if (IsStatus(
-                        attendance?.Status,
-                        "OD",
-                        "On Duty",
-                        "OnDuty"))
+                    // 2. Weekly Off checked before absences (Sundays, alternate Saturdays)
+                    if (
+                        IsStatus(attendance?.Status, "WO", "Week Off", "WeekOff", "Weekly Off")
+                        || workingDayStatus == "WeeklyOff"
+                    )
+                    {
+                        weekOffCount += 1m;
+                        continue;
+                    }
+
+                    // 3. On Duty
+                    if (IsStatus(attendance?.Status, "OD", "On Duty", "OnDuty"))
                     {
                         onDutyCount += attendanceValue;
                         continue;
                     }
 
-                    if (IsStatus(
-                        attendance?.Status,
-                        "A",
-                        "Absent"))
+                    // 4. Approved Leaves & Leave Status
+                    var dateApprovedLeaves = employee
+                        .ApprovedLeaves.Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
+                        .ToList();
+
+                    bool hasApprovedLeave =
+                        dateApprovedLeaves.Any() || IsStatus(attendance?.Status, "L", "Leave");
+
+                    if (hasApprovedLeave)
+                    {
+                        decimal leaveDayValue = dateApprovedLeaves.Any()
+                            ? Math.Min(1m, dateApprovedLeaves.Sum(l => GetLeaveDayValue(l, date)))
+                            : attendanceValue;
+
+                        leaveCount += leaveDayValue;
+
+                        if (dateApprovedLeaves.Any())
+                        {
+                            decimal paidLeaveValue = dateApprovedLeaves.Sum(l =>
+                            {
+                                decimal dateLeaveValue = GetLeaveDayValue(l, date);
+
+                                if (l.PaidDays <= 0)
+                                {
+                                    return 0m;
+                                }
+
+                                decimal paidRatio =
+                                    l.NumberOfDays <= 0 ? 0m : l.PaidDays / l.NumberOfDays;
+
+                                return Math.Min(
+                                    dateLeaveValue,
+                                    Math.Round(dateLeaveValue * paidRatio, 2)
+                                );
+                            });
+
+                            paidLeaveValue = Math.Min(paidLeaveValue, leaveDayValue);
+
+                            paidLeaveCount += paidLeaveValue;
+                            unpaidLeaveCount += leaveDayValue - paidLeaveValue;
+                        }
+                        else
+                        {
+                            unpaidLeaveCount += leaveDayValue;
+                        }
+
+                        // HALF-DAY LEAVE FIX:
+                        // If leave is 0.5, credit the remaining 0.5 to Present (unless marked explicitly absent)
+                        if (leaveDayValue < 1m)
+                        {
+                            decimal remainingHalf = 1m - leaveDayValue;
+                            if (IsStatus(attendance?.Status, "A", "Absent"))
+                            {
+                                markedAbsentCount += remainingHalf;
+                            }
+                            else
+                            {
+                                presentCount += remainingHalf;
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    // 5. Present
+                    if (IsStatus(attendance?.Status, "P", "Present"))
+                    {
+                        presentCount += attendanceValue;
+                        if (attendanceValue < 1m)
+                        {
+                            // Half-day present without approved leave: other half is absent
+                            markedAbsentCount += (1m - attendanceValue);
+                        }
+                        continue;
+                    }
+
+                    // 6. Marked Absent
+                    if (IsStatus(attendance?.Status, "A", "Absent"))
                     {
                         markedAbsentCount += attendanceValue;
 
@@ -137,140 +201,68 @@ namespace AryamanBMS.Business.Services
                         continue;
                     }
 
-                    if (IsStatus(
-                        attendance?.Status,
-                        "H",
-                        "Holiday") ||
-                        workingDayStatus == "Holiday")
+                    // 7. Missing Days: Only count past and today's dates as missing (NOT future dates!)
+                    if (date <= DateTime.Today)
                     {
-                        holidayCount += 1m;
-                        continue;
+                        missingDays += 1m;
                     }
-
-                    if (IsStatus(
-                        attendance?.Status,
-                        "WO",
-                        "Week Off",
-                        "WeekOff",
-                        "Weekly Off") ||
-                        workingDayStatus == "WeeklyOff")
-                    {
-                        weekOffCount += 1m;
-                        continue;
-                    }
-
-                    var dateApprovedLeaves = employee.ApprovedLeaves
-                        .Where(l =>
-                            l.FromDate.Date <= date &&
-                            l.ToDate.Date >= date)
-                        .ToList();
-
-                    if (dateApprovedLeaves.Any() ||
-                        IsStatus(
-                            attendance?.Status,
-                            "L",
-                            "Leave"))
-                    {
-                        decimal leaveDayValue = dateApprovedLeaves.Any()
-                            ? Math.Min(
-                                1m,
-                                dateApprovedLeaves.Sum(l =>
-                                    GetLeaveDayValue(l, date)))
-                            : attendanceValue;
-
-                        leaveCount += leaveDayValue;
-
-                        if (dateApprovedLeaves.Any())
-                        {
-                            decimal paidLeaveValue =
-                                dateApprovedLeaves.Sum(l =>
-                                {
-                                    decimal dateLeaveValue =
-                                        GetLeaveDayValue(l, date);
-
-                                    if (l.PaidDays <= 0)
-                                    {
-                                        return 0m;
-                                    }
-
-                                    decimal paidRatio =
-                                        l.NumberOfDays <= 0
-                                            ? 0m
-                                            : l.PaidDays /
-                                              l.NumberOfDays;
-
-                                    return Math.Min(
-                                        dateLeaveValue,
-                                        Math.Round(
-                                            dateLeaveValue * paidRatio,
-                                            2));
-                                });
-
-                            paidLeaveValue = Math.Min(
-                                paidLeaveValue,
-                                leaveDayValue);
-
-                            paidLeaveCount += paidLeaveValue;
-                            unpaidLeaveCount +=
-                                leaveDayValue - paidLeaveValue;
-                        }
-                        else
-                        {
-                            unpaidLeaveCount += leaveDayValue;
-                        }
-
-                        continue;
-                    }
-
-                    missingDays += 1m;
                 }
 
-                decimal absentCount =
-                    markedAbsentCount +
-                    missingDays +
-                    unpaidLeaveCount;
+                decimal absentCount = markedAbsentCount + missingDays + unpaidLeaveCount;
 
                 decimal payDays =
-                    presentCount +
-                    onDutyCount +
-                    holidayCount +
-                    weekOffCount +
-                    paidLeaveCount;
+                    presentCount + onDutyCount + holidayCount + weekOffCount + paidLeaveCount;
 
-                decimal workingDays =
-                    eligibleDays -
-                    holidayCount -
-                    weekOffCount;
+                decimal workingDays = eligibleDays - holidayCount - weekOffCount;
+
+                // Attendance % based on elapsed working days up to today
+                DateTime effectiveEnd =
+                    eligibleEnd.Date <= DateTime.Today ? eligibleEnd.Date : DateTime.Today;
+                decimal elapsedWorkingDays = 0m;
+                if (eligibleStart.Date <= effectiveEnd)
+                {
+                    for (var d = eligibleStart.Date; d <= effectiveEnd; d = d.AddDays(1))
+                    {
+                        var s = await _workingDayService.GetDayStatusAsync(d);
+                        if (s == "Working")
+                        {
+                            elapsedWorkingDays++;
+                        }
+                    }
+                }
 
                 decimal attendancePercentage =
-                    workingDays == 0
+                    elapsedWorkingDays == 0
                         ? 0
-                        : Math.Round(
-                            ((presentCount + onDutyCount) /
-                             workingDays) * 100,
-                            2);
-
-                summaries.Add(new AttendanceSummaryResult
+                        : Math.Round(((presentCount + onDutyCount) / elapsedWorkingDays) * 100, 2);
+                if (attendancePercentage > 100m)
                 {
-                    EmployeeId = employee.EmployeeId,
-                    EmployeeCode = employee.EmployeeCode,
-                    EmployeeName = employee.EmployeeName,
-                    Month = input.Month,
-                    Year = input.Year,
-                    PresentCount = presentCount,
-                    AbsentCount = absentCount,
-                    MarkedAbsentCount = markedAbsentCount,
-                    MissingDays = missingDays,
-                    LeaveCount = leaveCount,
-                    PaidLeaveCount = paidLeaveCount,
-                    UnpaidLeaveCount = unpaidLeaveCount,
-                    HolidayCount = holidayCount,
-                    WeekOffCount = weekOffCount,
-                    OnDutyCount = onDutyCount,
-                    TotalDays = eligibleDays,
-                    PayDays = payDays,
-                    AttendancePercentage = attendancePercentage
-                });
+                    attendancePercentage = 100m;
+                }
+
+                summaries.Add(
+                    new AttendanceSummaryResult
+                    {
+                        EmployeeId = employee.EmployeeId,
+                        EmployeeCode = employee.EmployeeCode,
+                        EmployeeName = employee.EmployeeName,
+                        Month = input.Month,
+                        Year = input.Year,
+                        PresentCount = presentCount,
+                        AbsentCount = absentCount,
+                        MarkedAbsentCount = markedAbsentCount,
+                        MissingDays = missingDays,
+                        LeaveCount = leaveCount,
+                        PaidLeaveCount = paidLeaveCount,
+                        UnpaidLeaveCount = unpaidLeaveCount,
+                        HolidayCount = holidayCount,
+                        WeekOffCount = weekOffCount,
+                        OnDutyCount = onDutyCount,
+                        TotalDays = eligibleDays,
+                        PayDays = payDays,
+                        AttendancePercentage = attendancePercentage,
+                    }
+                );
             }
 
             return summaries;
@@ -278,10 +270,10 @@ namespace AryamanBMS.Business.Services
 
         private static decimal GetLeaveDayValue(
             AttendanceSummaryLeaveInput leaveApplication,
-            DateTime date)
+            DateTime date
+        )
         {
-            if (leaveApplication.IsHalfDay &&
-                leaveApplication.FromDate.Date == date.Date)
+            if (leaveApplication.IsHalfDay && leaveApplication.FromDate.Date == date.Date)
             {
                 return 0.5m;
             }
@@ -294,9 +286,7 @@ namespace AryamanBMS.Business.Services
             return value == 0.5m ? 0.5m : 1m;
         }
 
-        private static bool IsStatus(
-            string? status,
-            params string[] validStatuses)
+        private static bool IsStatus(string? status, params string[] validStatuses)
         {
             if (string.IsNullOrWhiteSpace(status))
             {
@@ -304,10 +294,8 @@ namespace AryamanBMS.Business.Services
             }
 
             return validStatuses.Any(x =>
-                string.Equals(
-                    status.Trim(),
-                    x,
-                    StringComparison.OrdinalIgnoreCase));
+                string.Equals(status.Trim(), x, StringComparison.OrdinalIgnoreCase)
+            );
         }
     }
 }
