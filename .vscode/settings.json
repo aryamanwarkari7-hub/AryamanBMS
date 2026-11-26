@@ -1,0 +1,14 @@
+{
+  "dotnet.defaultSolution": "AryamanBMS.slnx",
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true,
+    "Publish": true
+  },
+  "search.exclude": {
+    "**/bin": true,
+    "**/obj": true,
+    "Publish": true,
+    ".code-review-graph": true
+  }
+}
