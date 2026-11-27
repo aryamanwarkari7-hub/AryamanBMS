@@ -222,7 +222,17 @@ namespace AryamanBMS.Controllers
 
             TempData["Success"] =
                 $"Daily Work Report for {model.ReportDate:dd-MM-yyyy} saved successfully.";
-            return RedirectToAction(nameof(Index), new { mine });
+            var monthStart = new DateTime(model.ReportDate.Year, model.ReportDate.Month, 1);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+            return RedirectToAction(
+                nameof(Index),
+                new
+                {
+                    fromDate = monthStart.ToString("yyyy-MM-dd"),
+                    toDate = monthEnd.ToString("yyyy-MM-dd"),
+                    mine = mine ? (bool?)true : null,
+                }
+            );
         }
 
         [HttpGet]
@@ -281,7 +291,17 @@ namespace AryamanBMS.Controllers
 
             TempData["Success"] =
                 $"Daily Work Report for {model.ReportDate:dd-MM-yyyy} updated successfully.";
-            return RedirectToAction(nameof(Index), new { mine });
+            var monthStart = new DateTime(model.ReportDate.Year, model.ReportDate.Month, 1);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+            return RedirectToAction(
+                nameof(Index),
+                new
+                {
+                    fromDate = monthStart.ToString("yyyy-MM-dd"),
+                    toDate = monthEnd.ToString("yyyy-MM-dd"),
+                    mine = mine ? (bool?)true : null,
+                }
+            );
         }
 
         [HttpGet]

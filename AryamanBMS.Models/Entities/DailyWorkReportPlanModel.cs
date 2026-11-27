@@ -14,11 +14,9 @@ namespace AryamanBMS.Models
 
         public int? ProjectId { get; set; }
 
-        [Required]
         [StringLength(150)]
         public string ProjectName { get; set; } = string.Empty;
 
-        [Required]
         [StringLength(250)]
         public string Activity { get; set; } = string.Empty;
 
@@ -28,7 +26,6 @@ namespace AryamanBMS.Models
         [Column(TypeName = "decimal(5,2)")]
         public decimal EstimatedEffortHours { get; set; } = 0m;
 
-        [Required]
         [StringLength(20)]
         public string Priority { get; set; } = "Medium";
 

@@ -327,7 +327,9 @@
                                 <div class="birthday-avatar-box @(item.IsToday ? "avatar-today" : "")">
                                     @if (!string.IsNullOrWhiteSpace(item.ProfilePhotoPath))
                                     {
-                                        <img src="@item.ProfilePhotoPath" alt="@item.EmployeeName" />
+                                        <img src="@item.ProfilePhotoPath" alt="@item.EmployeeName"
+                                             onerror="this.classList.add('d-none'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');" />
+                                        <span class="d-none">@GetInitials(item.EmployeeName)</span>
                                     }
                                     else
                                     {

@@ -90,8 +90,9 @@ namespace AryamanBMS.Business.Services
             // Remove completely empty rows from details
             var validDetails = model
                 .WorkDetails.Where(x =>
-                    !string.IsNullOrWhiteSpace(x.Activity)
-                    || !string.IsNullOrWhiteSpace(x.ProjectName)
+                    !string.IsNullOrWhiteSpace(x.ProjectName)
+                    || !string.IsNullOrWhiteSpace(x.Description)
+                    || !string.IsNullOrWhiteSpace(x.Activity)
                 )
                 .ToList();
 
@@ -108,8 +109,12 @@ namespace AryamanBMS.Business.Services
             // Remove completely empty rows from plans
             var validPlans = model
                 .NextDayPlans.Where(x =>
-                    !string.IsNullOrWhiteSpace(x.Activity)
-                    || !string.IsNullOrWhiteSpace(x.ProjectName)
+                    !string.IsNullOrWhiteSpace(x.ProjectName)
+                    || !string.IsNullOrWhiteSpace(x.Activity)
+                    || !string.IsNullOrWhiteSpace(x.Description)
+                    || !string.IsNullOrWhiteSpace(x.Dependencies)
+                    || !string.IsNullOrWhiteSpace(x.Issues)
+                    || x.EstimatedEffortHours > 0
                 )
                 .ToList();
 

@@ -54,6 +54,10 @@
             image.src = photoPath;
             image.alt = employeeName;
             image.className = "employee-welcome-photo";
+            image.onerror = function () {
+                visual.classList.add("employee-welcome-icon");
+                visual.innerHTML = '<i class="bi bi-person-workspace"></i>';
+            };
 
             visual.appendChild(image);
         } else {

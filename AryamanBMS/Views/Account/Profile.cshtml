@@ -1,4 +1,4 @@
-﻿@model AryamanBMS.ViewModels.AccountProfileViewModel
+@model AryamanBMS.ViewModels.AccountProfileViewModel
 
 @{
     ViewData["Title"] = "My Profile";
@@ -28,7 +28,11 @@
                 {
                     <img src="@Model.User.ProfilePhotoPath"
                          alt="Profile photo"
-                         class="profile-photo" />
+                         class="profile-photo"
+                         onerror="this.classList.add('d-none'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');" />
+                    <div class="profile-photo profile-photo-initials d-none">
+                        @Model.Initials
+                    </div>
                 }
                 else
                 {

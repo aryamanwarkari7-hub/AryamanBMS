@@ -1,4 +1,4 @@
-﻿using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
@@ -29,7 +29,6 @@ namespace AryamanBMS.Controllers
         private const int DeviceIdCookieDays = 365;
         private readonly IPasswordChangeLogService _passwordChangeLogService;
         private readonly ApplicationDbContext _context;
-        private readonly IDailyWorkReportRepository _dailyWorkReportRepository;
 
         public AccountController(
             SignInManager<ApplicationUserModel> signInManager,
@@ -41,8 +40,7 @@ namespace AryamanBMS.Controllers
             ILogger<AccountController> logger,
             ILoginHistoryService loginHistoryService,
             IPasswordChangeLogService passwordChangeLogService,
-            ApplicationDbContext context,
-            IDailyWorkReportRepository dailyWorkReportRepository
+            ApplicationDbContext context
         )
         {
             _signInManager = signInManager;
@@ -55,7 +53,6 @@ namespace AryamanBMS.Controllers
             _loginHistoryService = loginHistoryService;
             _passwordChangeLogService = passwordChangeLogService;
             _context = context;
-            _dailyWorkReportRepository = dailyWorkReportRepository;
         }
 
         // ==========================================
@@ -250,39 +247,6 @@ namespace AryamanBMS.Controllers
 
             if (user != null)
             {
-                // Check if user is linked to an active employee profile
-                var employee = await _employeeRepository.Employees.FirstOrDefaultAsync(e =>
-                    e.ApplicationUserId == user.Id && e.IsActive
-                );
-
-                if (employee != null)
-                {
-                    // Check if employee checked in today
-                    var todayAttendance =
-                        await _attendanceRepository.Attendances.FirstOrDefaultAsync(a =>
-                            a.EmployeeId == employee.Id && a.AttendanceDate.Date == DateTime.Today
-                        );
-
-                    if (todayAttendance != null && todayAttendance.CheckInTime != null)
-                    {
-                        bool hasSubmittedDwr = await _dailyWorkReportRepository.ExistsForDateAsync(
-                            employee.Id,
-                            DateTime.Today
-                        );
-
-                        if (!hasSubmittedDwr)
-                        {
-                            TempData["Error"] =
-                                "You cannot log out until you submit your Daily Work Report for today.";
-                            return RedirectToAction(
-                                "Index",
-                                "DailyWorkReport",
-                                new { mine = true }
-                            );
-                        }
-                    }
-                }
-
                 await SetActivityStatusAsync(user, "Offline");
             }
 
@@ -469,32 +433,10 @@ namespace AryamanBMS.Controllers
                     return RedirectToAction(nameof(Profile));
                 }
 
-                string croppedFolderPath = Path.Combine(
-                    _webHostEnvironment.WebRootPath,
-                    "uploads",
-                    "profile-photos"
-                );
-
-                Directory.CreateDirectory(croppedFolderPath);
-
-                string croppedFileName = $"{user.Id}{croppedExtension}";
-                string croppedFullPath = Path.Combine(croppedFolderPath, croppedFileName);
-
-                DeleteExistingProfilePhotoFiles(croppedFolderPath, user.Id);
-
-                await System.IO.File.WriteAllBytesAsync(croppedFullPath, bytes);
-
-                user.ProfilePhotoPath = BuildProfilePhotoUrl(croppedFileName);
-
-                var croppedResult = await _userManager.UpdateAsync(user);
-
-                if (!croppedResult.Succeeded)
-                {
-                    TempData["Error"] = "Profile photo could not be updated.";
-                    return RedirectToAction(nameof(Profile));
-                }
-
-                TempData["Success"] = "Profile photo updated successfully.";
+                bool savedCropped = await SaveProfilePhotoBytesAsync(user, bytes, croppedExtension);
+                TempData[savedCropped ? "Success" : "Error"] = savedCropped
+                    ? "Profile photo updated successfully."
+                    : "Profile photo could not be updated.";
                 return RedirectToAction(nameof(Profile));
             }
 
@@ -537,34 +479,56 @@ namespace AryamanBMS.Controllers
                 return RedirectToAction(nameof(Profile));
             }
 
-            string folderPath = Path.Combine(
-                _webHostEnvironment.WebRootPath,
-                "uploads",
-                "profile-photos"
-            );
+            bool saved = await SaveProfilePhotoBytesAsync(user, uploadedBytes, detectedExtension);
+            TempData[saved ? "Success" : "Error"] = saved
+                ? "Profile photo updated successfully."
+                : "Profile photo could not be updated.";
+            return RedirectToAction(nameof(Profile));
+        }
 
-            Directory.CreateDirectory(folderPath);
-
-            string fileName = $"{user.Id}{detectedExtension}";
-
-            string fullPath = Path.Combine(folderPath, fileName);
-
-            DeleteExistingProfilePhotoFiles(folderPath, user.Id);
-
-            await System.IO.File.WriteAllBytesAsync(fullPath, uploadedBytes);
-
-            user.ProfilePhotoPath = BuildProfilePhotoUrl(fileName);
-
-            var result = await _userManager.UpdateAsync(user);
-
-            if (!result.Succeeded)
+        [HttpGet]
+        [Authorize]
+        [Route("Account/ProfilePhoto")]
+        [Route("uploads/profile-photos/{file}")]
+        public IActionResult ProfilePhoto(string? file)
+        {
+            string safeFileName = Path.GetFileName(file ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(safeFileName))
             {
-                TempData["Error"] = "Profile photo could not be updated.";
-                return RedirectToAction(nameof(Profile));
+                return NotFound();
             }
 
-            TempData["Success"] = "Profile photo updated successfully.";
-            return RedirectToAction(nameof(Profile));
+            string extension = Path.GetExtension(safeFileName).ToLowerInvariant();
+            string? contentType = extension switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => null,
+            };
+
+            if (contentType == null)
+            {
+                return NotFound();
+            }
+
+            string appDataFolder = GetProfilePhotosFolderPath();
+            string appDataPath = Path.Combine(appDataFolder, safeFileName);
+
+            if (!System.IO.File.Exists(appDataPath))
+            {
+                string legacyPath = Path.Combine(GetLegacyProfilePhotosFolderPath(), safeFileName);
+                if (!System.IO.File.Exists(legacyPath))
+                {
+                    return NotFound();
+                }
+
+                Directory.CreateDirectory(appDataFolder);
+                System.IO.File.Copy(legacyPath, appDataPath, overwrite: true);
+            }
+
+            Response.Headers.CacheControl = "private, max-age=86400";
+            return PhysicalFile(appDataPath, contentType);
         }
 
         private static bool TryGetAllowedImageType(
@@ -620,9 +584,41 @@ namespace AryamanBMS.Controllers
             return false;
         }
 
+        private string GetProfilePhotosFolderPath()
+        {
+            return Path.Combine(_webHostEnvironment.ContentRootPath, "App_Data", "ProfilePhotos");
+        }
+
+        private string GetLegacyProfilePhotosFolderPath()
+        {
+            return Path.Combine(_webHostEnvironment.WebRootPath, "uploads", "profile-photos");
+        }
+
+        private async Task<bool> SaveProfilePhotoBytesAsync(
+            ApplicationUserModel user,
+            byte[] bytes,
+            string extension
+        )
+        {
+            string appDataFolder = GetProfilePhotosFolderPath();
+            Directory.CreateDirectory(appDataFolder);
+
+            string fileName = $"{user.Id}{extension}";
+            string fullPath = Path.Combine(appDataFolder, fileName);
+
+            DeleteExistingProfilePhotoFiles(appDataFolder, user.Id);
+            DeleteExistingProfilePhotoFiles(GetLegacyProfilePhotosFolderPath(), user.Id);
+
+            await System.IO.File.WriteAllBytesAsync(fullPath, bytes);
+
+            user.ProfilePhotoPath = BuildProfilePhotoUrl(fileName);
+            var result = await _userManager.UpdateAsync(user);
+            return result.Succeeded;
+        }
+
         private static string BuildProfilePhotoUrl(string fileName)
         {
-            return $"/uploads/profile-photos/{fileName}?v={DateTime.UtcNow.Ticks}";
+            return $"/Account/ProfilePhoto?file={Uri.EscapeDataString(fileName)}&v={DateTime.UtcNow.Ticks}";
         }
 
         private static void DeleteExistingProfilePhotoFiles(string folderPath, string userId)

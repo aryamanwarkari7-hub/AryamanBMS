@@ -105,7 +105,9 @@
                     {
                         <img src="@currentUser.ProfilePhotoPath"
                              alt="@userName"
-                             class="user-avatar-img" />
+                             class="user-avatar-img"
+                             onerror="this.classList.add('d-none'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');" />
+                        <span class="d-none">@initials</span>
                     }
                     else
                     {

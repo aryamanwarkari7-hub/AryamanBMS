@@ -33,6 +33,10 @@
         <div class="card-header">
             <h5 class="card-title">Report Details</h5>
             <div class="card-actions">
+                <button type="button" class="btn-app btn-secondary-app btn-paste-excel" data-target="fullDay"
+                        title="Paste a full day block (Date + Today's Work + Next Day's Plan) from Excel">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Paste Full Day
+                </button>
                 <!-- Column Customizer Dropdown -->
                 <div class="dropdown">
                     <button class="btn-app btn-secondary-app dropdown-toggle" type="button" data-bs-toggle="dropdown"
@@ -85,6 +89,10 @@
         <div class="card-header">
             <h5 class="card-title">Today's Work Details</h5>
             <div class="card-actions">
+                <button type="button" class="btn-app btn-secondary-app btn-paste-excel" data-target="workDetails"
+                        title="Paste rows copied from Excel">
+                    <i class="bi bi-clipboard-plus"></i> Paste from Excel
+                </button>
                 <button type="button" class="btn-app btn-primary-app" id="btnAddDetail">
                     <i class="bi bi-plus-lg"></i> Add Activity
                 </button>
@@ -120,11 +128,11 @@
                                     </td>
                                     <td>
                                         <input type="text" name="WorkDetails[@index].Activity" value="@item.Activity"
-                                               class="app-input" placeholder="Activity headline" required />
+                                               class="app-input" placeholder="Activity headline" />
                                     </td>
                                     <td>
                                         <input type="text" name="WorkDetails[@index].Description" value="@item.Description"
-                                               class="app-input col-description" placeholder="Description of work done" />
+                                               class="app-input col-description" placeholder="Description of work done" required />
                                     </td>
                                     <td>
                                         <input type="number" step="0.25" min="0" max="24"
@@ -134,7 +142,7 @@
                                     <td>
                                         <input type="number" step="0.25" min="0" max="24"
                                                name="WorkDetails[@index].ActualEffortHours" value="@item.ActualEffortHours"
-                                               class="app-input text-end actual-hours-input" placeholder="0.00" required />
+                                               class="app-input text-end actual-hours-input" placeholder="0.00" />
                                     </td>
                                     <td>
                                         <input type="text" name="WorkDetails[@index].Dependencies" value="@item.Dependencies"
@@ -173,6 +181,10 @@
         <div class="card-header">
             <h5 class="card-title">Next Day's Plan</h5>
             <div class="card-actions">
+                <button type="button" class="btn-app btn-secondary-app btn-paste-excel" data-target="nextDayPlans"
+                        title="Paste rows copied from Excel">
+                    <i class="bi bi-clipboard-plus"></i> Paste from Excel
+                </button>
                 <button type="button" class="btn-app btn-primary-app" id="btnAddPlan">
                     <i class="bi bi-plus-lg"></i> Add Plan Item
                 </button>
@@ -204,11 +216,11 @@
                                     <td class="text-center align-middle sr-no text-muted">@(pIndex + 1)</td>
                                     <td>
                                         <input type="text" name="NextDayPlans[@pIndex].ProjectName" value="@plan.ProjectName"
-                                               class="app-input" placeholder="Project name" required />
+                                               class="app-input" placeholder="Project name" />
                                     </td>
                                     <td>
                                         <input type="text" name="NextDayPlans[@pIndex].Activity" value="@plan.Activity"
-                                               class="app-input" placeholder="Task name" required />
+                                               class="app-input" placeholder="Task name" />
                                     </td>
                                     <td>
                                         <input type="text" name="NextDayPlans[@pIndex].Description" value="@plan.Description"
@@ -280,6 +292,33 @@
         </div>
     </div>
 </form>
+
+<div class="modal fade" id="dwrExcelPasteModal" tabindex="-1" aria-labelledby="dwrExcelPasteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dwrExcelPasteModalLabel">
+                    Paste Rows from Excel — <span id="dwrExcelPasteTargetLabel">Today's Work Details</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-2">
+                    Copy one or more rows directly from your Excel sheet (with or without <strong>Sr. No.</strong>) and paste below.
+                    Blank rows, headers, and values like <code>30min</code> / <code>45 min</code> are handled automatically.
+                </p>
+                <textarea id="dwrExcelPasteTextarea" class="app-input" rows="7"
+                          placeholder="Paste copied Excel rows here (Ctrl+V)..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-app btn-secondary-app" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-app btn-primary-app" id="btnConfirmExcelPaste">
+                    <i class="bi bi-clipboard-check"></i> Import Rows
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     @{
