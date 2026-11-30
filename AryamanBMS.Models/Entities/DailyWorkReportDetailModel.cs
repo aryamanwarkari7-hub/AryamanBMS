@@ -19,7 +19,7 @@ namespace AryamanBMS.Models
         public string ProjectName { get; set; } = string.Empty;
 
         [StringLength(250)]
-        public string Activity { get; set; } = string.Empty;
+        public string? Activity { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Description is required.")]
         [StringLength(1000)]

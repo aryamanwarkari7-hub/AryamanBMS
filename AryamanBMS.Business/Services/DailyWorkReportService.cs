@@ -99,10 +99,10 @@ namespace AryamanBMS.Business.Services
             for (int i = 0; i < validDetails.Count; i++)
             {
                 validDetails[i].SortOrder = i + 1;
-                if (string.IsNullOrWhiteSpace(validDetails[i].ProjectName))
-                {
-                    validDetails[i].ProjectName = "General";
-                }
+                validDetails[i].ProjectName = string.IsNullOrWhiteSpace(validDetails[i].ProjectName)
+                    ? "General"
+                    : validDetails[i].ProjectName.Trim();
+                validDetails[i].Activity = validDetails[i].Activity?.Trim() ?? string.Empty;
             }
             model.WorkDetails = validDetails;
 
@@ -121,10 +121,8 @@ namespace AryamanBMS.Business.Services
             for (int i = 0; i < validPlans.Count; i++)
             {
                 validPlans[i].SortOrder = i + 1;
-                if (string.IsNullOrWhiteSpace(validPlans[i].ProjectName))
-                {
-                    validPlans[i].ProjectName = "General";
-                }
+                validPlans[i].ProjectName = validPlans[i].ProjectName?.Trim() ?? string.Empty;
+                validPlans[i].Activity = validPlans[i].Activity?.Trim() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(validPlans[i].Priority))
                 {
                     validPlans[i].Priority = "Medium";

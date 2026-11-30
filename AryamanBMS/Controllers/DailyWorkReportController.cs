@@ -15,18 +15,21 @@ namespace AryamanBMS.Controllers
         private readonly IDailyWorkReportService _reportService;
         private readonly IEmployeeRepository _employeeRepository;
         private readonly IProjectRepository _projectRepository;
+        private readonly IAttendanceRepository _attendanceRepository;
         private readonly UserManager<ApplicationUserModel> _userManager;
 
         public DailyWorkReportController(
             IDailyWorkReportService reportService,
             IEmployeeRepository employeeRepository,
             IProjectRepository projectRepository,
+            IAttendanceRepository attendanceRepository,
             UserManager<ApplicationUserModel> userManager
         )
         {
             _reportService = reportService;
             _employeeRepository = employeeRepository;
             _projectRepository = projectRepository;
+            _attendanceRepository = attendanceRepository;
             _userManager = userManager;
         }
 
@@ -148,6 +151,32 @@ namespace AryamanBMS.Controllers
                     .Select(e => new { e.Id, Name = e.FirstName + " " + e.LastName })
                     .ToListAsync();
             }
+
+            bool canCheckOutToday = false;
+            if (currentEmployee != null)
+            {
+                var todayAttendance = await _attendanceRepository
+                    .Attendances.AsNoTracking()
+                    .FirstOrDefaultAsync(a =>
+                        a.EmployeeId == currentEmployee.Id
+                        && a.AttendanceDate.Date == DateTime.Today
+                    );
+
+                if (
+                    todayAttendance != null
+                    && todayAttendance.CheckInTime != null
+                    && todayAttendance.CheckOutTime == null
+                    && todayAttendance.Status != "L"
+                )
+                {
+                    var todayDwr = await _reportService.GetReportByEmployeeAndDateAsync(
+                        currentEmployee.Id,
+                        DateTime.Today
+                    );
+                    canCheckOutToday = todayDwr != null;
+                }
+            }
+            ViewBag.CanCheckOutToday = canCheckOutToday;
 
             return View(reports);
         }

@@ -102,6 +102,10 @@ namespace AryamanBMS.Controllers
             ViewBag.TodayAttendance = todayAttendance;
             ViewBag.TodayCalendarStatus =
                 todayAttendance == null ? await GetCalendarStatusAsync(DateTime.Today) : null;
+            ViewBag.HasSubmittedDwrToday = await _dailyWorkReportRepository.ExistsForDateAsync(
+                employee.Id,
+                DateTime.Today
+            );
 
             return View(todayAttendance);
         }

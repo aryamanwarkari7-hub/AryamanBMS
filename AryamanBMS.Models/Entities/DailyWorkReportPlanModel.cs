@@ -15,10 +15,10 @@ namespace AryamanBMS.Models
         public int? ProjectId { get; set; }
 
         [StringLength(150)]
-        public string ProjectName { get; set; } = string.Empty;
+        public string? ProjectName { get; set; } = string.Empty;
 
         [StringLength(250)]
-        public string Activity { get; set; } = string.Empty;
+        public string? Activity { get; set; } = string.Empty;
 
         [StringLength(1000)]
         public string? Description { get; set; }
@@ -27,7 +27,7 @@ namespace AryamanBMS.Models
         public decimal EstimatedEffortHours { get; set; } = 0m;
 
         [StringLength(20)]
-        public string Priority { get; set; } = "Medium";
+        public string? Priority { get; set; } = "Medium";
 
         [StringLength(500)]
         public string? Dependencies { get; set; }
