@@ -1,4 +1,4 @@
-﻿@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
+@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
 
 @{
     ViewData["Title"] = "Attendance Summary";
@@ -20,8 +20,11 @@
 
         <form asp-action="SyncLeaveAttendance" method="post" class="d-inline">
             @Html.AntiForgeryToken()
+            <input type="hidden" name="month" value="@ViewBag.Month" />
+            <input type="hidden" name="year" value="@ViewBag.Year" />
+            <input type="hidden" name="returnTo" value="Summary" />
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Sync attendance records with approved leaves and calendar?');">
+                    onclick="return confirm('Sync attendance records with approved leaves and calendar for the selected month\'s financial year?');">
                 <i class="bi bi-arrow-repeat"></i> Sync Attendance
             </button>
         </form>

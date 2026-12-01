@@ -24,5 +24,11 @@ namespace AryamanBMS.Business.Interfaces
         /// for a single employee for the given financial year.
         /// </summary>
         Task<LeaveSyncResult> SyncEmployeeAsync(int employeeId, int financialYear);
+
+        /// <summary>
+        /// Rolls over unused paid leave balances from the previous financial year into
+        /// the target financial year for all eligible employees and re-syncs.
+        /// </summary>
+        Task<LeaveSyncResult> RollOverCarryForwardAsync(int targetFinancialYear);
     }
 }

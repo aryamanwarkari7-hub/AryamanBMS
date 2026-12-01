@@ -1,4 +1,4 @@
-﻿namespace AryamanBMS.Models
+namespace AryamanBMS.Models
 {
     public class AttendanceSummaryCalculationInput
     {
@@ -50,5 +50,16 @@
         public decimal PaidDays { get; set; }
 
         public bool IsHalfDay { get; set; }
+
+        public List<AttendanceSummaryLeaveDayInput> LeaveDays { get; set; } = new();
+    }
+
+    public class AttendanceSummaryLeaveDayInput
+    {
+        public DateTime LeaveDate { get; set; }
+
+        public decimal DayValue { get; set; }
+
+        public decimal PaidDays { get; set; }
     }
 }

@@ -1,4 +1,4 @@
-﻿@model PagedListViewModel<AttendanceModel>
+@model PagedListViewModel<AttendanceModel>
 
 @{
     ViewData["Title"] = "Attendance Register";
@@ -158,10 +158,19 @@
             Attendance List
         </h5>
 
-        <form asp-action="SyncLeaveAttendance" method="post" class="d-inline">
+        @{
+            int currentFy = DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year;
+        }
+        <form asp-action="SyncLeaveAttendance" method="post" class="d-inline-flex align-items-center gap-2">
             @Html.AntiForgeryToken()
+            <select name="financialYear" class="app-select app-select-sm" style="width: auto;" aria-label="Financial Year">
+                @for (int fy = currentFy + 1; fy >= currentFy - 3; fy--)
+                {
+                    <option value="@fy" selected="@(fy == currentFy)">FY @fy-@((fy + 1) % 100)</option>
+                }
+            </select>
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Sync all approved leaves into the attendance register?');">
+                    onclick="return confirm('Sync all approved leaves for the selected financial year into the attendance register?');">
                 <i class="bi bi-arrow-repeat"></i> Sync Attendance
             </button>
         </form>

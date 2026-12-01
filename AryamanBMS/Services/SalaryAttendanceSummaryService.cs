@@ -1,4 +1,4 @@
-﻿using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using AryamanBMS.Services.Interface;
@@ -56,6 +56,7 @@ namespace AryamanBMS.Services
 
             var approvedLeaves = await _leaveApplicationRepository
                 .LeaveApplications
+                .Include(l => l.LeaveDays)
                 .Where(l =>
                     l.Status == "Approved" &&
                     l.FromDate <= endDate &&
@@ -104,7 +105,15 @@ namespace AryamanBMS.Services
                                         NumberOfDays =
                                             l.NumberOfDays,
                                         PaidDays = l.PaidDays,
-                                        IsHalfDay = l.IsHalfDay
+                                        IsHalfDay = l.IsHalfDay,
+                                        LeaveDays = l.LeaveDays
+                                            .Select(d => new AttendanceSummaryLeaveDayInput
+                                            {
+                                                LeaveDate = d.LeaveDate,
+                                                DayValue = d.DayValue,
+                                                PaidDays = d.PaidDays
+                                            })
+                                            .ToList()
                                     })
                                 .ToList()
                         })

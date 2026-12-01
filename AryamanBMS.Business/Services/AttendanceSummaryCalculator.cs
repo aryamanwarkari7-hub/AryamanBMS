@@ -1,4 +1,4 @@
-﻿using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Models;
 
 namespace AryamanBMS.Business.Services
@@ -112,6 +112,16 @@ namespace AryamanBMS.Business.Services
                         continue;
                     }
 
+                    // 3b. Full-day Present in Attendance overrides overlapping Leave
+                    if (
+                        IsStatus(attendance?.Status, "P", "Present")
+                        && attendanceValue >= 1m
+                    )
+                    {
+                        presentCount += 1m;
+                        continue;
+                    }
+
                     // 4. Approved Leaves & Leave Status
                     var dateApprovedLeaves = employee
                         .ApprovedLeaves.Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
@@ -133,6 +143,15 @@ namespace AryamanBMS.Business.Services
                             decimal paidLeaveValue = dateApprovedLeaves.Sum(l =>
                             {
                                 decimal dateLeaveValue = GetLeaveDayValue(l, date);
+
+                                var matchedDays = l.LeaveDays
+                                    .Where(d => d.LeaveDate.Date == date)
+                                    .ToList();
+
+                                if (matchedDays.Any())
+                                {
+                                    return Math.Min(dateLeaveValue, matchedDays.Sum(d => d.PaidDays));
+                                }
 
                                 if (l.PaidDays <= 0)
                                 {

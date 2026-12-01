@@ -62,11 +62,13 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> SyncLeaveAttendance(int? month = null, int? year = null)
         {
-            int targetYear = year ?? (DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year);
             int targetMonth = month ?? DateTime.Today.Month;
-            var result = await _leaveSyncService.SyncAllAsync(targetYear);
+            int calendarYear = year ?? DateTime.Today.Year;
+            int financialYear = targetMonth < 4 ? calendarYear - 1 : calendarYear;
+
+            var result = await _leaveSyncService.SyncAllAsync(financialYear);
             TempData["Success"] = result.Message;
-            return RedirectToAction(nameof(Index), new { month = targetMonth, year = targetYear });
+            return RedirectToAction(nameof(Index), new { month = targetMonth, year = calendarYear });
         }
 
         [Authorize(Roles = "Admin,HR")]

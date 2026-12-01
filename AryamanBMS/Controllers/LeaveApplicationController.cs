@@ -3089,6 +3089,16 @@ namespace AryamanBMS.Controllers
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> RollOverCarryForward(int year)
+        {
+            var result = await _leaveSyncService.RollOverCarryForwardAsync(year);
+            TempData["Success"] = result.Message;
+            return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
+        }
+
         /// <summary>
         /// Re-evaluates all approved regular leaves in chronological order against the employee's total pool
         /// (Carry Forward + Annual Entitlement) so historical leaves automatically absorb updated balances.

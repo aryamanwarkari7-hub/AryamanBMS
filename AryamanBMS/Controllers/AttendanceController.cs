@@ -800,15 +800,41 @@ namespace AryamanBMS.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [Authorize(Roles = "Admin,HR,Master")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,HR,Master")]
-        public async Task<IActionResult> SyncLeaveAttendance(int? year = null)
+        public async Task<IActionResult> SyncLeaveAttendance(
+            int? financialYear = null,
+            int? month = null,
+            int? year = null,
+            string? returnTo = null
+        )
         {
-            int targetYear = year ?? (DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year);
-            var result = await _leaveSyncService.SyncAllAsync(targetYear);
+            int targetFinancialYear;
+            if (financialYear.HasValue)
+            {
+                targetFinancialYear = financialYear.Value;
+            }
+            else if (month.HasValue || year.HasValue)
+            {
+                int targetMonth = month ?? DateTime.Today.Month;
+                int calendarYear = year ?? DateTime.Today.Year;
+                targetFinancialYear = targetMonth < 4 ? calendarYear - 1 : calendarYear;
+            }
+            else
+            {
+                targetFinancialYear =
+                    DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year;
+            }
+
+            var result = await _leaveSyncService.SyncAllAsync(targetFinancialYear);
             TempData["Success"] = result.Message;
+
+            if (string.Equals(returnTo, "Summary", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction(nameof(Summary), new { month, year });
+            }
+
             return RedirectToAction(nameof(Register));
         }
 
