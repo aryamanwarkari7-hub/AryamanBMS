@@ -267,6 +267,8 @@ namespace AryamanBMS.Controllers
                 Status = string.IsNullOrWhiteSpace(status) ? "P" : status.Trim(),
                 AttendanceValue = 1m,
 
+                LeaveTypeCode = null,
+
                 IsOffDayWork = false,
                 OffDayType = null,
             };
@@ -279,6 +281,13 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR")]
         public async Task<IActionResult> Create(AttendanceModel model)
         {
+            // Normalize submitted values
+            model.Status = (model.Status ?? "P").Trim().ToUpperInvariant();
+
+            model.LeaveTypeCode = string.IsNullOrWhiteSpace(model.LeaveTypeCode)
+                ? null
+                : model.LeaveTypeCode.Trim().ToUpperInvariant();
+
             model.AttendanceValue = NormalizeAttendanceValue(model.AttendanceValue);
 
             bool alreadyExists = await _attendanceRepository.Attendances.AnyAsync(a =>
@@ -389,14 +398,37 @@ namespace AryamanBMS.Controllers
                     );
                 }
 
+                // Off-day work is always recorded as full-day Present.
                 model.Status = "P";
                 model.AttendanceValue = 1m;
+                model.LeaveTypeCode = null;
             }
             else
             {
                 model.OffDayType = null;
                 model.CheckInTime = null;
                 model.CheckOutTime = null;
+            }
+
+            /*
+             * Leave Type validation
+             */
+            if (model.Status == "L")
+            {
+                string[] allowedLeaveTypes = { "PL", "BDL", "COMP" };
+
+                if (string.IsNullOrWhiteSpace(model.LeaveTypeCode))
+                {
+                    ModelState.AddModelError("LeaveTypeCode", "Select a Leave Type.");
+                }
+                else if (!allowedLeaveTypes.Contains(model.LeaveTypeCode))
+                {
+                    ModelState.AddModelError("LeaveTypeCode", "Invalid Leave Type selected.");
+                }
+            }
+            else
+            {
+                model.LeaveTypeCode = null;
             }
 
             if (ModelState.IsValid)
@@ -1063,7 +1095,14 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
-            // Validate check-in / check-out sequence.
+            model.Status = (model.Status ?? "P").Trim().ToUpperInvariant();
+
+            model.LeaveTypeCode = string.IsNullOrWhiteSpace(model.LeaveTypeCode)
+                ? null
+                : model.LeaveTypeCode.Trim().ToUpperInvariant();
+
+            model.AttendanceValue = NormalizeAttendanceValue(model.AttendanceValue);
+
             if (
                 model.CheckInTime.HasValue
                 && model.CheckOutTime.HasValue
@@ -1094,6 +1133,24 @@ namespace AryamanBMS.Controllers
                 return View(model);
             }
 
+            if (model.Status == "L")
+            {
+                string[] allowedLeaveTypes = { "PL", "BDL", "COMP" };
+
+                if (string.IsNullOrWhiteSpace(model.LeaveTypeCode))
+                {
+                    ModelState.AddModelError("LeaveTypeCode", "Select a Leave Type.");
+                }
+                else if (!allowedLeaveTypes.Contains(model.LeaveTypeCode))
+                {
+                    ModelState.AddModelError("LeaveTypeCode", "Invalid Leave Type selected.");
+                }
+            }
+            else
+            {
+                model.LeaveTypeCode = null;
+            }
+
             if (
                 !string.IsNullOrWhiteSpace(lateCheckoutDecision)
                 && lateCheckoutDecision != "Pending"
@@ -1102,32 +1159,164 @@ namespace AryamanBMS.Controllers
             )
             {
                 ModelState.AddModelError("", "Invalid checkout correction decision.");
-
                 return View(model);
             }
 
-            if (
-                attendance.LateCheckoutRequestStatus == "Pending"
-                && (lateCheckoutDecision == "Approved" || lateCheckoutDecision == "Rejected")
-            )
+            if (!ModelState.IsValid)
             {
-                var currentUser = await _userManager.GetUserAsync(User);
-
-                attendance.LateCheckoutRequestStatus = lateCheckoutDecision;
-                attendance.LateCheckoutResolvedOn = DateTime.Now;
-                attendance.LateCheckoutResolvedByUserId = currentUser?.Id;
-                attendance.LateCheckoutResolutionNote = lateCheckoutResolutionNote?.Trim();
+                return View(model);
             }
 
-            attendance.AttendanceDate = model.AttendanceDate;
-            attendance.Status = model.Status;
-            attendance.AttendanceValue = NormalizeAttendanceValue(model.AttendanceValue);
-            attendance.CheckInTime = model.CheckInTime;
-            attendance.CheckOutTime = model.CheckOutTime;
-            attendance.Remarks = model.Remarks;
+            bool leaveDetailsChanged =
+                attendance.AttendanceDate.Date != model.AttendanceDate.Date
+                || !string.Equals(
+                    attendance.Status,
+                    model.Status,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || !string.Equals(
+                    attendance.LeaveTypeCode,
+                    model.LeaveTypeCode,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                || attendance.AttendanceValue != model.AttendanceValue;
 
-            await _attendanceRepository.UpdateAsync(attendance);
-            await _attendanceRepository.SaveAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                // Find only the SYNC application linked to this exact Attendance row.
+                var linkedLeave =
+                    await _leaveApplicationRepository.LeaveApplications.FirstOrDefaultAsync(x =>
+                        x.SourceAttendanceId == attendance.Id
+                        && x.EmployeeId == attendance.EmployeeId
+                    );
+
+                // A cancelled application is never recreated or reactivated.
+                if (leaveDetailsChanged && linkedLeave != null && linkedLeave.Status == "Approved")
+                {
+                    var linkedLeaveType = await _context.LeaveTypes.FirstOrDefaultAsync(x =>
+                        x.Id == linkedLeave.LeaveTypeId
+                    );
+
+                    if (linkedLeaveType == null)
+                    {
+                        await transaction.RollbackAsync();
+
+                        TempData["Error"] = "Linked leave type was not found.";
+                        return RedirectToAction(nameof(Register));
+                    }
+
+                    bool isCompOff = string.Equals(
+                        linkedLeaveType.LeaveCode,
+                        "COMP",
+                        StringComparison.OrdinalIgnoreCase
+                    );
+
+                    // Reverse all active Comp-Off usage associated with this application.
+                    if (isCompOff)
+                    {
+                        var usages = await _context
+                            .CompOffUsages.Include(x => x.CompOffCredit)
+                            .Where(x =>
+                                x.LeaveApplicationId == linkedLeave.Id
+                                && !x.IsReversed
+                                && x.UsedDays > 0
+                            )
+                            .OrderByDescending(x => x.UsedOn)
+                            .ThenByDescending(x => x.Id)
+                            .ToListAsync();
+
+                        if (!usages.Any() || usages.Any(x => x.CompOffCredit == null))
+                        {
+                            await transaction.RollbackAsync();
+
+                            TempData["Error"] =
+                                "Comp Off usage records or linked credits are missing. "
+                                + "Attendance was not changed.";
+
+                            return RedirectToAction(nameof(Register));
+                        }
+
+                        foreach (var usage in usages)
+                        {
+                            var credit = usage.CompOffCredit!;
+
+                            credit.UsedDays = Math.Max(0m, credit.UsedDays - usage.UsedDays);
+
+                            credit.Status =
+                                credit.ExpiryDate.Date < DateTime.Today ? "Expired"
+                                : credit.UsedDays >= credit.CreditDays ? "Used"
+                                : "Available";
+
+                            credit.UpdatedOn = DateTime.Now;
+
+                            usage.UsedDays = 0m;
+                            usage.IsReversed = true;
+                            usage.ReversedOn = DateTime.Now;
+                            usage.ReversedBy = User.Identity?.Name;
+                        }
+                    }
+
+                    // Preserve day records as cancellation history.
+                    var linkedDays = await _context
+                        .LeaveApplicationDays.Where(x => x.LeaveApplicationId == linkedLeave.Id)
+                        .ToListAsync();
+
+                    foreach (
+                        var leaveDay in linkedDays.Where(x =>
+                            x.Status == "Active" || x.Status == "CancellationRequested"
+                        )
+                    )
+                    {
+                        leaveDay.Status = "Cancelled";
+                        leaveDay.CancellationReviewedOn = DateTime.Now;
+                        leaveDay.CancellationReviewedBy = User.Identity?.Name;
+                        leaveDay.CancellationRemarks =
+                            "Cancelled automatically because the source Attendance record was edited.";
+                    }
+
+                    // Retain the application and its SourceAttendanceId permanently.
+                    linkedLeave.NumberOfDays = 0m;
+                    linkedLeave.PaidDays = 0m;
+                    linkedLeave.UnpaidDays = 0m;
+                    linkedLeave.Status = "Cancelled";
+                    linkedLeave.CancellationStatus = "Approved";
+                    linkedLeave.CancellationReviewedOn = DateTime.Now;
+                    linkedLeave.CancellationReviewedBy = User.Identity?.Name;
+                    linkedLeave.CancellationRemarks =
+                        "Cancelled automatically because the source Attendance record was edited.";
+                }
+
+                if (
+                    attendance.LateCheckoutRequestStatus == "Pending"
+                    && (lateCheckoutDecision == "Approved" || lateCheckoutDecision == "Rejected")
+                )
+                {
+                    var currentUser = await _userManager.GetUserAsync(User);
+
+                    attendance.LateCheckoutRequestStatus = lateCheckoutDecision;
+                    attendance.LateCheckoutResolvedOn = DateTime.Now;
+                    attendance.LateCheckoutResolvedByUserId = currentUser?.Id;
+                    attendance.LateCheckoutResolutionNote = lateCheckoutResolutionNote?.Trim();
+                }
+
+                attendance.AttendanceDate = model.AttendanceDate;
+                attendance.Status = model.Status;
+                attendance.LeaveTypeCode = model.LeaveTypeCode;
+                attendance.AttendanceValue = model.AttendanceValue;
+                attendance.CheckInTime = model.CheckInTime;
+                attendance.CheckOutTime = model.CheckOutTime;
+                attendance.Remarks = model.Remarks;
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             await NotifyAttendanceChangedAsync(
                 attendance.EmployeeId,

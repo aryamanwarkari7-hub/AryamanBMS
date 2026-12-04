@@ -87,6 +87,47 @@
 
                 <div class="form-group">
 
+                    <label asp-for="Status" class="form-label">
+                        Attendance Status
+                    </label>
+
+                    <select asp-for="Status" class="app-select" id="attendanceStatus">
+
+                        <option value="">Select Status</option>
+                        <option value="P">Present</option>
+                        <option value="A">Absent</option>
+                        <option value="L">Leave</option>
+                        <option value="H">Holiday</option>
+                        <option value="WO">Week Off</option>
+                        <option value="OD">On Duty</option>
+
+                    </select>
+
+                    <span asp-validation-for="Status" class="validation-message"></span>
+
+                </div>
+
+                <div class="form-group" id="leaveTypeGroup" style="display:none;">
+
+                    <label asp-for="LeaveTypeCode" class="form-label">
+                        Leave Type
+                    </label>
+
+                    <select asp-for="LeaveTypeCode" class="app-select" id="leaveTypeCode">
+
+                        <option value="">Select Leave Type</option>
+                        <option value="PL">Privilege Leave (PL)</option>
+                        <option value="BDL">Birthday Leave (BDL)</option>
+                        <option value="COMP">Comp-Off (COMP)</option>
+
+                    </select>
+
+                    <span asp-validation-for="LeaveTypeCode" class="validation-message"></span>
+
+                </div>
+
+                <div class="form-group">
+
                     <label asp-for="AttendanceValue" class="form-label">
                         Day Value
                     </label>
@@ -148,136 +189,169 @@
 
                         <ol class="mb-0 mt-2"
                             style="list-style-type: decimal !important; list-style-position: inside !important; padding-left: 0;">
-                            <li>Click <strong>Use Requested Time</strong>, or enter the verified official checkout time
-                                above.</li>
-                                <li>From the <strong>Review Decision</strong> dropdown below, select <strong>Approve and save
-                                    official checkout time</strong> or <strong>Reject request</strong>.
-                                </li>
-                                <li>
-                                    Click <strong>Complete Review</strong> below.
-                                </li>
-                            </ol>
-                        </div>
+                            <li>
+                                Click <strong>Use Requested Time</strong>, or enter the verified official checkout time
+                                above.
+                            </li>
+                            <li>
+                                From the <strong>Review Decision</strong> dropdown below, select <strong>
+                                Approve and save
+                                official checkout time
+                            </strong> or <strong>Reject request</strong>.
+                        </li>
+                        <li>
+                            Click <strong>Complete Review</strong> below.
+                        </li>
+                    </ol>
+                </div>
 
-                        <div class="form-grid-2">
+                <div class="form-grid-2">
 
-                            <div class="form-group">
-                                <label class="form-label">Recorded Checkout Time</label>
+                    <div class="form-group">
+                        <label class="form-label">Recorded Checkout Time</label>
 
-                                <input class="app-input" value="@Model.CheckOutTime?.ToString("dd-MMM-yyyy hh:mm tt")"
-                                       readonly />
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label">Employee Requested Time</label>
-
-                                <input class="app-input" value="@Model.RequestedCheckOutTime?.ToString("dd-MMM-yyyy hh:mm tt")"
-                                       readonly />
-
-                                <button type="button" id="useRequestedCheckoutTime" class="btn-app btn-primary-app mt-2"
-                                        data-requested-time="@Model.RequestedCheckOutTime?.ToString("yyyy-MM-ddTHH:mm")">
-                                    <i class="bi bi-arrow-up-right-circle"></i>
-                                    Use Requested Time
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                        <div class="form-group mt-3">
-                            <label class="form-label">Employee’s Reason</label>
-
-                            <textarea class="app-textarea" rows="3" readonly>@Model.LateCheckoutReason</textarea>
-                        </div>
-
-                        <div class="form-grid-2 mt-3">
-
-                            <div class="form-group">
-                                <label for="lateCheckoutDecision" class="form-label">
-                                    Review Decision
-                                </label>
-
-                                <select id="lateCheckoutDecision" name="lateCheckoutDecision" class="app-select">
-
-                                    <option value="Pending">Keep Pending</option>
-                                    <option value="Approved">Approve and save official checkout time</option>
-                                    <option value="Rejected">Reject request</option>
-
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="lateCheckoutResolutionNote" class="form-label">
-                                    Review Note <span class="text-muted">(optional)</span>
-                                </label>
-
-                                <textarea id="lateCheckoutResolutionNote" name="lateCheckoutResolutionNote" class="app-textarea"
-                                          rows="3" maxlength="1000"
-                                          placeholder="Example: Checkout corrected after manager verification."></textarea>
-                            </div>
-
-                        </div>
-
-                    
+                        <input class="app-input" value="@Model.CheckOutTime?.ToString("dd-MMM-yyyy hh:mm tt")"
+                               readonly />
                     </div>
-                }
+
+                    <div class="form-group">
+                        <label class="form-label">Employee Requested Time</label>
+
+                        <input class="app-input" value="@Model.RequestedCheckOutTime?.ToString("dd-MMM-yyyy hh:mm tt")"
+                               readonly />
+
+                        <button type="button" id="useRequestedCheckoutTime" class="btn-app btn-primary-app mt-2"
+                                data-requested-time="@Model.RequestedCheckOutTime?.ToString("yyyy-MM-ddTHH:mm")">
+                            <i class="bi bi-arrow-up-right-circle"></i>
+                            Use Requested Time
+                        </button>
+
+                    </div>
+
+                </div>
 
                 <div class="form-group mt-3">
+                    <label class="form-label">Employee’s Reason</label>
 
-                    <label asp-for="Remarks" class="form-label">
-                        Remarks
-                    </label>
+                    <textarea class="app-textarea" rows="3" readonly>@Model.LateCheckoutReason</textarea>
+                </div>
 
-                    <textarea asp-for="Remarks" class="app-textarea" rows="4">
+                <div class="form-grid-2 mt-3">
+
+                    <div class="form-group">
+                        <label for="lateCheckoutDecision" class="form-label">
+                            Review Decision
+                        </label>
+
+                        <select id="lateCheckoutDecision" name="lateCheckoutDecision" class="app-select">
+
+                            <option value="Pending">Keep Pending</option>
+                            <option value="Approved">Approve and save official checkout time</option>
+                            <option value="Rejected">Reject request</option>
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lateCheckoutResolutionNote" class="form-label">
+                            Review Note <span class="text-muted">(optional)</span>
+                        </label>
+
+                        <textarea id="lateCheckoutResolutionNote" name="lateCheckoutResolutionNote" class="app-textarea"
+                                  rows="3" maxlength="1000"
+                                  placeholder="Example: Checkout corrected after manager verification."></textarea>
+                    </div>
+
+                </div>
+
+                    
+            </div>
+        }
+
+        <div class="form-group mt-3">
+
+            <label asp-for="Remarks" class="form-label">
+                Remarks
+            </label>
+
+            <textarea asp-for="Remarks" class="app-textarea" rows="4">
                 </textarea>
-
-                </div>
-
-                <div class="mt-4">
-
-                    <button type="submit" class="btn-app btn-primary-app">
-
-                        @if (Model.LateCheckoutRequestStatus == "Pending")
-                        {
-                            <i class="bi bi-clipboard-check"></i>
-                            <span>Complete Review</span>
-                        }
-                        else
-                        {
-                            <i class="bi bi-check-circle"></i>
-                            <span>Update Attendance</span>
-                        }
-
-                    </button>
-
-                    <a asp-action="Register" class="btn-app btn-secondary-app">
-
-                        <i class="bi bi-arrow-left"></i>
-                        Back
-
-                    </a>
-
-                </div>
-
-            </form>
 
         </div>
 
-    </div>
+        <div class="mt-4">
 
-    @section Scripts
-    {
-        <partial name="_ValidationScriptsPartial" />
+            <button type="submit" class="btn-app btn-primary-app">
 
-        <script>
-            document.getElementById("useRequestedCheckoutTime")?.addEventListener("click", function () {
-                const requestedTime = this.dataset.requestedTime;
-                const checkOutInput = document.getElementById("CheckOutTime");
-
-                if (requestedTime && checkOutInput) {
-                    checkOutInput.value = requestedTime;
-                    checkOutInput.focus();
+                @if (Model.LateCheckoutRequestStatus == "Pending")
+                {
+                    <i class="bi bi-clipboard-check"></i>
+                    <span>Complete Review</span>
                 }
-            });
-        </script>
-    }
+                else
+                {
+                    <i class="bi bi-check-circle"></i>
+                    <span>Update Attendance</span>
+                }
+
+            </button>
+
+            <a asp-action="Register" class="btn-app btn-secondary-app">
+
+                <i class="bi bi-arrow-left"></i>
+                Back
+
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+</div>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.getElementById("useRequestedCheckoutTime")?.addEventListener("click", function () {
+            const requestedTime = this.dataset.requestedTime;
+            const checkOutInput = document.getElementById("CheckOutTime");
+
+            if (requestedTime && checkOutInput) {
+                checkOutInput.value = requestedTime;
+                checkOutInput.focus();
+            }
+        });
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const attendanceStatus =
+                document.getElementById("attendanceStatus");
+
+            const leaveTypeGroup =
+                document.getElementById("leaveTypeGroup");
+
+            const leaveTypeCode =
+                document.getElementById("leaveTypeCode");
+
+            function updateLeaveTypeField() {
+
+                const isLeave = attendanceStatus.value === "L";
+
+                leaveTypeGroup.style.display = isLeave ? "" : "none";
+
+                leaveTypeCode.required = isLeave;
+
+                if (!isLeave) {
+                    leaveTypeCode.value = "";
+                }
+            }
+
+            attendanceStatus.addEventListener("change", updateLeaveTypeField);
+
+            updateLeaveTypeField();
+        });
+    </script>
+}

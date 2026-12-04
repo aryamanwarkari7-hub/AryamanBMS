@@ -519,6 +519,21 @@ namespace AryamanBMS.Controllers
 
                     var financialYearEnd = GetFinancialYearEnd(leaveApplication.FromDate);
 
+                    if (
+                        !IsWithinBirthdayLeaveWindow(
+                            leaveApplication.FromDate,
+                            employee.DateOfBirth,
+                            financialYearStart,
+                            financialYearEnd
+                        )
+                    )
+                    {
+                        TempData["Error"] =
+                            "Birthday Leave can only be taken on the employee's birthday or on a later working day within the same financial year.";
+
+                        return RedirectToAction(nameof(Index));
+                    }
+
                     var birthdayLeaveAlreadyUsed = await _leaveApplicationRepository
                         .LeaveApplications.AsNoTracking()
                         .AnyAsync(x =>
@@ -1439,7 +1454,13 @@ namespace AryamanBMS.Controllers
                 .ToListAsync();
 
             attendanceRecords = attendanceRecords
-                .Where(x => IsAttendanceStatus(x.Status, "L", "Leave"))
+                .Where(x =>
+                    IsAttendanceStatus(x.Status, "L", "Leave")
+                    && (
+                        !leaveApplication.SourceAttendanceId.HasValue
+                        || x.Id != leaveApplication.SourceAttendanceId.Value
+                    )
+                )
                 .ToList();
 
             foreach (var attendance in attendanceRecords)
@@ -2540,7 +2561,8 @@ namespace AryamanBMS.Controllers
         private static bool IsWithinBirthdayLeaveWindow(
             DateTime leaveDate,
             DateTime? dateOfBirth,
-            int year
+            DateTime fyStart,
+            DateTime fyEnd
         )
         {
             if (!dateOfBirth.HasValue)
@@ -2548,17 +2570,22 @@ namespace AryamanBMS.Controllers
                 return false;
             }
 
-            var possibleBirthdays = new[]
-            {
-                GetBirthdayForYear(dateOfBirth.Value, year - 1),
-                GetBirthdayForYear(dateOfBirth.Value, year),
-                GetBirthdayForYear(dateOfBirth.Value, year + 1),
-            };
+            DateTime birthdayInFy = DateTime.MinValue;
 
-            return possibleBirthdays.Any(birthday =>
-                leaveDate.Date >= birthday.AddDays(-3).Date
-                && leaveDate.Date <= birthday.AddDays(3).Date
-            );
+            for (int year = fyStart.Year; year <= fyEnd.Year; year++)
+            {
+                DateTime birthday = GetBirthdayForYear(dateOfBirth.Value, year);
+
+                if (birthday.Date >= fyStart.Date && birthday.Date <= fyEnd.Date)
+                {
+                    birthdayInFy = birthday.Date;
+                    break;
+                }
+            }
+
+            return birthdayInFy != DateTime.MinValue
+                && leaveDate.Date >= birthdayInFy
+                && leaveDate.Date <= fyEnd.Date;
         }
 
         private static DateTime GetBirthdayForYear(DateTime dateOfBirth, int year)

@@ -11,8 +11,8 @@
         ? 0
         : Math.Min(100, Math.Round(Model.CurrentBalance * 100 / earnedPool, 0));
 
-    string P(decimal value) =>
-        value.ToString("0.##", CultureInfo.InvariantCulture);
+    @* string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture); *@
 }
 
 @section Styles {
@@ -313,19 +313,19 @@
 
                         const dateText = l.fromDate === l.toDate ? l.fromDate : `${l.fromDate} to ${l.toDate}`;
                         rows += `
-                                                <tr>
-                                                    <td class="fw-semibold">${l.applicationNumber}</td>
-                                                    <td>${l.leaveType}</td>
-                                                    <td>${dateText}</td>
-                                                    <td class="text-end">${l.numberOfDays}</td>
-                                                    <td class="text-end fw-bold text-primary">${l.paidDays}</td>
-                                                    <td class="text-end text-danger">${l.unpaidDays}</td>
-                                                    <td class="text-center">
-                                                        <a href="/LeaveApplication/Details/${l.id}?mine=true" class="btn-app btn-icon btn-primary-app" title="View Leave Details">
-                                                            <i class="bi bi-eye"></i>
-                                                        </a>
-                                                    </td>
-                                                </tr>`;
+                                                    <tr>
+                                                        <td class="fw-semibold">${l.applicationNumber}</td>
+                                                        <td>${l.leaveType}</td>
+                                                        <td>${dateText}</td>
+                                                        <td class="text-end">${l.numberOfDays}</td>
+                                                        <td class="text-end fw-bold text-primary">${l.paidDays}</td>
+                                                        <td class="text-end text-danger">${l.unpaidDays}</td>
+                                                        <td class="text-center">
+                                                            <a href="/LeaveApplication/Details/${l.id}?mine=true" class="btn-app btn-icon btn-primary-app" title="View Leave Details">
+                                                                <i class="bi bi-eye"></i>
+                                                            </a>
+                                                        </td>
+                                                    </tr>`;
                     });
 
                     tbody.innerHTML = rows;
