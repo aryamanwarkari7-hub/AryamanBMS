@@ -190,15 +190,18 @@ namespace AryamanBMS.Business.Services
                     );
 
                 hasExistingBalanceRow = existingBalance != null;
-                carryForwardForBalance = existingBalance != null
-                    ? existingBalance.CarryForwardDays
-                    : await CalculatePreviousFyUnusedPaidLeaveAsync(employee, financialYear);
+                carryForwardForBalance =
+                    existingBalance != null
+                        ? existingBalance.CarryForwardDays
+                        : await CalculatePreviousFyUnusedPaidLeaveAsync(employee, financialYear);
 
-                proratedForBalance = GetProratedPaidLeaveEntitlement(
+                proratedForBalance = GetProratedPaidLeaveEntitlement(employee.JoiningDate, fyStart);
+                decimal accruedToDate = GetAccruedPaidLeaveToDate(
                     employee.JoiningDate,
-                    fyStart
+                    fyStart,
+                    DateTime.Today
                 );
-                availablePool = carryForwardForBalance + proratedForBalance;
+                availablePool = carryForwardForBalance + accruedToDate;
             }
 
             // 1a. Remove orphaned synced Leave attendance rows whose LeaveApplication was rejected/cancelled
@@ -226,7 +229,8 @@ namespace AryamanBMS.Business.Services
 
             foreach (var leave in approvedLeaves)
             {
-                bool crossesFy = leave.FromDate.Date < fyStart.Date || leave.ToDate.Date > fyEnd.Date;
+                bool crossesFy =
+                    leave.FromDate.Date < fyStart.Date || leave.ToDate.Date > fyEnd.Date;
 
                 if (!crossesFy)
                 {
@@ -251,14 +255,18 @@ namespace AryamanBMS.Business.Services
                 {
                     // Cross-FY leave: only evaluate and allocate days falling inside [fyStart, fyEnd]
                     var fyWorkingDates = await GetLeaveWorkingDatesAsync(leave, fyStart, fyEnd);
-                    decimal fyRequested = leave.IsHalfDay
-                        ? 0.5m
-                        : (decimal)fyWorkingDates.Count;
+                    decimal fyRequested = leave.IsHalfDay ? 0.5m : (decimal)fyWorkingDates.Count;
 
                     decimal fyPaid = Math.Min(fyRequested, Math.Max(0, availablePool));
                     availablePool -= fyPaid;
 
-                    await RebuildLeaveApplicationDaysInRangeAsync(leave, fyStart, fyEnd, fyWorkingDates, fyPaid);
+                    await RebuildLeaveApplicationDaysInRangeAsync(
+                        leave,
+                        fyStart,
+                        fyEnd,
+                        fyWorkingDates,
+                        fyPaid
+                    );
 
                     var allDays = await _leaveApplicationDayRepository
                         .LeaveApplicationDays.AsNoTracking()
@@ -452,9 +460,7 @@ namespace AryamanBMS.Business.Services
             var defaultLeaveType =
                 await _leaveTypeRepository
                     .LeaveTypes.AsNoTracking()
-                    .Where(t =>
-                        t.IsActive && t.LeaveCode != "COMP" && t.LeaveCode != "BDL"
-                    )
+                    .Where(t => t.IsActive && t.LeaveCode != "COMP" && t.LeaveCode != "BDL")
                     .OrderByDescending(t => t.LeaveCode == "PL")
                     .ThenBy(t => t.Id)
                     .FirstOrDefaultAsync()
@@ -555,7 +561,7 @@ namespace AryamanBMS.Business.Services
                         AttendanceValue = leaveDayValue,
                         Remarks =
                             $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})",
-                        CreatedOn = DateTime.Now
+                        CreatedOn = DateTime.Now,
                     };
                     await _attendanceRepository.AddAsync(attendance);
                     synced++;
@@ -628,7 +634,7 @@ namespace AryamanBMS.Business.Services
                         DayValue = dayValue,
                         PaidDays = paidDays,
                         UnpaidDays = unpaidDays,
-                        Status = "Active"
+                        Status = "Active",
                     }
                 );
 
@@ -727,8 +733,8 @@ namespace AryamanBMS.Business.Services
                                     NumberOfDays = l.NumberOfDays,
                                     PaidDays = l.PaidDays,
                                     IsHalfDay = l.IsHalfDay,
-                                    LeaveDays = l.LeaveDays
-                                        .Select(d => new AttendanceSummaryLeaveDayInput
+                                    LeaveDays = l
+                                        .LeaveDays.Select(d => new AttendanceSummaryLeaveDayInput
                                         {
                                             LeaveDate = d.LeaveDate,
                                             DayValue = d.DayValue,
@@ -768,7 +774,7 @@ namespace AryamanBMS.Business.Services
                         bool payDaysChanged = previousPayDays != summary.PayDays;
 
                         sal.PaidLeaveDays = summary.PaidLeaveCount;
-                        sal.UnpaidLeaveDays = summary.UnpaidLeaveCount;
+                        sal.UnpaidLeaveDays = summary.TotalUnpaidDays;
                         sal.PresentDaysValue = summary.PresentCount;
                         sal.Holidays = summary.HolidayCount;
                         sal.PayDays = summary.PayDays;
@@ -795,7 +801,8 @@ namespace AryamanBMS.Business.Services
 
                         if (sal.ActualSalary > 0)
                         {
-                            decimal divisor = sal.PayrollDivisor > 0 ? sal.PayrollDivisor : totalDays;
+                            decimal divisor =
+                                sal.PayrollDivisor > 0 ? sal.PayrollDivisor : totalDays;
                             sal.PerDaySalary = Math.Round(sal.ActualSalary / divisor, 2);
                             sal.ProratedSalary = Math.Round(sal.PerDaySalary * sal.PayDays, 2);
                         }
@@ -885,10 +892,7 @@ namespace AryamanBMS.Business.Services
                         a.Status == "OD"
                         || a.Status == "On Duty"
                         || a.Status == "OnDuty"
-                        || (
-                            (a.Status == "P" || a.Status == "Present")
-                            && a.AttendanceValue >= 1m
-                        )
+                        || ((a.Status == "P" || a.Status == "Present") && a.AttendanceValue >= 1m)
                     )
                 )
                 .Select(a => a.AttendanceDate.Date)
@@ -1012,11 +1016,7 @@ namespace AryamanBMS.Business.Services
                 employee.JoiningDate,
                 prevFyStart
             );
-            decimal prevUsed = await GetPaidLeaveUsedInFyAsync(
-                employee.Id,
-                prevFyStart,
-                prevFyEnd
-            );
+            decimal prevUsed = await GetPaidLeaveUsedInFyAsync(employee.Id, prevFyStart, prevFyEnd);
 
             return Math.Max(0m, prevCarryForward + prevAllocation - prevUsed);
         }
@@ -1101,6 +1101,52 @@ namespace AryamanBMS.Business.Services
             }
 
             return Math.Min(AnnualPaidLeaveEntitlement, totalMonths);
+        }
+
+        private static decimal GetAccruedPaidLeaveToDate(
+            DateTime joiningDate,
+            DateTime fyStart,
+            DateTime asOfDate
+        )
+        {
+            DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
+            DateTime effectiveDate =
+                asOfDate.Date < fyStart
+                    ? fyStart.AddDays(-1)
+                    : (asOfDate.Date > fyEnd ? fyEnd : asOfDate.Date);
+
+            if (effectiveDate < fyStart || joiningDate.Date > effectiveDate)
+            {
+                return 0m;
+            }
+
+            decimal total = 0m;
+            for (int m = 0; m < 12; m++)
+            {
+                var monthStart = fyStart.AddMonths(m);
+                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+                if (monthStart > effectiveDate)
+                {
+                    break;
+                }
+
+                if (joiningDate.Date > monthEnd)
+                {
+                    continue;
+                }
+
+                if (joiningDate.Date >= monthStart && joiningDate.Date <= monthEnd)
+                {
+                    total += joiningDate.Day > 15 ? 1m : MonthlyPaidLeaveAccrual;
+                }
+                else
+                {
+                    total += MonthlyPaidLeaveAccrual;
+                }
+            }
+
+            return Math.Min(AnnualPaidLeaveEntitlement, total);
         }
     }
 }

@@ -371,16 +371,15 @@ namespace AryamanBMS.Controllers
                         0m
                     );
 
-                    var availableCompOffDays =
-                        await _compOffCreditRepository
-                            .CompOffCredits.AsNoTracking()
-                            .Where(x =>
-                                x.EmployeeId == employee.Id
-                                && x.Status == "Available"
-                                && x.ExpiryDate.Date >= DateTime.Today
-                                && x.CreditDays > x.UsedDays
-                            )
-                            .SumAsync(x => (decimal?)(x.CreditDays - x.UsedDays))
+                    var availableCompOffDays = await _compOffCreditRepository
+                        .CompOffCredits.AsNoTracking()
+                        .Where(x =>
+                            x.EmployeeId == employee.Id
+                            && x.Status == "Available"
+                            && x.ExpiryDate.Date >= DateTime.Today
+                            && x.CreditDays > x.UsedDays
+                        )
+                        .SumAsync(x => (decimal?)(x.CreditDays - x.UsedDays))
                         ?? 0m;
 
                     ViewBag.AvailableCompOffDays = availableCompOffDays;
@@ -550,26 +549,24 @@ namespace AryamanBMS.Controllers
                 && leaveApplication.NumberOfDays > 0
             )
             {
-                decimal availableCreditDays =
-                    await _compOffCreditRepository
-                        .CompOffCredits.AsNoTracking()
-                        .Where(x =>
-                            x.EmployeeId == employee.Id
-                            && x.Status == "Available"
-                            && x.ExpiryDate.Date >= leaveApplication.ToDate.Date
-                        )
-                        .SumAsync(x => (decimal?)(x.CreditDays - x.UsedDays))
+                decimal availableCreditDays = await _compOffCreditRepository
+                    .CompOffCredits.AsNoTracking()
+                    .Where(x =>
+                        x.EmployeeId == employee.Id
+                        && x.Status == "Available"
+                        && x.ExpiryDate.Date >= leaveApplication.ToDate.Date
+                    )
+                    .SumAsync(x => (decimal?)(x.CreditDays - x.UsedDays))
                     ?? 0m;
 
-                decimal reservedCreditDays =
-                    await _leaveApplicationRepository
-                        .LeaveApplications.AsNoTracking()
-                        .Where(x =>
-                            x.EmployeeId == employee.Id
-                            && x.LeaveTypeId == selectedLeaveType.Id
-                            && x.Status == "Pending"
-                        )
-                        .SumAsync(x => (decimal?)x.NumberOfDays)
+                decimal reservedCreditDays = await _leaveApplicationRepository
+                    .LeaveApplications.AsNoTracking()
+                    .Where(x =>
+                        x.EmployeeId == employee.Id
+                        && x.LeaveTypeId == selectedLeaveType.Id
+                        && x.Status == "Pending"
+                    )
+                    .SumAsync(x => (decimal?)x.NumberOfDays)
                     ?? 0m;
 
                 decimal usableCreditDays = availableCreditDays - reservedCreditDays;
@@ -1889,22 +1886,21 @@ namespace AryamanBMS.Controllers
                 fyStart
             );
 
-            decimal approvedPaidUsed =
-                await _leaveApplicationRepository
-                    .LeaveApplications.AsNoTracking()
-                    .Include(x => x.LeaveType)
-                    .Where(x =>
-                        x.EmployeeId == employeeId
-                        && x.Status == "Approved"
-                        && x.FromDate.Date >= fyStart.Date
-                        && x.FromDate.Date <= fyStart.AddYears(1).AddDays(-1).Date
-                        && (
-                            x.LeaveType == null
-                            || x.LeaveType.LeaveCode == null
-                            || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
-                        )
+            decimal approvedPaidUsed = await _leaveApplicationRepository
+                .LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employeeId
+                    && x.Status == "Approved"
+                    && x.FromDate.Date >= fyStart.Date
+                    && x.FromDate.Date <= fyStart.AddYears(1).AddDays(-1).Date
+                    && (
+                        x.LeaveType == null
+                        || x.LeaveType.LeaveCode == null
+                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
                     )
-                    .SumAsync(x => (decimal?)x.PaidDays)
+                )
+                .SumAsync(x => (decimal?)x.PaidDays)
                 ?? 0m;
 
             if (balance == null)
@@ -1975,6 +1971,7 @@ namespace AryamanBMS.Controllers
             var snapshot = await GetPaidLeaveBalanceSnapshotAsync(employee, fyStart, 0m);
 
             ViewBag.SelectedYear = selectedYear;
+            ViewBag.EmployeeId = employee.Id;
             int firstYear =
                 employee.JoiningDate.Month >= FinancialYearStartMonth
                     ? employee.JoiningDate.Year
@@ -2858,8 +2855,9 @@ namespace AryamanBMS.Controllers
                 );
             }
 
-            decimal pendingRequestedDays =
-                await pendingLeavesQuery.SumAsync(x => (decimal?)x.NumberOfDays) ?? 0m;
+            decimal pendingRequestedDays = await pendingLeavesQuery.SumAsync(x =>
+                (decimal?)x.NumberOfDays
+            ) ?? 0m;
 
             DateTime accrualRefDate = today < fyStart ? fyStart : (today > fyEnd ? fyEnd : today);
             string accrualMonthLabel = accrualRefDate.ToString("MMM yyyy");
@@ -2889,7 +2887,7 @@ namespace AryamanBMS.Controllers
                 currentBalanceBeforePending - pendingPaidLeaveReserved
             ); // Till-Date available
 
-            decimal paidDaysForRequest = Math.Min(requestedDays, paidLeaveBalance);
+            decimal paidDaysForRequest = Math.Min(requestedDays, currentBalance);
             decimal unpaidDaysForRequest = Math.Max(0, requestedDays - paidDaysForRequest);
 
             return new PaidLeaveBalanceSnapshotViewModel
@@ -2922,16 +2920,16 @@ namespace AryamanBMS.Controllers
         private async Task<decimal> GetPaidLeaveCarryForwardDaysAsync(int employeeId, int leaveYear)
         {
             return await _leaveBalanceRepository
-                    .LeaveBalances.AsNoTracking()
-                    .Include(x => x.LeaveType)
-                    .Where(x =>
-                        x.EmployeeId == employeeId
-                        && x.LeaveYear == leaveYear
-                        && x.LeaveType.IsPaidLeave
-                        && x.LeaveType.LeaveCode != "COMP"
-                        && x.LeaveType.LeaveCode != "BDL"
-                    )
-                    .SumAsync(x => (decimal?)x.CarryForwardDays)
+                .LeaveBalances.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employeeId
+                    && x.LeaveYear == leaveYear
+                    && x.LeaveType.IsPaidLeave
+                    && x.LeaveType.LeaveCode != "COMP"
+                    && x.LeaveType.LeaveCode != "BDL"
+                )
+                .SumAsync(x => (decimal?)x.CarryForwardDays)
                 ?? 0m;
         }
 
@@ -3165,9 +3163,12 @@ namespace AryamanBMS.Controllers
         }
 
         [HttpGet]
-        [Authorize(Roles = "Admin,HR,Master")]
+        [Authorize]
         public async Task<IActionResult> GetPaidLeaveUsageBreakdown(int employeeId, int year)
         {
+            bool isAdminOrHr =
+                User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master");
+
             var employee = await _employeeRepository
                 .Employees.AsNoTracking()
                 .FirstOrDefaultAsync(e => e.Id == employeeId);
@@ -3175,6 +3176,19 @@ namespace AryamanBMS.Controllers
             if (employee == null)
             {
                 return Json(new { success = false, message = "Employee not found." });
+            }
+
+            if (!isAdminOrHr)
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (
+                    user == null
+                    || employee.ApplicationUserId != user.Id
+                    || !employee.IsEligibleForPaidLeave
+                )
+                {
+                    return Forbid();
+                }
             }
 
             DateTime fyStart = new DateTime(year, FinancialYearStartMonth, FinancialYearStartDay);

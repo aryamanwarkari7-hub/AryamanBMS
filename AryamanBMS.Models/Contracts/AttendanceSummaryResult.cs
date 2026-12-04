@@ -35,6 +35,7 @@
         public decimal MarkedAbsentCount { get; set; }
 
         public decimal MissingDays { get; set; }
+        public decimal TotalUnpaidDays { get; set; }
 
         public decimal AttendancePercentage { get; set; }
     }

@@ -71,8 +71,8 @@
     </div>
 
     <div class="stats-card">
-        <div class="stats-label">Unpaid Leave</div>
-        <div class="stats-number">@Model.Sum(x => x.UnpaidLeaveCount).ToString("0.##")</div>
+        <div class="stats-label">Total Unpaid (LOP)</div>
+        <div class="stats-number">@Model.Sum(x => x.TotalUnpaidDays).ToString("0.##")</div>
     </div>
 
 </div>
@@ -177,12 +177,18 @@
             Attendance Summary - @ViewBag.Month/@ViewBag.Year
         </h5>
 
-        <div class="attendance-formula-strip">
-            <i class="bi bi-info-circle formula-icon"></i>
-            <div>
-                <span class="formula-title">Pay Days Formula:</span>
+        <div class="attendance-formula-group">
+            <div class="attendance-formula-strip">
+                <i class="bi bi-info-circle formula-icon" aria-hidden="true"></i>
+                <span class="formula-title">Pay Days:</span>
                 <span class="formula-body">Present + On Duty + Paid Leaves + Holidays + Week Offs</span>
-                <span class="formula-note">( Half-day credits : 0.5 Present + 0.5 Leave )</span>
+            </div>
+            <div class="attendance-formula-strip formula-unpaid">
+                <span class="formula-title">Unpaid (LOP):</span>
+                <span class="formula-note">Unpaid Leave + Absent + Missing</span>
+            </div>
+            <div class="attendance-formula-strip formula-muted">
+                <span class="formula-body">Half-day: 0.5 Present + 0.5 Leave</span>
             </div>
         </div>
     </div>
@@ -203,20 +209,26 @@
 
                     <thead>
                         <tr>
-                            <th>Code</th>
-                            <th>Employee</th>
-                            <th>Present</th>
-                            <th>On Duty</th>
-                            <th>Paid Leave</th>
-                            <th>Unpaid Leave</th>
-                            <th>Holiday</th>
-                            <th>Week Off</th>
-                            <th>Marked Absent</th>
-                            <th>Missing Days</th>
-                            <th>Total Absent</th>
-                            <th>Total Days</th>
-                            <th>Pay Days</th>
-                            <th>Attendance %</th>
+                            <th colspan="2">Employee</th>
+                            <th colspan="5" class="th-group-paid">Paid Days Breakdown</th>
+                            <th colspan="4" class="th-group-unpaid">Unpaid / LOP Breakdown</th>
+                            <th colspan="3" class="th-group-summary">Summary</th>
+                        </tr>
+                        <tr>
+                            <th class="th-group-sub">Code</th>
+                            <th class="th-group-sub">Employee</th>
+                            <th class="th-group-sub th-group-paid">Present</th>
+                            <th class="th-group-sub th-group-paid">On Duty</th>
+                            <th class="th-group-sub th-group-paid">Paid Leave</th>
+                            <th class="th-group-sub th-group-paid">Holiday</th>
+                            <th class="th-group-sub th-group-paid">Week Off</th>
+                            <th class="th-group-sub th-group-unpaid">Unpaid Leave</th>
+                            <th class="th-group-sub th-group-unpaid">Absent</th>
+                            <th class="th-group-sub th-group-unpaid">Missing Days</th>
+                            <th class="th-group-sub th-group-unpaid">Total Unpaid</th>
+                            <th class="th-group-sub th-group-summary">Total Days</th>
+                            <th class="th-group-sub th-group-summary">Pay Days</th>
+                            <th class="th-group-sub th-group-summary">Attendance %</th>
                         </tr>
                     </thead>
 
@@ -234,6 +246,7 @@
                                     </strong>
                                 </td>
 
+                                <!-- Paid Days Breakdown (Green / Neutral) -->
                                 <td>
                                     <span class="badge-success">
                                         @employee.PresentCount.ToString("0.##")
@@ -241,25 +254,19 @@
                                 </td>
 
                                 <td>
-                                    <span class="badge-info">
+                                    <span class="badge-success">
                                         @employee.OnDutyCount.ToString("0.##")
                                     </span>
                                 </td>
 
                                 <td>
-                                    <span class="badge-warning">
+                                    <span class="badge-success">
                                         @employee.PaidLeaveCount.ToString("0.##")
                                     </span>
                                 </td>
 
                                 <td>
-                                    <span class="badge-danger">
-                                        @employee.UnpaidLeaveCount.ToString("0.##")
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <span class="badge-primary">
+                                    <span class="badge-secondary">
                                         @employee.HolidayCount.ToString("0.##")
                                     </span>
                                 </td>
@@ -270,16 +277,32 @@
                                     </span>
                                 </td>
 
-                                <td>@employee.MarkedAbsentCount.ToString("0.##")</td>
-
-                                <td>@employee.MissingDays.ToString("0.##")</td>
-
+                                <!-- Unpaid / LOP Breakdown (Red / Amber) -->
                                 <td>
-                                    <strong>
-                                        @employee.AbsentCount.ToString("0.##")
-                                    </strong>
+                                    <span class="badge-danger">
+                                        @employee.UnpaidLeaveCount.ToString("0.##")
+                                    </span>
                                 </td>
 
+                                <td>
+                                    <span class="badge-danger">
+                                        @employee.MarkedAbsentCount.ToString("0.##")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge-warning">
+                                        @employee.MissingDays.ToString("0.##")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge-danger">
+                                        <strong>@employee.TotalUnpaidDays.ToString("0.##")</strong>
+                                    </span>
+                                </td>
+
+                                <!-- Summary (Blue) -->
                                 <td>
                                     <strong>
                                         @employee.TotalDays.ToString("0.##")
@@ -287,15 +310,15 @@
                                 </td>
 
                                 <td>
-                                    <strong class="text-primary">
-                                        @employee.PayDays.ToString("0.##")
-                                    </strong>
+                                    <span class="badge-info">
+                                        <strong>@employee.PayDays.ToString("0.##")</strong>
+                                    </span>
                                 </td>
 
                                 <td>
-                                    <strong>
-                                        @employee.AttendancePercentage.ToString("N2")%
-                                    </strong>
+                                    <span class="badge-primary">
+                                        <strong>@employee.AttendancePercentage.ToString("N2")%</strong>
+                                    </span>
                                 </td>
 
                             </tr>

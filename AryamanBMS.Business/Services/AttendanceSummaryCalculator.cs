@@ -113,10 +113,7 @@ namespace AryamanBMS.Business.Services
                     }
 
                     // 3b. Full-day Present in Attendance overrides overlapping Leave
-                    if (
-                        IsStatus(attendance?.Status, "P", "Present")
-                        && attendanceValue >= 1m
-                    )
+                    if (IsStatus(attendance?.Status, "P", "Present") && attendanceValue >= 1m)
                     {
                         presentCount += 1m;
                         continue;
@@ -144,13 +141,16 @@ namespace AryamanBMS.Business.Services
                             {
                                 decimal dateLeaveValue = GetLeaveDayValue(l, date);
 
-                                var matchedDays = l.LeaveDays
-                                    .Where(d => d.LeaveDate.Date == date)
+                                var matchedDays = l
+                                    .LeaveDays.Where(d => d.LeaveDate.Date == date)
                                     .ToList();
 
                                 if (matchedDays.Any())
                                 {
-                                    return Math.Min(dateLeaveValue, matchedDays.Sum(d => d.PaidDays));
+                                    return Math.Min(
+                                        dateLeaveValue,
+                                        matchedDays.Sum(d => d.PaidDays)
+                                    );
                                 }
 
                                 if (l.PaidDays <= 0)
@@ -227,7 +227,8 @@ namespace AryamanBMS.Business.Services
                     }
                 }
 
-                decimal absentCount = markedAbsentCount + missingDays + unpaidLeaveCount;
+                decimal absentCount = markedAbsentCount;
+                decimal totalUnpaidDays = unpaidLeaveCount + markedAbsentCount + missingDays;
 
                 decimal payDays =
                     presentCount + onDutyCount + holidayCount + weekOffCount + paidLeaveCount;
@@ -271,6 +272,7 @@ namespace AryamanBMS.Business.Services
                         AbsentCount = absentCount,
                         MarkedAbsentCount = markedAbsentCount,
                         MissingDays = missingDays,
+                        TotalUnpaidDays = totalUnpaidDays,
                         LeaveCount = leaveCount,
                         PaidLeaveCount = paidLeaveCount,
                         UnpaidLeaveCount = unpaidLeaveCount,

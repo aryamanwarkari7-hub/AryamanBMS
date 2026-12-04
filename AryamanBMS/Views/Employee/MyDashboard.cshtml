@@ -4,164 +4,236 @@
     ViewData["Title"] = "My Dashboard";
 
     string workingHoursText = "-";
-
     if (Model.Attendance.WorkingHours > 0)
     {
         var totalMinutes = (int)Math.Round(Model.Attendance.WorkingHours * 60);
-        var hours = totalMinutes / 60;
-        var minutes = totalMinutes % 60;
-
-        workingHoursText = $"{hours} hr {minutes} min";
+        workingHoursText = $"{totalMinutes / 60} hr {totalMinutes % 60} min";
     }
+
+    bool isPermanent = string.Equals(Model.EmploymentType, "Permanent", StringComparison.OrdinalIgnoreCase);
+    bool isStipend = !isPermanent;
+    bool isPresent =
+        string.Equals(Model.Attendance.Status, "Present", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Model.Attendance.Status, "P", StringComparison.OrdinalIgnoreCase);
+
+    int openTasksCount = Model.AssignedTasks.Count(x => x.Status != "Completed");
+    int overdueTasksCount = Model.AssignedTasks.Count(x => x.IsOverdue);
 }
 
-<div class="module-header">
-    <div>
-        <h1 class="module-title">My Dashboard</h1>
-        <p class="module-subtitle">
-            @Model.EmployeeCode - @Model.EmployeeName
-        </p>
-    </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/executive-dashboard.css" asp-append-version="true" />
+}
 
-    <div class="module-header-actions">
-        <a asp-controller="Employee" asp-action="Profile" class="btn-app btn-secondary-app">
-            <i class="bi bi-person"></i>
-            My Profile
-        </a>
+<div class="exec-dashboard-shell">
 
-        <a asp-controller="Attendance" asp-action="Index" class="btn-app btn-primary-app">
-            <i class="bi bi-clock"></i>
-            Mark Attendance
-        </a>
-    </div>
-</div>
-
-<div class="dashboard-grid">
-    <div class="stats-card">
-        <div class="stats-label">
-            @* <i class="bi bi-fingerprint text-primary"></i> *@
-            Today's Attendance Status
+    <!-- Header -->
+    <div class="module-header">
+        <div>
+            <h1 class="module-title">My Dashboard</h1>
+            <p class="module-subtitle">
+                @Model.EmployeeCode · @Model.EmployeeName
+                @if (!string.IsNullOrWhiteSpace(Model.EmploymentType))
+                {
+                    <span class="badge-info ms-2">@Model.EmploymentType</span>
+                }
+            </p>
         </div>
-        <div class="stats-number">
-            @if (string.Equals(Model.Attendance.Status, "Present", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Model.Attendance.Status, "P", StringComparison.OrdinalIgnoreCase))
-            {
-                <span class="badge-success">Present</span>
-            }
-            else
-            {
-                <span class="badge-warning">@Model.Attendance.Status</span>
-            }
+
+        <div class="module-header-actions">
+            <a asp-controller="Employee" asp-action="Profile" class="btn-app btn-secondary-app">
+                <i class="bi bi-person"></i> My Profile
+            </a>
+            <a asp-controller="Attendance" asp-action="Index" class="btn-app btn-primary-app">
+                <i class="bi bi-clock"></i> Mark Attendance
+            </a>
         </div>
     </div>
 
-    <div class="stats-card">
-        <div class="stats-label">Today's Working Hours</div>
-        <div class="stats-number">@workingHoursText</div>
-    </div>
+    <!-- Top 4-Card Pulse Strip -->
+    <section class="dashboard-pulse-grid" aria-label="My daily summary">
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Today's Attendance</span>
+                <span class="@(isPresent ? "badge-success" : "badge-warning")">
+                    @(isPresent ? "Present" : Model.Attendance.Status)
+                </span>
+            </div>
+            <div class="dashboard-pulse-value">
+                @(Model.Attendance.CheckInTime?.ToString("hh:mm tt") ?? "Not Checked In")
+            </div>
+            <div class="dashboard-pulse-sub">
+                Check Out: @(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")
+            </div>
+            <div class="dashboard-chip-links">
+                <a asp-controller="Attendance" asp-action="Index" class="dashboard-mini-chip">Attendance</a>
+            </div>
+        </article>
 
-    @if (string.Equals(Model.EmploymentType, "Permanent", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="stats-card">
-            <div class="stats-label">Annual Paid Leave Balance</div>
-            <div class="stats-number">@Model.Leave.AvailableBalance.ToString("0.##")</div>
-        </div>
-    }
-    else
-    {
-        <div class="stats-card">
-            <div class="stats-label">Available Comp Off</div>
-            <div class="stats-number">@Model.Leave.AvailableCompOff.ToString("0.##")</div>
-        </div>
-    }
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Working Hours</span>
+                <span class="badge-neutral">Today</span>
+            </div>
+            <div class="dashboard-pulse-value">@workingHoursText</div>
+            <div class="dashboard-pulse-sub">Logged shift duration</div>
+            <div class="dashboard-chip-links">
+                <a asp-controller="DailyWorkReport" asp-action="Index" asp-route-mine="true"
+                   class="dashboard-mini-chip">Work Reports</a>
+            </div>
+        </article>
 
-    <div class="stats-card">
-        <div class="stats-label">Open Project Tasks</div>
-        <div class="stats-number">@Model.AssignedTasks.Count(x => x.Status != "Completed")</div>
-    </div>
-</div>
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">@(isPermanent ? "Paid Leave Balance" : "Available Comp Off")</span>
+                <span class="badge-info">@(isPermanent ? "Earned" : "Credits")</span>
+            </div>
+            <div class="dashboard-pulse-value">
+                @(isPermanent ? Model.Leave.CurrentBalance.ToString("0.##") :
+                Model.Leave.AvailableCompOff.ToString("0.##"))
+            </div>
+            <div class="dashboard-pulse-sub">
+                @Model.Leave.PendingApplications pending · @Model.Leave.ApprovedThisMonth approved this month
+            </div>
+            <div class="dashboard-chip-links">
+                @if (isPermanent)
+                {
+                    <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance"
+                       class="dashboard-mini-chip">Passbook</a>
+                }
+                <a asp-controller="LeaveApplication" asp-action="Apply" class="dashboard-mini-chip">Apply Leave</a>
+            </div>
+        </article>
 
-<div class="main-dashboard-layout">
-    <div class="app-card dashboard-section-card">
-        <div class="card-header">
-            <h5 class="card-title">Today</h5>
-        </div>
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Open Tasks</span>
+                @if (overdueTasksCount > 0)
+                {
+                    <span class="badge-danger">@overdueTasksCount overdue</span>
+                }
+                else
+                {
+                    <span class="badge-success">On track</span>
+                }
+            </div>
+            <div class="dashboard-pulse-value">@openTasksCount</div>
+            <div class="dashboard-pulse-sub">
+                @Model.AssignedTasks.Count total assigned · @Model.UpcomingMeetings.Count
+                meetings
+            </div>
+            <div class="dashboard-chip-links">
+                <a asp-controller="EmployeeProject" asp-action="MyTasks" class="dashboard-mini-chip">My Tasks</a>
+            </div>
+        </article>
+    </section>
 
-        <div class="card-body">
-            <div class="profile-stack">
-                <div class="profile-info-row">
-                    <span><i class="bi bi-box-arrow-in-right"></i> Check In Time</span>
-                    <strong>@(Model.Attendance.CheckInTime?.ToString("hh:mm tt") ?? "-")</strong>
+    <!-- Row 1: Today + Leave & Comp Off -->
+    <div class="exec-two-col-row">
+        <section class="app-card dashboard-section-card exec-card-hr">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                        <i class="bi bi-clock-history"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Today's Shift</h2>
+                        <p class="card-subtitle">Check-in, check-out and logged hours</p>
+                    </div>
                 </div>
+                <a asp-controller="Attendance" asp-action="Index" class="exec-section-link">
+                    Attendance <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
 
-                <div class="profile-info-row">
-                    <span><i class="bi bi-box-arrow-right"></i> Check Out Time</span>
-                    <strong>@(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")</strong>
-                </div>
-
-                <div class="profile-info-row">
-                    <span><i class="bi bi-hourglass-split"></i> Total Working Hours</span>
-                    <strong>@workingHoursText</strong>
+            <div class="card-body">
+                <div class="dashboard-metric-grid">
+                    <div
+                        class="dashboard-metric @(Model.Attendance.CheckInTime.HasValue ? "metric-success" : "metric-warning")">
+                        <span><i class="bi bi-box-arrow-in-right"></i> Check In</span>
+                        <strong>@(Model.Attendance.CheckInTime?.ToString("hh:mm tt") ?? "-")</strong>
+                    </div>
+                    <div class="dashboard-metric">
+                        <span><i class="bi bi-box-arrow-right"></i> Check Out</span>
+                        <strong>@(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")</strong>
+                    </div>
+                    <div class="dashboard-metric">
+                        <span><i class="bi bi-hourglass-split"></i> Total Hours</span>
+                        <strong>@workingHoursText</strong>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <div class="app-card dashboard-section-card">
-        <div class="card-header">
-            <h5 class="card-title">Leave & Comp Off</h5>
-            <div class="card-actions">
+        <section class="app-card dashboard-section-card exec-card-payroll">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                        <i class="bi bi-calendar2-check"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Leave &amp; Comp Off</h2>
+                        <p class="card-subtitle">Balances, pending approvals and comp-off credits</p>
+                    </div>
+                </div>
                 <a asp-controller="LeaveApplication" asp-action="Apply" class="btn-app btn-primary-app btn-sm-app">
                     <i class="bi bi-plus-lg"></i> Apply Leave
                 </a>
             </div>
-        </div>
 
-        <div class="card-body">
-            <div class="profile-stack">
-                <div class="profile-info-row">
-                    <span><i class="bi bi-calendar-event"></i> Pending Leaves</span>
-                    <span class="badge-warning">@Model.Leave.PendingApplications</span>
-                </div>
+            <div class="card-body">
+                <div class="dashboard-metric-grid">
+                    <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
+                       class="dashboard-metric @(Model.Leave.PendingApplications > 0 ? "metric-warning" : "")">
+                        <span>Pending Leaves</span>
+                        <strong>@Model.Leave.PendingApplications</strong>
+                    </a>
 
-                @if (string.Equals(Model.EmploymentType, "Permanent", StringComparison.OrdinalIgnoreCase))
-                {
-                    <div class="profile-info-row">
-                        <span><i class="bi bi-calendar2-check"></i> Annual Paid Leave Balance</span>
-                        <span class="badge-primary">@Model.Leave.AvailableBalance.ToString("0.##")</span>
-                    </div>
+                    @if (isPermanent)
+                    {
+                        <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance"
+                           class="dashboard-metric metric-success">
+                            <span>Current Balance (Till Date)</span>
+                            <strong>@Model.Leave.CurrentBalance.ToString("0.##")</strong>
+                        </a>
+                        <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance" class="dashboard-metric">
+                            <span>Paid Leave Balance (Year-End)</span>
+                            <strong>@Model.Leave.AvailableBalance.ToString("0.##")</strong>
+                        </a>
+                        <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance" class="dashboard-metric">
+                            <span>Pending Reserved</span>
+                            <strong>@Model.Leave.PendingPaidLeaveReserved.ToString("0.##")</strong>
+                        </a>
+                    }
 
-                    <div class="profile-info-row">
-                        <span><i class="bi bi-hourglass-split"></i> Pending Approval</span>
-                        <span class="badge-neutral">@Model.Leave.PendingPaidLeaveReserved.ToString("0.##")</span>
-                    </div>
-                }
+                    <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
+                       class="dashboard-metric metric-success">
+                        <span>Approved This Month</span>
+                        <strong>@Model.Leave.ApprovedThisMonth</strong>
+                    </a>
 
-                <div class="profile-info-row">
-                    <span><i class="bi bi-calendar-check"></i> Approved This Month</span>
-                    <span class="badge-success">@Model.Leave.ApprovedThisMonth</span>
-                </div>
-
-                <div class="profile-info-row">
-                    <span><i class="bi bi-arrow-repeat"></i> Available Comp Off</span>
-                    <span class="badge-info">@Model.Leave.AvailableCompOff.ToString("0.##")</span>
+                    <a asp-controller="CompOffCredit" asp-action="Index" asp-route-mine="true" class="dashboard-metric">
+                        <span>Available Comp Off</span>
+                        <strong>@Model.Leave.AvailableCompOff.ToString("0.##")</strong>
+                    </a>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
-    @{
-        bool isStipend = !string.Equals(Model.EmploymentType, "Permanent", StringComparison.OrdinalIgnoreCase);
-    }
-
-    <div class="app-card dashboard-section-card dashboard-finance-card">
+    <!-- Row 2: Latest Salary / Stipend (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-finance">
         <div class="card-header">
-            <h5 class="card-title">
-                <i class="bi @(isStipend ? "bi-receipt" : "bi-wallet2")"></i>
-                @(isStipend ? "Latest Stipend" : "Latest Salary")
-            </h5>
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-success" aria-hidden="true">
+                    <i class="bi @(isStipend ? "bi-receipt" : "bi-wallet2")"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">@(isStipend ? "Latest Stipend" : "Latest Salary")</h2>
+                    <p class="card-subtitle">Recent payout and @(isStipend ? "voucher" : "payslip") release status</p>
+                </div>
+            </div>
 
-            <div class="card-actions">
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 @if (Model.Salary.IsPayslipReleased && Model.Salary.SalaryRecordId.HasValue)
                 {
                     <a asp-controller="Salary" asp-action="Payslip" asp-route-id="@Model.Salary.SalaryRecordId"
@@ -169,17 +241,16 @@
                         <i class="bi bi-file-earmark-pdf"></i> @(isStipend ? "View Voucher" : "View Payslip")
                     </a>
                 }
-
                 @if (isStipend)
                 {
-                    <a asp-controller="Salary" asp-action="MyPayslip" class="btn-app btn-secondary-app btn-sm-app">
-                        <i class="bi bi-receipt"></i> My Stipend Voucher
+                    <a asp-controller="Salary" asp-action="MyPayslip" class="exec-section-link">
+                        My Stipend Voucher <i class="bi bi-arrow-right" aria-hidden="true"></i>
                     </a>
                 }
                 else
                 {
-                    <a asp-controller="Salary" asp-action="MySalary" class="btn-app btn-secondary-app btn-sm-app">
-                        <i class="bi bi-cash-stack"></i> My Salary
+                    <a asp-controller="Salary" asp-action="MySalary" class="exec-section-link">
+                        My Salary <i class="bi bi-arrow-right" aria-hidden="true"></i>
                     </a>
                 }
             </div>
@@ -188,203 +259,236 @@
         <div class="card-body">
             <div class="dashboard-metric-grid finance-grid">
                 <div class="dashboard-metric">
-                    <span><i class="bi bi-calendar3"></i> Monthly Period</span>
-                    <strong>@(Model.Salary.Month.HasValue ? $"{Model.Salary.Month:00}/{Model.Salary.Year}" :
-                                                                                                           "-")</strong>
-                    </div>
+                    <span><i class="bi bi-calendar3"></i> Period</span>
+                    <strong>
+                        @(Model.Salary.Month.HasValue ? $"{Model.Salary.Month:00}/{Model.Salary.Year}" :
+                              "-")
+                    </strong>
+                </div>
 
-                    <div class="dashboard-metric">
-                        <span><i class="bi bi-cash-stack"></i> @(isStipend ? "Stipend after Deductions" : "Salary after Deductions")</span>
-                        <strong>₹@Model.Salary.NetSalary.ToString("N0")</strong>
-                    </div>
+                <div class="dashboard-metric metric-success">
+                    <span><i class="bi bi-cash-stack"></i> @(isStipend ? "Stipend after Deductions" : "Salary after Deductions")</span>
+                    <strong>₹@Model.Salary.NetSalary.ToString("N0")</strong>
+                </div>
 
-                    <div class="dashboard-metric">
-                        <span><i class="bi bi-bank"></i> Payment Status</span>
-                        <strong>
-                            @if (string.Equals(Model.Salary.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge-success">Paid</span>
-                            }
-                            else
-                            {
-                                <span class="badge-warning">@Model.Salary.PaymentStatus</span>
-                            }
-                        </strong>
-                    </div>
+                <div
+                    class="dashboard-metric @(string.Equals(Model.Salary.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase) ? "metric-success" : "metric-warning")">
+                    <span><i class="bi bi-bank"></i> Payment Status</span>
+                    <strong>
+                        @(string.IsNullOrWhiteSpace(Model.Salary.PaymentStatus) ? "-" :
+                                                Model.Salary.PaymentStatus)
+                    </strong>
+                </div>
 
-                    <div class="dashboard-metric">
-                        <span><i class="bi bi-receipt"></i> @(isStipend ? "Voucher Status" : "Payslip Status")</span>
-                        <strong>
-                            @if (Model.Salary.IsPayslipReleased)
-                            {
-                                <span class="badge-info">Released</span>
-                            }
-                            else
-                            {
-                                <span class="badge-neutral">Not Released</span>
-                            }
-                        </strong>
-                    </div>
+                <div class="dashboard-metric @(Model.Salary.IsPayslipReleased ? "metric-success" : "")">
+                    <span><i class="bi bi-receipt"></i> @(isStipend ? "Voucher Status" : "Payslip Status")</span>
+                    <strong>@(Model.Salary.IsPayslipReleased ? "Released" : "Not Released")</strong>
                 </div>
             </div>
         </div>
+    </section>
 
-
-        <div class="app-card dashboard-section-card">
+    <!-- Row 3: Assigned Tasks + Upcoming Meetings -->
+    <div class="exec-two-col-row">
+        <section class="app-card dashboard-section-card exec-card-projects">
             <div class="card-header">
-                <h5 class="card-title">Assigned Tasks</h5>
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                        <i class="bi bi-check2-square"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Assigned Tasks</h2>
+                        <p class="card-subtitle">Your active and overdue deliverables</p>
+                    </div>
+                </div>
             </div>
 
             <div class="card-body">
                 @if (!Model.AssignedTasks.Any())
                 {
-                    <div class="empty-state">No assigned tasks.</div>
+                    <div class="dashboard-empty-state">No assigned tasks.</div>
                 }
                 else
                 {
-                    foreach (var task in Model.AssignedTasks)
-                    {
-                        <a asp-controller="EmployeeProject" asp-action="TaskDetails" asp-route-id="@task.TaskId"
-                           class="dashboard-list-link">
-                            <span>
-                                <strong>@task.TaskTitle</strong>
-                                <small><i class="bi bi-folder2"></i> @task.ProjectName</small>
-                               
-                            </span>
+                    <div class="exec-watchlist-cards">
+                        @foreach (var task in Model.AssignedTasks)
+                        {
+                            string taskBadgeClass = task.IsOverdue
+                                ? "badge-danger"
+                                : task.Status == "Completed"
+                                    ? "badge-success"
+                                    : "badge-info";
 
-                            @if (task.IsOverdue)
-                            {
-                                <span class="badge-danger">Overdue</span>
-                            }
-                            else if (task.Status == "Completed")
-                            {
-                                <span class="badge-success">Completed</span>
-                            }
-                            else
-                            {
-                                <span class="badge-info">@task.Status</span>
-                            }
-                        </a>
-                    }
+                            <a asp-controller="EmployeeProject" asp-action="TaskDetails" asp-route-id="@task.TaskId"
+                               class="dashboard-list-row dashboard-list-link">
+                                <div>
+                                    <strong>@task.TaskTitle</strong>
+                                    <span><i class="bi bi-folder2"></i> @task.ProjectName</span>
+                                </div>
+                                <span class="dashboard-row-meta @taskBadgeClass">
+                                    @(task.IsOverdue ? "Overdue" : task.Status)
+                                </span>
+                            </a>
+                        }
+                    </div>
                 }
             </div>
-        </div>
+        </section>
 
-        <div class="app-card dashboard-section-card">
+        <section class="app-card dashboard-section-card">
             <div class="card-header">
-                <h5 class="card-title">Upcoming Meetings</h5>
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                        <i class="bi bi-camera-video"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Upcoming Meetings</h2>
+                        <p class="card-subtitle">Scheduled project discussions</p>
+                    </div>
+                </div>
             </div>
 
             <div class="card-body">
                 @if (!Model.UpcomingMeetings.Any())
                 {
-                    <div class="empty-state">No upcoming meetings.</div>
+                    <div class="dashboard-empty-state">No upcoming meetings.</div>
                 }
                 else
                 {
-                    foreach (var meeting in Model.UpcomingMeetings)
-                    {
-                        <a asp-controller="MOM" asp-action="Details" asp-route-id="@meeting.MeetingId" class="dashboard-list-link">
-                            <span>
-                                <strong>@meeting.MeetingTitle</strong>
-                                <small>@meeting.ProjectName</small>
-                            </span>
-
-                            <span class="badge-info">
-                                @meeting.MeetingDate.ToString("dd-MMM")
-                            </span>
-                        </a>
-                    }
+                    <div class="exec-watchlist-cards">
+                        @foreach (var meeting in Model.UpcomingMeetings)
+                        {
+                            <a asp-controller="MOM" asp-action="Details" asp-route-id="@meeting.MeetingId"
+                               class="dashboard-list-row dashboard-list-link">
+                                <div>
+                                    <strong>@meeting.MeetingTitle</strong>
+                                    <span>@meeting.ProjectName</span>
+                                </div>
+                                <span class="dashboard-row-meta badge-info">
+                                    @meeting.MeetingDate.ToString("dd-MMM")
+                                </span>
+                            </a>
+                        }
+                    </div>
                 }
             </div>
-        </div>
+        </section>
+    </div>
 
-        @if (Model.IsProjectManager)
-        {
-            <div class="app-card dashboard-section-card">
+    <!-- Row 4: Projects -->
+    @if (Model.IsProjectManager)
+    {
+        <div class="exec-two-col-row">
+            <section class="app-card dashboard-section-card">
                 <div class="card-header">
-                    <h5 class="card-title">Assigned Projects</h5>
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                            <i class="bi bi-kanban"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Assigned Projects</h2>
+                            <p class="card-subtitle">Projects where you are a member</p>
+                        </div>
+                    </div>
                 </div>
-
                 <div class="card-body">
                     @if (!Model.MyProjects.Any())
                     {
-                        <div class="empty-state">No active project assignments.</div>
+                        <div class="dashboard-empty-state">No active project assignments.</div>
                     }
                     else
                     {
-                        foreach (var project in Model.MyProjects)
-                        {
-                            <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@project.ProjectId"
-                               class="dashboard-list-link">
-                                <span>
-                                    <strong>@project.ProjectName</strong>
-                                    <small>@project.ProjectCode - @project.RoleInProject</small>
-                                </span>
-
-                                <span class="badge-info">@project.Status</span>
-                            </a>
-                        }
+                        <div class="exec-watchlist-cards">
+                            @foreach (var project in Model.MyProjects)
+                            {
+                                <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@project.ProjectId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@project.ProjectName</strong>
+                                        <span>@project.ProjectCode · @project.RoleInProject</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-info">@project.Status</span>
+                                </a>
+                            }
+                        </div>
                     }
                 </div>
-            </div>
+            </section>
 
-            <div class="app-card dashboard-section-card">
+            <section class="app-card dashboard-section-card">
                 <div class="card-header">
-                    <h5 class="card-title">Managed Projects</h5>
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                            <i class="bi bi-diagram-3"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Managed Projects</h2>
+                            <p class="card-subtitle">Projects led by you</p>
+                        </div>
+                    </div>
                 </div>
-
                 <div class="card-body">
                     @if (!Model.ManagedProjects.Any())
                     {
-                        <div class="empty-state">No managed projects.</div>
+                        <div class="dashboard-empty-state">No managed projects.</div>
                     }
                     else
                     {
-                        foreach (var project in Model.ManagedProjects)
-                        {
-                            <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@project.ProjectId"
-                               class="dashboard-list-link">
-                                <span>
-                                    <strong>@project.ProjectName</strong>
-                                    <small>@project.ProjectCode · @project.OpenTaskCount Open Tasks</small>
-                                </span>
-
-                                <span class="badge-info">@project.Status</span>
-                            </a>
-                        }
+                        <div class="exec-watchlist-cards">
+                            @foreach (var project in Model.ManagedProjects)
+                            {
+                                <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@project.ProjectId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@project.ProjectName</strong>
+                                        <span>@project.ProjectCode · @project.OpenTaskCount Open Tasks</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-info">@project.Status</span>
+                                </a>
+                            }
+                        </div>
                     }
+                </div>
+            </section>
+        </div>
+    }
+    else
+    {
+        <section class="app-card dashboard-section-card dashboard-finance-card">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                        <i class="bi bi-kanban"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Assigned Projects</h2>
+                        <p class="card-subtitle">Projects you are currently assigned to</p>
+                    </div>
                 </div>
             </div>
-        }
-        else
-        {
-            <div class="app-card dashboard-section-card dashboard-finance-card">
-                <div class="card-header">
-                    <h5 class="card-title">Assigned Projects</h5>
-                </div>
-
-                <div class="card-body">
-                    @if (!Model.MyProjects.Any())
-                    {
-                        <div class="empty-state">No active project assignments.</div>
-                    }
-                    else
-                    {
-                        foreach (var project in Model.MyProjects)
+            <div class="card-body">
+                @if (!Model.MyProjects.Any())
+                {
+                    <div class="dashboard-empty-state">No active project assignments.</div>
+                }
+                else
+                {
+                    <div class="exec-watchlist-cards">
+                        @foreach (var project in Model.MyProjects)
                         {
                             <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@project.ProjectId"
-                               class="dashboard-list-link">
-                                <span>
+                               class="dashboard-list-row dashboard-list-link">
+                                <div>
                                     <strong>@project.ProjectName</strong>
-                                    <small>@project.ProjectCode - @project.RoleInProject</small>
-                                </span>
-
-                                <span class="badge-info">@project.Status</span>
+                                    <span>@project.ProjectCode · @project.RoleInProject</span>
+                                </div>
+                                <span class="dashboard-row-meta badge-info">@project.Status</span>
                             </a>
                         }
-                    }
-                </div>
+                    </div>
+                }
             </div>
-        }
-    </div>
+        </section>
+    }
+
+</div>

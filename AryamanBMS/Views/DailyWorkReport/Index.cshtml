@@ -239,25 +239,39 @@
                                 </td>
 
                                 <td class="text-end">
+                                    @{
+                                        bool canModify = isAdminOrManager || report.ReportDate.Date >= DateTime.Today;
+                                    }
                                     <div class="table-actions">
                                         <a asp-action="Details" asp-route-id="@report.DailyWorkReportId"
                                            asp-route-mine="@(isMine ? "true" : null)" class="btn-app btn-icon btn-primary-app"
                                            title="View Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a asp-action="Edit" asp-route-id="@report.DailyWorkReportId"
-                                           asp-route-mine="@(isMine ? "true" : null)"
-                                           class="btn-app btn-icon btn-secondary-app" title="Edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form asp-action="Delete" asp-route-id="@report.DailyWorkReportId"
-                                              asp-route-mine="@(isMine ? "true" : null)" method="post"
-                                              onsubmit="return confirm('Delete this daily report?');" class="d-inline">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn-app btn-icon btn-danger-app" title="Delete">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @if (canModify)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@report.DailyWorkReportId"
+                                               asp-route-mine="@(isMine ? "true" : null)"
+                                               class="btn-app btn-icon btn-secondary-app" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form asp-action="Delete" asp-route-id="@report.DailyWorkReportId"
+                                                  asp-route-mine="@(isMine ? "true" : null)" method="post"
+                                                  onsubmit="return confirm('Delete this daily report?');" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn-app btn-icon btn-danger-app" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="btn-app btn-icon btn-secondary-app disabled"
+                                                  title="Locked — Contact Admin to edit"
+                                                  aria-label="Locked — Contact Admin to edit">
+                                                <i class="bi bi-lock"></i>
+                                            </span>
+                                        }
                                     </div>
                                 </td>
                             </tr>

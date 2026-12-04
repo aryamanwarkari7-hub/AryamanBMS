@@ -71,7 +71,8 @@ namespace AryamanBMS.Controllers
             string sortBy = "EmployeeCode",
             string sortOrder = "asc",
             int page = 1,
-            int pageSize = 10
+            int pageSize = 10,
+            string? dashboardFilter = null
         )
         {
             pageSize = pageSize <= 0 ? 10 : pageSize;
@@ -130,7 +131,108 @@ namespace AryamanBMS.Controllers
                 );
             }
 
-            // Status filter
+            if (!string.IsNullOrWhiteSpace(dashboardFilter))
+            {
+                DateTime today = DateTime.Today;
+                DateTime monthStart = new(today.Year, today.Month, 1);
+                DateTime nextMonth = monthStart.AddMonths(1);
+                int fyStartYear = today.Month >= 4 ? today.Year : today.Year - 1;
+                DateTime fyStart = new(fyStartYear, 4, 1);
+                DateTime fyEnd = fyStart.AddYears(1);
+
+                switch (dashboardFilter.Trim().ToLowerInvariant())
+                {
+                    case "upcoming-exits":
+                        DateTime exitWindowEnd = today.AddDays(30);
+                        employees = employees.Where(e =>
+                            e.LastWorkingDate.HasValue
+                            && e.LastWorkingDate.Value.Date >= today
+                            && e.LastWorkingDate.Value.Date <= exitWindowEnd
+                        );
+                        break;
+
+                    case "joined-this-month":
+                        employees = employees.Where(e =>
+                            e.JoiningDate >= monthStart && e.JoiningDate < nextMonth
+                        );
+                        break;
+
+                    case "joined-this-fy":
+                        employees = employees.Where(e =>
+                            e.JoiningDate >= fyStart && e.JoiningDate < fyEnd
+                        );
+                        break;
+
+                    case "missing-compliance":
+                        employees = employees.Where(e =>
+                            string.IsNullOrWhiteSpace(e.PanNo)
+                            || string.IsNullOrWhiteSpace(e.AadhaarNo)
+                            || string.IsNullOrWhiteSpace(e.UanNo)
+                            || string.IsNullOrWhiteSpace(e.EsicNo)
+                            || string.IsNullOrWhiteSpace(e.OfficialEmail)
+                            || string.IsNullOrWhiteSpace(e.MobileNumber)
+                        );
+                        break;
+
+                    case "missing-pan":
+                        employees = employees.Where(e => string.IsNullOrWhiteSpace(e.PanNo));
+                        break;
+
+                    case "missing-aadhaar":
+                        employees = employees.Where(e => string.IsNullOrWhiteSpace(e.AadhaarNo));
+                        break;
+
+                    case "missing-uan":
+                        employees = employees.Where(e => string.IsNullOrWhiteSpace(e.UanNo));
+                        break;
+
+                    case "missing-esic":
+                        employees = employees.Where(e => string.IsNullOrWhiteSpace(e.EsicNo));
+                        break;
+
+                    case "missing-official-email":
+                        employees = employees.Where(e =>
+                            string.IsNullOrWhiteSpace(e.OfficialEmail)
+                        );
+                        break;
+
+                    case "missing-mobile":
+                        employees = employees.Where(e => string.IsNullOrWhiteSpace(e.MobileNumber));
+                        break;
+
+                    case "no-documents":
+                        var empIdsWithAnyDoc = await _context
+                            .EmployeeDocuments.Select(d => d.EmployeeId)
+                            .Distinct()
+                            .ToListAsync();
+                        employees = employees.Where(e => !empIdsWithAnyDoc.Contains(e.Id));
+                        break;
+
+                    case "missing-pan-doc":
+                    case "missing-aadhaar-doc":
+                    case "missing-bank-proof":
+                    case "missing-address-proof":
+                    case "missing-offer-letter":
+                    case "missing-signed-nda":
+                        string docType = dashboardFilter.Trim().ToLowerInvariant() switch
+                        {
+                            "missing-pan-doc" => "PAN Card",
+                            "missing-aadhaar-doc" => "Aadhaar Card",
+                            "missing-bank-proof" => "Bank Proof",
+                            "missing-address-proof" => "Address Proof",
+                            "missing-offer-letter" => "Offer Letter",
+                            _ => "Signed NDA",
+                        };
+                        var empIdsWithDoc = await _context
+                            .EmployeeDocuments.Where(d => d.DocumentType == docType)
+                            .Select(d => d.EmployeeId)
+                            .Distinct()
+                            .ToListAsync();
+                        employees = employees.Where(e => !empIdsWithDoc.Contains(e.Id));
+                        break;
+                }
+            }
+
             if (statusFilter == "Active")
             {
                 employees = employees.Where(e => e.IsActive);
@@ -1054,8 +1156,9 @@ namespace AryamanBMS.Controllers
 
                     if (input.Id.HasValue)
                     {
-                        previousEmployment =
-                            existingPreviousEmployments.FirstOrDefault(x => x.Id == input.Id.Value)
+                        previousEmployment = existingPreviousEmployments.FirstOrDefault(x =>
+                            x.Id == input.Id.Value
+                        )
                             ?? throw new InvalidOperationException(
                                 "Previous employment record not found."
                             );
@@ -1201,8 +1304,7 @@ namespace AryamanBMS.Controllers
 
                     if (input.Id.HasValue)
                     {
-                        academic =
-                            existingAcademics.FirstOrDefault(x => x.Id == input.Id.Value)
+                        academic = existingAcademics.FirstOrDefault(x => x.Id == input.Id.Value)
                             ?? throw new InvalidOperationException("Academic record not found.");
 
                         academic.QualificationLevel = input.QualificationLevel ?? string.Empty;
@@ -1963,64 +2065,82 @@ namespace AryamanBMS.Controllers
 
             DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
 
-            int monthsLate = 0;
+            var leaveBalanceRecord = await _context
+                .LeaveBalances.AsNoTracking()
+                .FirstOrDefaultAsync(b =>
+                    b.EmployeeId == employee.Id && b.LeaveYear == fyStart.Year
+                );
 
-            if (employee.JoiningDate.Date > fyStart.Date)
+            decimal carryForwardDays = leaveBalanceRecord?.CarryForwardDays ?? 0m;
+            decimal proratedPaidLeaveEntitlement = 0m;
+            decimal accruedToDate = 0m;
+
+            for (int m = 0; m < 12; m++)
             {
-                monthsLate =
-                    ((employee.JoiningDate.Year - fyStart.Year) * 12)
-                    + employee.JoiningDate.Month
-                    - fyStart.Month;
-
-                if (employee.JoiningDate.Day > 1)
+                DateTime mStart = fyStart.AddMonths(m);
+                DateTime mEnd = mStart.AddMonths(1).AddDays(-1);
+                if (employee.JoiningDate.Date > mEnd)
                 {
-                    monthsLate += 1;
+                    continue;
                 }
 
-                monthsLate = Math.Min(Math.Max(monthsLate, 0), 12);
+                decimal credit =
+                    employee.JoiningDate.Date >= mStart && employee.JoiningDate.Date <= mEnd
+                        ? (employee.JoiningDate.Day > 15 ? 1m : 1.5m)
+                        : 1.5m;
+
+                proratedPaidLeaveEntitlement += credit;
+                if (mStart <= today)
+                {
+                    accruedToDate += credit;
+                }
             }
 
-            decimal proratedPaidLeaveEntitlement = Math.Max(0, 18m - (monthsLate * 1.5m));
+            proratedPaidLeaveEntitlement = Math.Min(18m, proratedPaidLeaveEntitlement);
+            accruedToDate = Math.Min(18m, accruedToDate);
 
-            decimal paidLeaveUsed =
-                await _context
-                    .LeaveApplications.AsNoTracking()
-                    .Include(x => x.LeaveType)
-                    .Where(x =>
-                        x.EmployeeId == employee.Id
-                        && x.Status == "Approved"
-                        && x.FromDate.Date >= fyStart.Date
-                        && x.FromDate.Date <= fyEnd.Date
-                        && (
-                            x.LeaveType == null
-                            || x.LeaveType.LeaveCode == null
-                            || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
-                        )
+            decimal paidLeaveUsed = await _context
+                .LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employee.Id
+                    && x.Status == "Approved"
+                    && x.FromDate.Date >= fyStart.Date
+                    && x.FromDate.Date <= fyEnd.Date
+                    && (
+                        x.LeaveType == null
+                        || x.LeaveType.LeaveCode == null
+                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
                     )
-                    .SumAsync(x => (decimal?)x.PaidDays)
+                )
+                .SumAsync(x => (decimal?)x.PaidDays)
                 ?? 0m;
 
-            decimal pendingPaidLeaveRequested =
-                await _context
-                    .LeaveApplications.AsNoTracking()
-                    .Include(x => x.LeaveType)
-                    .Where(x =>
-                        x.EmployeeId == employee.Id
-                        && x.Status == "Pending"
-                        && x.FromDate.Date >= fyStart.Date
-                        && x.FromDate.Date <= fyEnd.Date
-                        && (
-                            x.LeaveType == null
-                            || x.LeaveType.LeaveCode == null
-                            || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
-                        )
+            decimal pendingPaidLeaveRequested = await _context
+                .LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employee.Id
+                    && x.Status == "Pending"
+                    && x.FromDate.Date >= fyStart.Date
+                    && x.FromDate.Date <= fyEnd.Date
+                    && (
+                        x.LeaveType == null
+                        || x.LeaveType.LeaveCode == null
+                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
                     )
-                    .SumAsync(x => (decimal?)x.NumberOfDays)
+                )
+                .SumAsync(x => (decimal?)x.NumberOfDays)
                 ?? 0m;
 
             decimal balanceBeforePending = Math.Max(
                 0,
-                proratedPaidLeaveEntitlement - paidLeaveUsed
+                carryForwardDays + proratedPaidLeaveEntitlement - paidLeaveUsed
+            );
+
+            decimal currentBeforePending = Math.Max(
+                0,
+                carryForwardDays + accruedToDate - paidLeaveUsed
             );
 
             decimal pendingPaidLeaveReserved = Math.Min(
@@ -2029,7 +2149,10 @@ namespace AryamanBMS.Controllers
             );
 
             decimal paidLeaveBalance = Math.Max(0, balanceBeforePending - pendingPaidLeaveReserved);
-
+            decimal currentPaidLeaveBalance = Math.Max(
+                0,
+                currentBeforePending - pendingPaidLeaveReserved
+            );
             var model = new EmployeeMyDashboardViewModel
             {
                 EmployeeId = employee.Id,
@@ -2063,6 +2186,7 @@ namespace AryamanBMS.Controllers
                     ),
 
                     AvailableBalance = paidLeaveBalance,
+                    CurrentBalance = currentPaidLeaveBalance,
 
                     PendingPaidLeaveReserved = pendingPaidLeaveReserved,
 

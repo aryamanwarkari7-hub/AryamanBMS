@@ -1,185 +1,343 @@
 ﻿@model AryamanBMS.ViewModels.PaidLeaveBalanceSnapshotViewModel
+@using System.Globalization
 
 @{
     ViewData["Title"] = "My Paid Leave Balance";
     int selectedYear = ViewBag.SelectedYear;
+    int employeeId = ViewBag.EmployeeId ?? 0;
+
+    decimal earnedPool = Model.AccruedToDateEntitlement + Model.CarryForwardDays;
+    decimal remainingPct = earnedPool <= 0
+        ? 0
+        : Math.Min(100, Math.Round(Model.CurrentBalance * 100 / earnedPool, 0));
+
+    string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
-<div class="module-header">
-    <div>
-        <h1 class="module-title">My Paid Leave Balance</h1>
-        <p class="module-subtitle">Your financial year paid leave summary</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/modules/executive-dashboard.css" asp-append-version="true" />
+}
+
+<div class="exec-dashboard-shell">
+
+    <div class="module-header">
+        <div>
+            <h1 class="module-title">My Paid Leave Balance</h1>
+            <p class="module-subtitle">
+                FY @Model.FinancialYearLabel · Earned till @Model.AccrualMonthLabel
+            </p>
+        </div>
+
+        <div class="module-header-actions">
+            <a asp-controller="LeaveApplication" asp-action="Create" class="btn-app btn-primary-app">
+                <i class="bi bi-plus-lg"></i> Apply Leave
+            </a>
+            <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
+               class="btn-app btn-secondary-app">
+                <i class="bi bi-list-ul"></i> My Leaves
+            </a>
+        </div>
     </div>
-</div>
 
-<div class="app-card leave-balance-filter-card mb-3">
-    <div class="card-body">
-        <form method="get" class="leave-balance-filter-form">
-            <div class="form-group">
-                <label class="form-label">Financial Year</label>
-                <select name="year" class="app-select">
-                    @foreach (int optionYear in ViewBag.YearOptions)
-                    {
-                        <option value="@optionYear" selected="@(optionYear == selectedYear)">
-                            @optionYear-@((optionYear + 1).ToString()[2..])
-                        </option>
-                    }
-                </select>
+    <!-- Financial Year Filter -->
+    <section class="app-card dashboard-section-card">
+        <div class="card-body">
+            <form method="get" class="filter-form-row">
+                <div class="form-group">
+                    <label class="form-label">Financial Year</label>
+                    <select name="year" class="app-select">
+                        @foreach (int optionYear in ViewBag.YearOptions)
+                        {
+                            <option value="@optionYear" selected="@(optionYear == selectedYear)">
+                                FY @optionYear-@((optionYear + 1).ToString()[2..])
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-form-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-search"></i> Apply
+                    </button>
+                    <a asp-action="MyPaidLeaveBalance" asp-controller="LeaveApplication"
+                       class="btn-app btn-secondary-app">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Paid Leave Summary Card -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-hr">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-calendar2-check-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Paid Leave Summary</h2>
+                    <p class="card-subtitle">
+                        Earned-till-date pool, usage breakdown and birthday leave for FY
+                        @Model.FinancialYearLabel
+                    </p>
+                </div>
             </div>
+        </div>
 
-            <div class="form-group d-flex flex-row align-items-end gap-2">
-                <button type="submit" class="btn-app btn-primary-app">
-                    <i class="bi bi-search"></i>
-                    Apply
+        <div class="card-body">
+            <!-- 8 KPI Cards -->
+            <div class="dashboard-metric-grid finance-grid">
+                <div class="dashboard-metric">
+                    <span>Earned Till Date</span>
+                    <strong>
+                        @Model.AccruedToDateEntitlement.ToString("0.##") /
+                        @Model.AnnualEntitlement.ToString("0.##")
+                    </strong>
+                </div>
+
+                <div class="dashboard-metric">
+                    <span>Carry Forward</span>
+                    <strong>@Model.CarryForwardDays.ToString("0.##")</strong>
+                </div>
+
+                <div class="dashboard-metric">
+                    <span>Total Earned Pool</span>
+                    <strong>@earnedPool.ToString("0.##")</strong>
+                </div>
+
+                <button type="button" class="dashboard-metric metric-warning text-start border-1"
+                        style="cursor: pointer;" onclick="openUsageBreakdown(@employeeId, @selectedYear)"
+                        title="Click to view breakdown of which leaves used these days">
+                    <span class="d-flex justify-content-between align-items-center w-100">
+                        <span>Used Paid Leaves</span>
+                        <i class="bi bi-info-circle text-primary" aria-hidden="true"></i>
+                    </span>
+                    <strong>@Model.PaidLeaveUsed.ToString("0.##") / @earnedPool.ToString("0.##")</strong>
                 </button>
 
-                <a asp-action="MyPaidLeaveBalance" asp-controller="LeaveApplication" class="btn-app btn-secondary-app">
-                    <i class="bi bi-arrow-counterclockwise"></i>
-                    Reset
-                </a>
+                <div class="dashboard-metric metric-warning">
+                    <span>Pending Approvals</span>
+                    <strong>@Model.PendingPaidLeaveReserved.ToString("0.##")</strong>
+                </div>
+
+                <div class="dashboard-metric metric-success">
+                    <span>Available (Till Date)</span>
+                    <strong>@Model.CurrentBalance.ToString("0.##")</strong>
+                </div>
+
+                <div class="dashboard-metric">
+                    <span>Year-End Projected</span>
+                    <strong>@Model.PaidLeaveBalance.ToString("0.##")</strong>
+                </div>
+
+                <div class="dashboard-metric metric-success">
+                    <span>Birthday Leave (@Model.BirthdayLeave.Used.ToString("0.##") used)</span>
+                    <strong>
+                        @Model.BirthdayLeave.Available.ToString("0.##") /
+                        @Model.BirthdayLeave.Entitlement.ToString("0.##")
+                    </strong>
+                </div>
             </div>
-        </form>
+        </div>
+    </section>
+
+    <!-- Monthly Leave Passbook -->
+    <section class="app-card table-card dashboard-finance-card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Monthly Leave Passbook</h2>
+                    <p class="card-subtitle">Month-by-month accrual and leave usage ledger</p>
+                </div>
+            </div>
+
+            <div class="attendance-formula-group">
+                <div class="attendance-formula-strip">
+                    <i class="bi bi-info-circle formula-icon" aria-hidden="true"></i>
+                    <span class="formula-title">Balance Left</span> =
+                    <span class="formula-body">Starting Balance + Earned - Taken</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th class="text-center th-group-summary">Starting Balance</th>
+                            <th class="text-center th-group-paid">Earned (+)</th>
+                            <th class="text-center th-group-unpaid">Taken (-)</th>
+                            <th class="text-center th-group-summary">Balance Left</th>
+                            <th>Notes &amp; Activity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var credit in Model.MonthlyCredits)
+                        {
+                            <tr
+                                class="@(credit.IsCurrentMonth ? "table-active" : "") @(credit.IsFutureMonth ? "text-muted" : "")">
+                                <td>
+                                    <strong>@credit.MonthLabel</strong>
+                                    @if (credit.IsCurrentMonth)
+                                    {
+                                        <span class="badge-info ms-1">Current</span>
+                                    }
+                                </td>
+                                <td class="text-center">@credit.StartingBalance.ToString("0.##")</td>
+                                <td class="text-center">
+                                    <span class="badge-success">
+                                        @(credit.Credit > 0 ? $"+{credit.Credit:0.##}" : "0")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-danger">
+                                        @(credit.Used > 0 ? $"-{credit.Used:0.##}" : "0")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge-info">
+                                        <strong>@credit.BalanceLeft.ToString("0.##")</strong>
+                                    </span>
+                                </td>
+                                <td>@credit.Remarks</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- Paid Leave Usage Breakdown Modal (Matching Admin) -->
+<div class="modal fade" id="paidLeaveUsageModal" tabindex="-1" aria-labelledby="paidLeaveUsageModalLabel"
+     aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content app-card border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold" id="paidLeaveUsageModalLabel">
+                        <i class="bi bi-journal-text text-primary me-2"></i>Paid Leave Usage Breakdown
+                    </h5>
+                    <p class="text-muted small mb-0" id="usageModalSubtitle">Loading details...</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="usageModalLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div id="usageModalEmpty" class="text-center py-4 d-none">
+                    <p class="text-muted mb-0">No paid leave days used in this financial year.</p>
+                </div>
+                <div id="usageModalTableWrapper" class="table-responsive d-none">
+                    <table class="table app-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>App #</th>
+                                <th>Leave Type</th>
+                                <th>Dates</th>
+                                <th class="text-end">Total Days</th>
+                                <th class="text-end">Paid Used</th>
+                                <th class="text-end">Unpaid</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usageModalTableBody"></tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="3" class="text-end">Total:</td>
+                                <td class="text-end" id="usageModalTotalRequested">0</td>
+                                <td class="text-end text-primary" id="usageModalTotalPaid">0</td>
+                                <td class="text-end text-danger" id="usageModalTotalUnpaid">0</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn-app btn-secondary-app" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="app-card">
-    <div class="card-body">
+@section Scripts {
+    <script>
+        function openUsageBreakdown(employeeId, year) {
+            const modal = new bootstrap.Modal(document.getElementById('paidLeaveUsageModal'));
+            const loading = document.getElementById('usageModalLoading');
+            const empty = document.getElementById('usageModalEmpty');
+            const tableWrapper = document.getElementById('usageModalTableWrapper');
+            const tbody = document.getElementById('usageModalTableBody');
+            const subtitle = document.getElementById('usageModalSubtitle');
 
-        <div class="stats-card leave-balance-fy-card mb-3">
-            <div class="leave-balance-fy-icon">
-                <i class="bi bi-calendar-range"></i>
-            </div>
+            loading.classList.remove('d-none');
+            empty.classList.add('d-none');
+            tableWrapper.classList.add('d-none');
+            tbody.innerHTML = '';
+            subtitle.textContent = `FY ${year}-${year + 1}`;
+            modal.show();
 
-            <div>
-                <div class="stats-label">Financial Year Period</div>
-                <div class="stats-number">@Model.FinancialYearLabel</div>
-            </div>
-        </div>
+            fetch(`/LeaveApplication/GetPaidLeaveUsageBreakdown?employeeId=${employeeId}&year=${year}`)
+                .then(res => res.json())
+                .then(data => {
+                    loading.classList.add('d-none');
+                    if (!data.success || !data.leaves || data.leaves.length === 0) {
+                        empty.classList.remove('d-none');
+                        return;
+                    }
 
-        <div class="card-header px-0">
-            <h5 class="card-title">Paid Leave Summary</h5>
-        </div>
+                    subtitle.textContent = `${data.employeeName} (${data.employeeCode}) · FY ${year}-${year + 1} | Total Paid Used: ${data.totalPaidUsed} Day(s)`;
 
-        <div class="leave-balance-card-grid mb-4">
-            <div class="stats-card">
-                <div class="stats-label">Annual Leave Limit</div>
-                <div class="stats-number">@Model.AnnualEntitlement.ToString("0.##")</div>
-            </div>
+                    let totalRequested = 0;
+                    let totalPaid = 0;
+                    let totalUnpaid = 0;
+                    let rows = '';
 
-            <div class="stats-card">
-                <div class="stats-label">Earned this FY</div>
-                <div class="stats-number">@Model.ProratedEntitlement.ToString("0.##") /
-                    @Model.AnnualEntitlement.ToString("0.##")</div>
-                </div>
+                    data.leaves.forEach(l => {
+                        totalRequested += l.numberOfDays;
+                        totalPaid += l.paidDays;
+                        totalUnpaid += l.unpaidDays;
 
-                <div class="stats-card">
-                    <div class="stats-label">Carry Forward</div>
-                    <div class="stats-number">@Model.CarryForwardDays.ToString("0.##")</div>
-                </div>
+                        const dateText = l.fromDate === l.toDate ? l.fromDate : `${l.fromDate} to ${l.toDate}`;
+                        rows += `
+                                                <tr>
+                                                    <td class="fw-semibold">${l.applicationNumber}</td>
+                                                    <td>${l.leaveType}</td>
+                                                    <td>${dateText}</td>
+                                                    <td class="text-end">${l.numberOfDays}</td>
+                                                    <td class="text-end fw-bold text-primary">${l.paidDays}</td>
+                                                    <td class="text-end text-danger">${l.unpaidDays}</td>
+                                                    <td class="text-center">
+                                                        <a href="/LeaveApplication/Details/${l.id}?mine=true" class="btn-app btn-icon btn-primary-app" title="View Leave Details">
+                                                            <i class="bi bi-eye"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>`;
+                    });
 
-                <div class="stats-card">
-                    <div class="stats-label">Total Annual Leave</div>
-                    <div class="stats-number">
-                        @((Model.ProratedEntitlement + Model.CarryForwardDays).ToString("0.##"))
-                    </div>
-                </div>
-
-                <div class="stats-card">
-                    <div class="stats-label">Used Paid Leaves</div>
-                    <div class="stats-number">@Model.PaidLeaveUsed.ToString("0.##") / @((Model.ProratedEntitlement +
-                                            Model.CarryForwardDays).ToString("0.##"))</div>
-                    </div>
-
-                    <div class="stats-card">
-                        <div class="stats-label">Pending Approvals</div>
-                        <div class="stats-number">@Model.PendingPaidLeaveReserved.ToString("0.##")</div>
-                    </div>
-
-                    <div class="stats-card stats-card-primary">
-                        <div class="stats-label">Available Balance</div>
-                        <div class="stats-number">@Model.PaidLeaveBalance.ToString("0.##") / @((Model.ProratedEntitlement +
-                                                Model.CarryForwardDays).ToString("0.##"))</div>
-                        </div>
-                    </div>
-
-                    <div class="card-header px-0">
-                        <h5 class="card-title">Birthday Leave Summary</h5>
-                    </div>
-
-                    <div class="leave-balance-card-grid">
-                        <div class="stats-card">
-                            <div class="stats-label">Birthday Leave Entitlement</div>
-                            <div class="stats-number">
-                                @Model.BirthdayLeave.Entitlement.ToString("0.##")
-                            </div>
-                        </div>
-
-                        <div class="stats-card">
-                            <div class="stats-label">Birthday Leave Used</div>
-                            <div class="stats-number">
-                                @Model.BirthdayLeave.Used.ToString("0.##")
-                            </div>
-                        </div>
-
-                        <div class="stats-card stats-card-primary">
-                            <div class="stats-label">Birthday Leave Available</div>
-                            <div class="stats-number">
-                                @Model.BirthdayLeave.Available.ToString("0.##")
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-            <div class="app-card table-card mt-3">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">Monthly Leave Passbook</h5>
-                    <span class="text-muted" style="font-size: 0.8rem;">
-                        <i class="bi bi-info-circle text-primary me-1"></i>
-                        Balance Left = Starting Balance + Earned - Taken
-                    </span>
-                </div>
-
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="app-table">
-                            <thead>
-                                <tr>
-                                    <th>Month</th>
-                                    <th class="text-center">Starting Balance</th>
-                                    <th class="text-center">Earned (+)</th>
-                                    <th class="text-center">Taken (-)</th>
-                                    <th class="text-center">Balance Left</th>
-                                    <th>Notes & Activity</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var credit in Model.MonthlyCredits)
-                                {
-                                    <tr
-                                        class="@(credit.IsCurrentMonth ? "table-active" : "") @(credit.IsFutureMonth ? "text-muted" : "")">
-                                        <td>
-                                            <strong>@credit.MonthLabel</strong>
-                                            @if (credit.IsCurrentMonth)
-                                            {
-                                                <span class="badge bg-primary ms-1" style="font-size: 0.7rem;">Current</span>
-                                            }
-                                        </td>
-                                        <td class="text-center">@credit.StartingBalance.ToString("0.##")</td>
-                                        <td class="text-center text-success fw-semibold">
-                                            @(credit.Credit > 0 ? $"+{credit.Credit:0.##}" : "0")
-                                        </td>
-                                        <td class="text-center @(credit.Used > 0 ? "text-danger fw-semibold" : "")">
-                                            @(credit.Used > 0 ? $"-{credit.Used:0.##}" : "0")
-                                        </td>
-                                        <td class="text-center fw-bold text-primary">
-                                            @credit.BalanceLeft.ToString("0.##")
-                                        </td>
-                                        <td>@credit.Remarks</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+                    tbody.innerHTML = rows;
+                    document.getElementById('usageModalTotalRequested').textContent = totalRequested.toFixed(2).replace(/\.00$/, '');
+                    document.getElementById('usageModalTotalPaid').textContent = totalPaid.toFixed(2).replace(/\.00$/, '');
+                    document.getElementById('usageModalTotalUnpaid').textContent = totalUnpaid.toFixed(2).replace(/\.00$/, '');
+                    tableWrapper.classList.remove('d-none');
+                })
+                .catch(() => {
+                    loading.classList.add('d-none');
+                    empty.classList.remove('d-none');
+                });
+        }
+    </script>
+}

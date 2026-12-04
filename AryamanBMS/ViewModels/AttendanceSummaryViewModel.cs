@@ -4,11 +4,9 @@
     {
         public int EmployeeId { get; set; }
 
-        public string EmployeeCode { get; set; }
-            = string.Empty;
+        public string EmployeeCode { get; set; } = string.Empty;
 
-        public string EmployeeName { get; set; }
-            = string.Empty;
+        public string EmployeeName { get; set; } = string.Empty;
 
         public int Month { get; set; }
 
@@ -37,6 +35,7 @@
         public decimal MarkedAbsentCount { get; set; }
 
         public decimal MissingDays { get; set; }
+        public decimal TotalUnpaidDays { get; set; }
 
         public decimal AttendancePercentage { get; set; }
     }

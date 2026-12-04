@@ -193,6 +193,13 @@ namespace AryamanBMS.Controllers
 
             var reportDate = (date ?? DateTime.Today).Date;
 
+            if (!IsAdminOrManager() && reportDate < DateTime.Today)
+            {
+                TempData["Error"] =
+                    "Previous day work reports are locked. Please contact Admin to request changes.";
+                return RedirectToAction(nameof(Index), new { mine });
+            }
+
             // Check if report already exists for this date
             var existing = await _reportService.GetReportByEmployeeAndDateAsync(
                 currentEmployee.Id,
@@ -231,6 +238,13 @@ namespace AryamanBMS.Controllers
             if (currentEmployee == null)
             {
                 TempData["Error"] = "Your user account is not linked to an employee profile.";
+                return RedirectToAction(nameof(Index), new { mine });
+            }
+
+            if (!IsAdminOrManager() && model.ReportDate.Date < DateTime.Today)
+            {
+                TempData["Error"] =
+                    "Previous day work reports are locked. Please contact Admin to request changes.";
                 return RedirectToAction(nameof(Index), new { mine });
             }
 
@@ -281,6 +295,13 @@ namespace AryamanBMS.Controllers
                 return Forbid();
             }
 
+            if (!IsAdminOrManager() && report.ReportDate.Date < DateTime.Today)
+            {
+                TempData["Error"] =
+                    "Previous day work reports are locked and can only be viewed. Please contact Admin to request changes.";
+                return RedirectToAction(nameof(Details), new { id, mine = mine ? (bool?)true : null });
+            }
+
             await LoadProjectLookups();
             ViewBag.IsMine = mine;
             ViewBag.EmployeeName =
@@ -304,6 +325,26 @@ namespace AryamanBMS.Controllers
             )
             {
                 return Forbid();
+            }
+
+            var existingReport = await _reportService.GetReportByIdAsync(model.DailyWorkReportId);
+            if (existingReport == null)
+                return NotFound();
+
+            if (
+                !IsAdminOrManager()
+                && (
+                    existingReport.ReportDate.Date < DateTime.Today
+                    || model.ReportDate.Date < DateTime.Today
+                )
+            )
+            {
+                TempData["Error"] =
+                    "Previous day work reports are locked and cannot be edited. Please contact Admin to request changes.";
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = existingReport.DailyWorkReportId, mine = mine ? (bool?)true : null }
+                );
             }
 
             var result = await _reportService.SaveReportAsync(model, user?.Id ?? string.Empty);
@@ -352,6 +393,17 @@ namespace AryamanBMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id, bool mine = false)
         {
+            if (!IsAdminOrManager())
+            {
+                var existing = await _reportService.GetReportByIdAsync(id);
+                if (existing != null && existing.ReportDate.Date < DateTime.Today)
+                {
+                    TempData["Error"] =
+                        "Previous day work reports are locked and cannot be deleted. Please contact Admin.";
+                    return RedirectToAction(nameof(Index), new { mine });
+                }
+            }
+
             var user = await _userManager.GetUserAsync(User);
             var success = await _reportService.DeleteReportAsync(
                 id,

@@ -158,287 +158,289 @@
                         <strong class="detail-info-value">
                             @if (isPermanent)
                             {
-                                <span>@Model.PaidDays.ToString("0.##") Paid / @Model.UnpaidDays.ToString("0.##")
-                                    Unpaid</span>
-                                }
+                                <span>
+                                    @Model.PaidDays.ToString("0.##") Paid / @Model.UnpaidDays.ToString("0.##")
+                                    Unpaid
+                                </span>
+                            }
                             else if (isCompOff)
-                                {
-                                    <span class="badge-info">Comp Off</span>
-                                }
-                                else
-                                {
-                                    <span class="badge-neutral">Unpaid (Stipend / Intern)</span>
-                                }
-                            </strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Application & Approval Information -->
-            <div class="app-card">
-                <div class="card-header">
-                    <h5 class="card-title">Application & Review</h5>
-                </div>
-
-                <div class="card-body">
-                    <div class="detail-info-list">
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Applied On</span>
-                            <strong class="detail-info-value">@Model.AppliedOn.ToString("dd-MMM-yyyy hh:mm tt")</strong>
-                        </div>
-
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Current Status</span>
-                            <strong class="detail-info-value">
-                                <span class="@statusClass">@Model.Status</span>
-                            </strong>
-                        </div>
-
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Reviewed By</span>
-                            <strong class="detail-info-value">@(Model.ApprovedBy ?? "-")</strong>
-                        </div>
-
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Reviewed On</span>
-                            <strong class="detail-info-value">
-                                @(Model.ApprovedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
-                            </strong>
-                        </div>
-                    </div>
-
-                    <!-- Contextual Leave Balance Notice -->
-                    <div class="mt-3">
-                        @if (isPermanent)
-                        {
-                            if (isCompOff)
                             {
-                                <div class="detail-note-box">
-                                    <i class="bi bi-info-circle text-primary"></i>
-                                    Comp Off is granted from earned comp-off credits and does not deduct from the Annual Paid Leave
-                                    pool.
-                                </div>
-                            }
-                            else if (isBirthdayLeave)
-                            {
-                                <div class="detail-note-box">
-                                    <i class="bi bi-gift text-primary"></i>
-                                    Birthday leave is a special annual benefit and does not deduct from regular paid leave balance.
-                                </div>
-                            }
-                            else if (paidLeaveSnapshot != null)
-                            {
-                                <div class="leave-split-preview is-success">
-                                    <div class="leave-split-preview-icon">
-                                        <i class="bi bi-calculator"></i>
-                                    </div>
-                                    <div>
-                                        <strong>FY @paidLeaveSnapshot.FinancialYearLabel Paid Leave Balance</strong>
-                                        <div class="leave-split-preview-values">
-                                            <span class="leave-split-chip leave-split-chip-paid">
-                                                <strong>@Model.PaidDays.ToString("0.##")</strong>
-                                                <small>Paid day(s)</small>
-                                            </span>
-                                            <span class="leave-split-chip leave-split-chip-unpaid">
-                                                <strong>@Model.UnpaidDays.ToString("0.##")</strong>
-                                                <small>Unpaid day(s)</small>
-                                            </span>
-                                        </div>
-                                        <span class="leave-split-preview-note">
-                                            Available balance before this request:
-                                            @paidLeaveSnapshot.PaidLeaveBalance.ToString("0.##") day(s)
-                                        </span>
-                                    </div>
-                                </div>
-                            }
-                        }
-                        else
-                        {
-                            if (isCompOff)
-                            {
-                                <div class="detail-note-box">
-                                    <i class="bi bi-info-circle text-primary"></i>
-                                    Comp Off Leave: Claimed against verified extra hours worked.
-                                </div>
+                                <span class="badge-info">Comp Off</span>
                             }
                             else
                             {
-                                <div class="detail-note-box">
-                                    <i class="bi bi-info-circle text-primary"></i>
-                                    <strong>Stipend / Non-Permanent:</strong> Only permanent employees accrue Annual Paid Leaves.
-                                    This leave is recorded as Unpaid.
-                                </div>
+                                <span class="badge-neutral">Unpaid (Stipend / Intern)</span>
                             }
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Application & Approval Information -->
+        <div class="app-card">
+            <div class="card-header">
+                <h5 class="card-title">Application & Review</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="detail-info-list">
+                    <div class="detail-info-row">
+                        <span class="detail-info-label">Applied On</span>
+                        <strong class="detail-info-value">@Model.AppliedOn.ToString("dd-MMM-yyyy hh:mm tt")</strong>
+                    </div>
+
+                    <div class="detail-info-row">
+                        <span class="detail-info-label">Current Status</span>
+                        <strong class="detail-info-value">
+                            <span class="@statusClass">@Model.Status</span>
+                        </strong>
+                    </div>
+
+                    <div class="detail-info-row">
+                        <span class="detail-info-label">Reviewed By</span>
+                        <strong class="detail-info-value">@(Model.ApprovedBy ?? "-")</strong>
+                    </div>
+
+                    <div class="detail-info-row">
+                        <span class="detail-info-label">Reviewed On</span>
+                        <strong class="detail-info-value">
+                            @(Model.ApprovedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                        </strong>
+                    </div>
+                </div>
+
+                <!-- Contextual Leave Balance Notice -->
+                <div class="mt-3">
+                    @if (isPermanent)
+                    {
+                        if (isCompOff)
+                        {
+                            <div class="detail-note-box">
+                                <i class="bi bi-info-circle text-primary"></i>
+                                Comp Off is granted from earned comp-off credits and does not deduct from the Annual Paid Leave
+                                pool.
+                            </div>
                         }
-                    </div>
+                        else if (isBirthdayLeave)
+                        {
+                            <div class="detail-note-box">
+                                <i class="bi bi-gift text-primary"></i>
+                                Birthday leave is a special annual benefit and does not deduct from regular paid leave balance.
+                            </div>
+                        }
+                        else if (paidLeaveSnapshot != null)
+                        {
+                            <div class="leave-split-preview is-success">
+                                <div class="leave-split-preview-icon">
+                                    <i class="bi bi-calculator"></i>
+                                </div>
+                                <div>
+                                    <strong>FY @paidLeaveSnapshot.FinancialYearLabel Paid Leave Balance</strong>
+                                    <div class="leave-split-preview-values">
+                                        <span class="leave-split-chip leave-split-chip-paid">
+                                            <strong>@Model.PaidDays.ToString("0.##")</strong>
+                                            <small>Paid day(s)</small>
+                                        </span>
+                                        <span class="leave-split-chip leave-split-chip-unpaid">
+                                            <strong>@Model.UnpaidDays.ToString("0.##")</strong>
+                                            <small>Unpaid day(s)</small>
+                                        </span>
+                                    </div>
+                                    <span class="leave-split-preview-note">
+                                        Available balance before this request:
+                                        @paidLeaveSnapshot.CurrentBalance.ToString("0.##") day(s)
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        if (isCompOff)
+                        {
+                            <div class="detail-note-box">
+                                <i class="bi bi-info-circle text-primary"></i>
+                                Comp Off Leave: Claimed against verified extra hours worked.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="detail-note-box">
+                                <i class="bi bi-info-circle text-primary"></i>
+                                <strong>Stipend / Non-Permanent:</strong> Only permanent employees accrue Annual Paid Leaves.
+                                This leave is recorded as Unpaid.
+                            </div>
+                        }
+                    }
                 </div>
             </div>
-
         </div>
 
-        <!-- Reason & Remarks -->
-        <div class="detail-grid-2">
-            <div class="app-card">
-                <div class="card-header">
-                    <h5 class="card-title">Reason for Leave</h5>
-                </div>
-                <div class="card-body">
-                    <div class="detail-note-box">
-                        @(Model.Reason ?? "-")
-                    </div>
-                </div>
-            </div>
+    </div>
 
-            <div class="app-card">
-                <div class="card-header">
-                    <h5 class="card-title">Approval Remarks</h5>
-                </div>
-                <div class="card-body">
-                    <div class="detail-note-box">
-                        @(Model.ApprovalRemarks ?? "No remarks entered.")
-                    </div>
+    <!-- Reason & Remarks -->
+    <div class="detail-grid-2">
+        <div class="app-card">
+            <div class="card-header">
+                <h5 class="card-title">Reason for Leave</h5>
+            </div>
+            <div class="card-body">
+                <div class="detail-note-box">
+                    @(Model.Reason ?? "-")
                 </div>
             </div>
         </div>
 
-        <!-- Daily Breakdown Table -->
-        @if (leaveDays.Any())
-        {
-            <div class="app-card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">Daily Leave Breakdown</h5>
+        <div class="app-card">
+            <div class="card-header">
+                <h5 class="card-title">Approval Remarks</h5>
+            </div>
+            <div class="card-body">
+                <div class="detail-note-box">
+                    @(Model.ApprovalRemarks ?? "No remarks entered.")
                 </div>
+            </div>
+        </div>
+    </div>
 
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="app-table">
-                            <thead>
+    <!-- Daily Breakdown Table -->
+    @if (leaveDays.Any())
+    {
+        <div class="app-card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Daily Leave Breakdown</h5>
+            </div>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="app-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Days</th>
+                                @if (isPermanent)
+                                {
+                                    <th>Paid</th>
+                                    <th>Unpaid</th>
+                                }
+                                else
+                                {
+                                    <th>Type</th>
+                                }
+                                <th>Status</th>
+                                <th>Cancellation Details</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var leaveDay in leaveDays)
+                            {
                                 <tr>
-                                    <th>Date</th>
-                                    <th>Days</th>
+                                    <td><strong>@leaveDay.LeaveDate.ToString("dd-MMM-yyyy")</strong></td>
+                                    <td>@leaveDay.DayValue.ToString("0.##")</td>
                                     @if (isPermanent)
                                     {
-                                        <th>Paid</th>
-                                        <th>Unpaid</th>
+                                        <td>@leaveDay.PaidDays.ToString("0.##")</td>
+                                        <td>@leaveDay.UnpaidDays.ToString("0.##")</td>
                                     }
                                     else
                                     {
-                                        <th>Type</th>
-                                    }
-                                    <th>Status</th>
-                                    <th>Cancellation Details</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                @foreach (var leaveDay in leaveDays)
-                                {
-                                    <tr>
-                                        <td><strong>@leaveDay.LeaveDate.ToString("dd-MMM-yyyy")</strong></td>
-                                        <td>@leaveDay.DayValue.ToString("0.##")</td>
-                                        @if (isPermanent)
-                                        {
-                                            <td>@leaveDay.PaidDays.ToString("0.##")</td>
-                                            <td>@leaveDay.UnpaidDays.ToString("0.##")</td>
-                                        }
-                                        else
-                                        {
-                                            <td>
-                                                @if (isCompOff)
-                                                {
-                                                    <span class="badge-info">Comp Off</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge-neutral">Unpaid</span>
-                                                }
-                                            </td>
-                                        }
                                         <td>
-                                            <span class="@GetDayStatusClass(leaveDay.Status)">
-                                                @leaveDay.Status
-                                            </span>
-                                        </td>
-                                        <td>
-                                            @if (leaveDay.Status == "Active")
+                                            @if (isCompOff)
                                             {
-                                                <span>-</span>
+                                                <span class="badge-info">Comp Off</span>
                                             }
                                             else
                                             {
-                                                <div class="d-flex flex-column gap-1">
-                                                    <span><strong>Reason:</strong> @(leaveDay.CancellationReason ?? "-")</span>
-                                                    <small class="text-muted">
-                                                        Req: @(leaveDay.CancellationRequestedOn?.ToString("dd-MMM-yyyy hh:mm tt") ??
-                                                                                                                                                                                                                                                                        "-")
-                                                    </small>
-                                                </div>
+                                                <span class="badge-neutral">Unpaid</span>
                                             }
                                         </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                                    }
+                                    <td>
+                                        <span class="@GetDayStatusClass(leaveDay.Status)">
+                                            @leaveDay.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (leaveDay.Status == "Active")
+                                        {
+                                            <span>-</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                <span><strong>Reason:</strong> @(leaveDay.CancellationReason ?? "-")</span>
+                                                <small class="text-muted">
+                                                    Req: @(leaveDay.CancellationRequestedOn?.ToString("dd-MMM-yyyy hh:mm tt") ??
+                                                                                                                                                                                                                                                                                                                            "-")
+                                                </small>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
             </div>
-        }
+        </div>
+    }
 
-        <!-- Cancellation Information (if application has cancellation activity) -->
-        @if (!string.IsNullOrWhiteSpace(Model.CancellationStatus) ||
-             !string.IsNullOrWhiteSpace(Model.CancellationReason) ||
-             !string.IsNullOrWhiteSpace(Model.CancellationRemarks))
-        {
-            <div class="app-card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0">Cancellation Information</h5>
-                </div>
+    <!-- Cancellation Information (if application has cancellation activity) -->
+    @if (!string.IsNullOrWhiteSpace(Model.CancellationStatus) ||
+         !string.IsNullOrWhiteSpace(Model.CancellationReason) ||
+         !string.IsNullOrWhiteSpace(Model.CancellationRemarks))
+    {
+        <div class="app-card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Cancellation Information</h5>
+            </div>
 
-                <div class="card-body">
-                    <div class="detail-grid-2 mb-3">
-                        <div class="detail-info-list">
-                            <div class="detail-info-row">
-                                <span class="detail-info-label">Cancellation Status</span>
-                                <strong class="detail-info-value">
-                                    <span class="badge-warning">@(Model.CancellationStatus ?? "-")</span>
-                                </strong>
-                            </div>
-                            <div class="detail-info-row">
-                                <span class="detail-info-label">Requested On</span>
-                                <strong class="detail-info-value">
-                                    @(Model.CancellationRequestedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
-                                </strong>
-                            </div>
+            <div class="card-body">
+                <div class="detail-grid-2 mb-3">
+                    <div class="detail-info-list">
+                        <div class="detail-info-row">
+                            <span class="detail-info-label">Cancellation Status</span>
+                            <strong class="detail-info-value">
+                                <span class="badge-warning">@(Model.CancellationStatus ?? "-")</span>
+                            </strong>
                         </div>
-
-                        <div class="detail-info-list">
-                            <div class="detail-info-row">
-                                <span class="detail-info-label">Reviewed On</span>
-                                <strong class="detail-info-value">
-                                    @(Model.CancellationReviewedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
-                                </strong>
-                            </div>
+                        <div class="detail-info-row">
+                            <span class="detail-info-label">Requested On</span>
+                            <strong class="detail-info-value">
+                                @(Model.CancellationRequestedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                            </strong>
                         </div>
                     </div>
 
-                    @if (!string.IsNullOrWhiteSpace(Model.CancellationReason))
-                    {
-                        <div class="mb-2">
-                            <span class="detail-info-label d-block mb-1">Reason for Cancellation</span>
-                            <div class="detail-note-box">@Model.CancellationReason</div>
+                    <div class="detail-info-list">
+                        <div class="detail-info-row">
+                            <span class="detail-info-label">Reviewed On</span>
+                            <strong class="detail-info-value">
+                                @(Model.CancellationReviewedOn?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                            </strong>
                         </div>
-                    }
-
-                    @if (!string.IsNullOrWhiteSpace(Model.CancellationRemarks))
-                    {
-                        <div>
-                            <span class="detail-info-label d-block mb-1">Cancellation Remarks</span>
-                            <div class="detail-note-box">@Model.CancellationRemarks</div>
-                        </div>
-                    }
+                    </div>
                 </div>
-            </div>
-        }
 
-    </div>
+                @if (!string.IsNullOrWhiteSpace(Model.CancellationReason))
+                {
+                    <div class="mb-2">
+                        <span class="detail-info-label d-block mb-1">Reason for Cancellation</span>
+                        <div class="detail-note-box">@Model.CancellationReason</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.CancellationRemarks))
+                {
+                    <div>
+                        <span class="detail-info-label d-block mb-1">Cancellation Remarks</span>
+                        <div class="detail-note-box">@Model.CancellationRemarks</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+</div>

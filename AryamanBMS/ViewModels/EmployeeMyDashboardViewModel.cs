@@ -50,6 +50,7 @@
         public int ApprovedThisMonth { get; set; }
 
         public decimal AvailableBalance { get; set; }
+        public decimal CurrentBalance { get; set; }
 
         public decimal PendingPaidLeaveReserved { get; set; }
 
