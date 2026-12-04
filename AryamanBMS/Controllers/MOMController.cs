@@ -47,7 +47,8 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Index(
             int? projectId,
             string? status,
-            string? searchText)
+            string? searchText,
+            string? dashboardFilter = null)
         {
             var meetings = _meetingRepository.Meetings;
 
@@ -72,6 +73,14 @@ namespace AryamanBMS.Controllers
 
                 meetings = meetings.Where(m =>
                     accessibleProjectIds.Contains(m.ProjectId));
+            }
+
+            if (string.Equals(dashboardFilter, "pending-actions", StringComparison.OrdinalIgnoreCase))
+            {
+                meetings = meetings.Where(m =>
+                    m.ActionItems.Any(a =>
+                        a.IsActive &&
+                        a.ActionStatus != "Completed"));
             }
 
             if (!string.IsNullOrWhiteSpace(status))

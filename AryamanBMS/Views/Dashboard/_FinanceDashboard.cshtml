@@ -1,0 +1,301 @@
+@model AryamanBMS.ViewModels.AccountsFinanceDashboardViewModel
+@using System.Globalization
+
+@{
+    string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    decimal collectionRate = Model.TotalInvoiced == 0
+        ? 0
+        : Math.Round(Model.TotalCollected * 100 / Model.TotalInvoiced, 1);
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- Accounts & Finance Overview + Filter (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-finance">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-success" aria-hidden="true">
+                    <i class="bi bi-bank2"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Accounts &amp; Finance</h2>
+                    <p class="card-subtitle">Sales, receivables, expenses, GST and assets for @Model.PeriodLabel</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Invoice" asp-action="Index" class="btn-app btn-secondary-app btn-sm">
+                    <i class="bi bi-receipt"></i> Invoices
+                </a>
+                <a asp-controller="ExpenseVoucher" asp-action="Index" class="btn-app btn-secondary-app btn-sm">
+                    <i class="bi bi-wallet2"></i> Expenses
+                </a>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="btn-app btn-primary-app btn-sm">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> GST
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Inline Month/Year Filter -->
+            <form asp-controller="Dashboard" asp-action="Index" method="get" class="mb-3">
+                <input type="hidden" name="tab" value="finance" />
+                <div class="filter-form-row">
+                    <div class="form-group">
+                        <label class="form-label">Month</label>
+                        <select name="month" class="app-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                string mName = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                                <option value="@m" selected="@(Model.Month == m)">@mName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="app-select">
+                            @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 2; y++)
+                            {
+                                <option value="@y" selected="@(Model.Year == y)">@y</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-form-actions">
+                        <button type="submit" class="btn-app btn-primary-app">
+                            <i class="bi bi-search"></i> Load
+                        </button>
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="finance"
+                           class="btn-app btn-secondary-app">
+                            Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- 8 KPI Cards -->
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Invoice" asp-action="Index"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Total Invoiced (@collectionRate.ToString("0.#")% coll.)</span>
+                    <strong>₹@Model.TotalInvoiced.ToString("N0")</strong>
+                </a>
+                <a asp-controller="PaymentReceipt" asp-action="Index" class="dashboard-metric metric-success">
+                    <span>Total Collected</span>
+                    <strong>₹@Model.TotalCollected.ToString("N0")</strong>
+                </a>
+                <a asp-controller="Receivables" asp-action="Index" class="dashboard-metric metric-warning">
+                    <span>Outstanding</span>
+                    <strong>₹@Model.OutstandingReceivables.ToString("N0")</strong>
+                </a>
+                <a asp-controller="Receivables" asp-action="Ageing" class="dashboard-metric metric-danger">
+                    <span>Overdue</span>
+                    <strong>₹@Model.OverdueReceivables.ToString("N0")</strong>
+                </a>
+                <a asp-controller="ExpenseVoucher" asp-action="Index" asp-route-dashboardFilter="pending" class="dashboard-metric metric-warning">
+                    <span>Pending Expenses</span>
+                    <strong>₹@Model.PendingExpenses.ToString("N0")</strong>
+                </a>
+                <a asp-controller="AdvanceReceipt" asp-action="Index" class="dashboard-metric">
+                    <span>Advance Balance</span>
+                    <strong>₹@Model.AdvanceBalance.ToString("N0")</strong>
+                </a>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Net GST Payable</span>
+                    <strong>₹@Model.NetGSTPayable.ToString("N0")</strong>
+                </a>
+                <a asp-controller="OfficeAsset" asp-action="Index" class="dashboard-metric">
+                    <span>Asset Value (@Model.AssetCount)</span>
+                    <strong>₹@Model.AssetValue.ToString("N0")</strong>
+                </a>
+            </div>
+
+            <!-- 4 Breakdown Panels -->
+            <div class="dashboard-visual-row">
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Invoice &amp; Payment Status</div>
+                    <div class="exec-bar-grid mb-3">
+                        @foreach (var item in Model.InvoiceStatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label (@item.Count)</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.PaymentStatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label (@item.Count)</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Expenses &amp; Office Assets</div>
+                    <div class="exec-bar-grid mb-3">
+                        @foreach (var item in Model.ExpenseStatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label (@item.Count)</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.AssetStatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label (@item.Count)</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Finance Action Watchlist (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-list-check"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Finance Watchlist</h2>
+                    <p class="card-subtitle">Overdue invoices, pending expenses, recent receipts and advances</p>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="dashboard-watchlist-grid">
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Overdue Invoices</div>
+                    @if (!Model.OverdueInvoiceList.Any())
+                    {
+                        <div class="dashboard-empty-state">No overdue invoices.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.OverdueInvoiceList)
+                            {
+                                <a asp-controller="Invoice" asp-action="Details" asp-route-id="@item.Id"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle · @item.Meta</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Pending Expenses</div>
+                    @if (!Model.PendingExpenseList.Any())
+                    {
+                        <div class="dashboard-empty-state">No pending expenses.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.PendingExpenseList)
+                            {
+                                <a asp-controller="ExpenseVoucher" asp-action="Details" asp-route-id="@item.Id"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle · @item.Meta</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-warning">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Recent Receipts</div>
+                    @if (!Model.RecentReceipts.Any())
+                    {
+                        <div class="dashboard-empty-state">No recent receipts.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.RecentReceipts)
+                            {
+                                <a asp-controller="PaymentReceipt" asp-action="Details" asp-route-id="@item.Id"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle · @item.Meta</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-success">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Advance Receipts</div>
+                    @if (!Model.AdvanceReceiptList.Any())
+                    {
+                        <div class="dashboard-empty-state">No active advance receipts.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.AdvanceReceiptList)
+                            {
+                                <a asp-controller="AdvanceReceipt" asp-action="Index"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle · @item.Meta</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-neutral">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>

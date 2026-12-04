@@ -1,0 +1,410 @@
+@model AryamanBMS.ViewModels.EmployeeDashboardViewModel
+
+@{
+    string P(decimal value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    decimal activePercent = Model.Headcount.TotalEmployees == 0
+        ? 0
+        : Math.Round((decimal)Model.Headcount.ActiveEmployees * 100 / Model.Headcount.TotalEmployees, 2);
+
+    decimal inactivePercent = Math.Min(100, activePercent + (Model.Headcount.TotalEmployees == 0
+        ? 0
+        : Math.Round((decimal)Model.Headcount.InactiveEmployees * 100 / Model.Headcount.TotalEmployees, 2)));
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- Headcount Overview (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-hr">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Headcount &amp; Movement</h2>
+                    <p class="card-subtitle">Employee strength, onboarding and exit watch for FY @Model.FinancialYear
+                    </p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a asp-controller="Employee" asp-action="Create" class="btn-app btn-primary-app btn-sm">
+                    <i class="bi bi-plus-lg"></i> Add Employee
+                </a>
+                <a asp-controller="Employee" asp-action="Index" class="exec-section-link">
+                    Register <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Employee" asp-action="Index" class="dashboard-metric">
+                    <span>Total Employees</span>
+                    <strong>@Model.Headcount.TotalEmployees</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Active"
+                   class="dashboard-metric metric-success">
+                    <span>Active Employees</span>
+                    <strong>@Model.Headcount.ActiveEmployees</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Inactive"
+                   class="dashboard-metric metric-danger">
+                    <span>Inactive Employees</span>
+                    <strong>@Model.Headcount.InactiveEmployees</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="joined-this-month"
+                   class="dashboard-metric">
+                    <span>Joined This Month</span>
+                    <strong>@Model.Headcount.JoinedThisMonth</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="joined-this-fy"
+                   class="dashboard-metric">
+                    <span>Joined This FY</span>
+                    <strong>@Model.Headcount.JoinedThisFinancialYear</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="upcoming-exits"
+                   class="dashboard-metric metric-warning">
+                    <span>Upcoming Exits</span>
+                    <strong>@Model.Headcount.UpcomingExits</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-compliance"
+                   class="dashboard-metric metric-danger">
+                    <span>Missing Compliance</span>
+                    <strong>@Model.MissingComplianceEmployees.Count</strong>
+                </a>
+                <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="no-documents"
+                   class="dashboard-metric metric-danger">
+                    <span>No Documents</span>
+                    <strong>@Model.Compliance.EmployeesWithoutDocuments</strong>
+                </a>
+            </div>
+
+            <div class="dashboard-visual-row">
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Employee Status</div>
+                    <div class="dashboard-donut-wrap">
+                        <div class="dashboard-donut" style="--seg-1:@P(activePercent)%; --seg-2:@P(inactivePercent)%;">
+                            <div>
+                                <strong>@Model.Headcount.ActiveEmployees</strong>
+                                <span>Active</span>
+                            </div>
+                        </div>
+                        <div class="exec-status-cards">
+                            <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Active"
+                               class="exec-ageing-item">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <i class="legend-dot bucket-info" aria-hidden="true"></i> Active
+                                </span>
+                                <strong>@Model.Headcount.ActiveEmployees</strong>
+                            </a>
+                            <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Inactive"
+                               class="exec-ageing-item">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <i class="legend-dot bucket-neutral" aria-hidden="true"></i> Inactive
+                                </span>
+                                <strong>@Model.Headcount.InactiveEmployees</strong>
+                            </a>
+                            <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="upcoming-exits"
+                               class="exec-ageing-item">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <i class="legend-dot bucket-danger" aria-hidden="true"></i> Exits
+                                </span>
+                                <strong>@Model.Headcount.UpcomingExits</strong>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Department Distribution</div>
+                    @if (!Model.DepartmentBuckets.Any())
+                    {
+                        <div class="dashboard-empty-state">No department data available.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-bar-grid">
+                            @foreach (var bucket in Model.DepartmentBuckets)
+                            {
+                                <div class="exec-pressure-card">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span class="text-truncate">@bucket.Label</span>
+                                        <strong>@bucket.Count</strong>
+                                    </div>
+                                    <div class="dashboard-bar-track mt-2">
+                                        <span class="dashboard-bar-fill @bucket.CssClass"
+                                              style="width:@P(bucket.Percent)%"></span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Composition (Left) -->
+    <div class="exec-two-col-row">
+        <!-- Composition (Left) -->
+        <section class="app-card dashboard-section-card">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                        <i class="bi bi-diagram-3-fill"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Employee Composition</h2>
+                        <p class="card-subtitle">Employment type and gender split</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="dashboard-list-title">Employment Type</div>
+                @if (!Model.EmploymentTypeBuckets.Any())
+                {
+                    <div class="dashboard-empty-state">No employment type data available.</div>
+                }
+                else
+                {
+                    <div class="exec-bar-grid mb-3">
+                        @foreach (var bucket in Model.EmploymentTypeBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@bucket.Label</span>
+                                    <strong>@bucket.Count</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @bucket.CssClass" style="width:@P(bucket.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="dashboard-list-title mt-2">Gender Split</div>
+                @if (!Model.GenderBuckets.Any())
+                {
+                    <div class="dashboard-empty-state">No gender data available.</div>
+                }
+                else
+                {
+                    <div class="exec-bar-grid">
+                        @foreach (var bucket in Model.GenderBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@bucket.Label</span>
+                                    <strong>@bucket.Count</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @bucket.CssClass" style="width:@P(bucket.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Compliance Health (Right) -->
+        <section class="app-card dashboard-section-card">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Compliance Health</h2>
+                        <p class="card-subtitle">Missing employee master and statutory details</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="dashboard-metric-grid">
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-pan"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing PAN</span>
+                        <strong>@Model.Compliance.MissingPan</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-aadhaar"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing Aadhaar</span>
+                        <strong>@Model.Compliance.MissingAadhaar</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-uan"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing UAN</span>
+                        <strong>@Model.Compliance.MissingUan</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-esic"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing ESIC</span>
+                        <strong>@Model.Compliance.MissingEsic</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-official-email"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing Official Email</span>
+                        <strong>@Model.Compliance.MissingOfficialEmail</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-mobile"
+                       class="dashboard-metric metric-danger">
+                        <span>Missing Mobile</span>
+                        <strong>@Model.Compliance.MissingMobileNumber</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-pan-doc"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing PAN Doc</span>
+                        <strong>@Model.Compliance.MissingPanCardDoc</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-aadhaar-doc"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing Aadhaar Doc</span>
+                        <strong>@Model.Compliance.MissingAadhaarCardDoc</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-bank-proof"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing Bank Proof</span>
+                        <strong>@Model.Compliance.MissingBankProofDoc</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-address-proof"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing Address Proof</span>
+                        <strong>@Model.Compliance.MissingAddressProofDoc</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-offer-letter"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing Offer Letter</span>
+                        <strong>@Model.Compliance.MissingOfferLetterDoc</strong>
+                    </a>
+                    <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="missing-signed-nda"
+                       class="dashboard-metric metric-warning">
+                        <span>Missing Signed NDA</span>
+                        <strong>@Model.Compliance.MissingSignedNdaDoc</strong>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+
+
+    <!-- Action Lists (Full Width, Watchlist Mini-Cards) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-list-check"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">HR Action Watchlist</h2>
+                    <p class="card-subtitle">Employees needing HR/Admin attention and recent joiners</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="dashboard-watchlist-grid">
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Upcoming Exits</div>
+                    @if (!Model.UpcomingExits.Any())
+                    {
+                        <div class="dashboard-empty-state">No upcoming exits.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.UpcomingExits)
+                            {
+                                <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Missing Compliance</div>
+                    @if (!Model.MissingComplianceEmployees.Any())
+                    {
+                        <div class="dashboard-empty-state">No compliance gaps.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.MissingComplianceEmployees)
+                            {
+                                <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-warning">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">No Documents</div>
+                    @if (!Model.EmployeesWithoutDocuments.Any())
+                    {
+                        <div class="dashboard-empty-state">All employees have documents.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.EmployeesWithoutDocuments)
+                            {
+                                <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">@item.Badge</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Recent Employees</div>
+                    @if (!Model.RecentEmployees.Any())
+                    {
+                        <div class="dashboard-empty-state">No recent employees.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.RecentEmployees)
+                            {
+                                <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-neutral">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>

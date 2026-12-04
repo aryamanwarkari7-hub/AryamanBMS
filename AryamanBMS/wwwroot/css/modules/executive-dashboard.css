@@ -1,0 +1,758 @@
+/* ==========================================
+   EXECUTIVE DASHBOARD (/Dashboard/Index)
+   Uses global tokens from variables.css and
+   extends shared card/badge/table primitives.
+========================================== */
+
+.exec-dashboard-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Section Icon Badges & Header Links */
+.exec-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.exec-section-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-md);
+  flex: none;
+}
+
+.exec-icon-primary {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+.exec-icon-success {
+  background: var(--success-soft);
+  color: var(--success-soft-text);
+}
+
+.exec-icon-info {
+  background: var(--info-soft);
+  color: var(--info-soft-text);
+}
+
+.exec-icon-warning {
+  background: var(--warning-soft);
+  color: var(--warning-soft-text);
+}
+
+.exec-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--page-bg);
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.exec-section-link:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+/* Section Top Accent Stripes */
+.exec-card-workforce {
+  border-top: 3px solid var(--primary-color);
+}
+
+.exec-card-payroll {
+  border-top: 3px solid var(--sidebar-bg);
+}
+
+.exec-card-projects {
+  border-top: 3px solid var(--info-color);
+}
+
+.exec-card-finance {
+  border-top: 3px solid var(--success-color);
+}
+
+/* Executive Pulse Strip */
+.exec-dashboard-shell .dashboard-pulse-card {
+  position: relative;
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.exec-dashboard-shell .dashboard-pulse-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-color);
+}
+
+.exec-dashboard-shell .dashboard-chip-links {
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  gap: 5px;
+}
+
+.exec-dashboard-shell .dashboard-mini-chip {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.exec-dashboard-shell .dashboard-mini-chip.chip-warning {
+  background: var(--warning-soft);
+  color: var(--warning-soft-text);
+  border-color: transparent;
+}
+
+.exec-dashboard-shell .dashboard-mini-chip.chip-danger {
+  background: var(--danger-soft);
+  color: var(--danger-soft-text);
+  border-color: transparent;
+}
+
+.exec-dashboard-shell .dashboard-pulse-value,
+.exec-dashboard-shell .dashboard-metric strong,
+.exec-dashboard-shell .dashboard-bar-row strong,
+.exec-dashboard-shell .dashboard-row-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Break white-on-white monotony inside chart panels */
+.exec-dashboard-shell .dashboard-chart-panel,
+.exec-dashboard-shell .dashboard-trend-panel {
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+}
+
+.exec-dashboard-shell .dashboard-bars.dashboard-chart-panel {
+  margin-top: 0;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Match donut center to --page-bg inside chart panels */
+.exec-dashboard-shell
+  .dashboard-chart-panel
+  .dashboard-donut:not(.dashboard-donut-task):not(.dashboard-donut-ageing) {
+  background:
+    radial-gradient(circle at center, var(--page-bg) 0 57%, transparent 58%),
+    conic-gradient(
+      var(--info-color) 0 var(--seg-1),
+      var(--secondary-color) var(--seg-1) var(--seg-2),
+      var(--warning-color) var(--seg-2) var(--seg-3),
+      var(--table-th-bg) var(--seg-3) 100%
+    );
+}
+
+.exec-dashboard-shell .dashboard-chart-panel .dashboard-donut-task {
+  background:
+    radial-gradient(circle at center, var(--page-bg) 0 57%, transparent 58%),
+    conic-gradient(
+      var(--success-color) 0 var(--seg-1),
+      var(--info-color) var(--seg-1) var(--seg-2),
+      var(--secondary-color) var(--seg-2) var(--seg-3),
+      var(--danger-color) var(--seg-3) 100%
+    );
+}
+
+.exec-dashboard-shell .dashboard-chart-panel .dashboard-donut-ageing {
+  background:
+    radial-gradient(circle at center, var(--page-bg) 0 57%, transparent 58%),
+    conic-gradient(
+      var(--info-color) 0 var(--seg-1),
+      var(--warning-color) var(--seg-1) var(--seg-2),
+      var(--danger-color) var(--seg-2) var(--seg-3),
+      var(--danger-soft-text) var(--seg-3) 100%
+    );
+}
+
+/* Match KPI ring center & track to --page-bg inside chart panels */
+.exec-dashboard-shell .dashboard-chart-panel .dashboard-kpi-ring {
+  background: conic-gradient(
+    var(--success-color) calc(var(--value) * 1%),
+    var(--table-th-bg) 0
+  );
+}
+
+.exec-dashboard-shell .dashboard-chart-panel .dashboard-kpi-ring > div {
+  background: var(--page-bg);
+}
+
+/* Metric tile surface & hover */
+.exec-dashboard-shell .dashboard-metric {
+  background: var(--page-bg);
+}
+
+.exec-dashboard-shell .dashboard-metric:hover {
+  background: var(--card-bg);
+  border-color: var(--primary-color);
+}
+
+/* Stronger KPI numbers & clean non-bending left accent */
+.exec-dashboard-shell .dashboard-metric {
+  border-left: 1px solid var(--border-color);
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
+
+.exec-dashboard-shell .dashboard-metric strong {
+  font-size: var(--font-xl);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-success {
+  box-shadow: inset 3px 0 0 var(--success-color);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-warning {
+  box-shadow: inset 3px 0 0 var(--warning-color);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-warning strong {
+  color: var(--warning-soft-text);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-danger {
+  box-shadow: inset 3px 0 0 var(--danger-color);
+}
+
+/* Metric tile subtle accenting */
+.exec-dashboard-shell .dashboard-metric {
+  background: var(--page-bg);
+}
+
+.exec-dashboard-shell .dashboard-metric:hover {
+  background: var(--card-bg);
+  border-color: var(--primary-color);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-soft-border);
+  border-left-color: var(--danger-color);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-danger span,
+.exec-dashboard-shell .dashboard-metric.metric-danger strong {
+  color: var(--danger-soft-text);
+}
+
+/* Trend chart subtle baseline */
+.exec-dashboard-shell .dashboard-trend-chart {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+}
+
+@media (max-width: 576px) {
+  .exec-payroll-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Align 2-column visual row with 2-column watchlist below on full-width cards */
+.exec-dashboard-shell .dashboard-finance-card .dashboard-visual-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-lg);
+}
+
+/* Uniform metric-danger (inset bar only) */
+.exec-dashboard-shell .dashboard-metric.metric-danger {
+  background: var(--page-bg);
+  border-color: var(--border-color);
+  box-shadow: inset 3px 0 0 var(--danger-color);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-danger span {
+  color: var(--text-secondary);
+}
+
+.exec-dashboard-shell .dashboard-metric.metric-danger strong {
+  color: var(--danger-soft-text);
+}
+
+/* Active Project Progress Matrix */
+.exec-project-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-sm);
+}
+
+.exec-project-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 112px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-project-row:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+  color: var(--text-primary);
+}
+
+.exec-project-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--table-th-bg);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.exec-project-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--primary-color);
+}
+
+/* Clickable Stacked Task Pipeline Bar */
+.exec-pipeline-bar {
+  display: flex;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--table-th-bg);
+  gap: 2px;
+  margin: var(--space-sm) 0 var(--space-md);
+}
+
+.exec-pipeline-seg {
+  display: block;
+  height: 100%;
+  transition: opacity var(--transition-fast);
+}
+
+.exec-pipeline-seg:hover {
+  opacity: 0.85;
+}
+
+.exec-pipeline-legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.exec-pipeline-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 86px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: var(--font-xs);
+  text-decoration: none;
+  transition: border-color var(--transition-fast);
+}
+
+.exec-pipeline-pill strong {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.exec-pipeline-pill:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+/* Trend chart subtle gridlines */
+.exec-dashboard-shell .dashboard-trend-chart {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 49%,
+    var(--border-color) 50%,
+    transparent 51%
+  );
+  background-color: var(--card-bg);
+}
+
+/* Watchlist vertical mini-cards */
+.exec-watchlist-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-sm);
+}
+
+.exec-watchlist-cards .dashboard-list-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-watchlist-cards .dashboard-list-link:last-child {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.exec-watchlist-cards .dashboard-list-link:hover {
+  border-color: var(--primary-color);
+  background: var(--card-bg);
+  transform: translateY(-1px);
+}
+
+.exec-watchlist-cards .dashboard-row-meta {
+  align-self: flex-start;
+  text-align: left;
+}
+
+/* Finance 6M Trend Summary & Lower Cards */
+.exec-trend-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.exec-ageing-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  flex: 1;
+  min-width: 0;
+}
+
+.exec-ageing-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 74px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: var(--font-xs);
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-ageing-item strong {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.exec-ageing-item:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+  color: var(--primary-color);
+}
+
+.exec-pressure-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.exec-pressure-card {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: var(--font-xs);
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-pressure-card:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+  color: var(--text-primary);
+}
+
+/* 2-column section row & compact bar-card grid */
+.exec-two-col-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.exec-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.exec-status-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  flex: 1;
+  min-width: 0;
+}
+
+/* Separated Back pill + single-pill navigation bar */
+.exec-hub-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-inline: var(--space-xl);
+}
+
+.exec-hub-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 10px 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-weight: 500;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-hub-back:hover {
+  background: var(--page-bg);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.exec-hub-back:active {
+  transform: translateY(0);
+}
+
+.exec-hub-bar .dashboard-hub-nav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.exec-hub-bar .dashboard-hub-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill {
+  flex: 1 0 auto;
+  justify-content: center;
+  border: 1px solid transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: var(--fw-semibold);
+  padding: 8px 14px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill:hover {
+  background: var(--page-bg);
+  border-color: var(--border-color);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+  font-weight: var(--fw-semibold);
+}
+
+.exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill:active {
+  transform: translateY(0);
+}
+
+.exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill[aria-current="page"],
+.exec-hub-bar
+  .dashboard-hub-nav
+  .dashboard-hub-pill[aria-current="page"]:hover {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  transform: none;
+}
+
+/* Salary Payroll Hero Strip */
+.exec-hero-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #f8fafc;
+}
+
+.exec-hero-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.exec-hero-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.exec-hero-sub {
+  margin-top: 4px;
+  font-size: var(--font-xs);
+  color: #cbd5e1;
+}
+
+.exec-hero-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    var(--success-color) calc(var(--value, 0) * 1%),
+    rgba(255, 255, 255, 0.14) 0
+  );
+}
+
+.exec-hero-ring::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #162033;
+}
+
+.exec-hero-ring > div {
+  position: relative;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.exec-hero-ring strong {
+  display: block;
+  font-size: var(--font-sm);
+  font-weight: 700;
+  color: #fff;
+}
+
+.exec-hero-ring span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+@media (max-width: 992px) {
+  .exec-hub-bar {
+    margin-inline: var(--space-md);
+  }
+
+  .exec-dashboard-shell .dashboard-finance-card .dashboard-visual-row,
+  .exec-two-col-row,
+  .exec-bar-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .exec-pipeline-legend,
+  .exec-status-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 576px) {
+  .exec-hub-bar {
+    gap: 6px;
+  }
+
+  .exec-hub-back {
+    padding: 8px 12px;
+    font-size: var(--font-xs);
+  }
+
+  .exec-hub-bar .dashboard-hub-nav {
+    padding: 4px 6px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    font-size: var(--font-xs);
+    scroll-snap-align: start;
+  }
+
+  .exec-ageing-legend,
+  .exec-status-cards,
+  .exec-pipeline-legend,
+  .exec-watchlist-cards {
+    grid-template-columns: 1fr;
+  }
+}

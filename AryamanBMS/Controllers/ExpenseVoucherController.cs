@@ -76,14 +76,20 @@ namespace AryamanBMS.Controllers
             string sortBy = "VoucherDate",
             string sortOrder = "desc",
             int page = 1,
-            bool mine = false
+            bool mine = false,
+            string? dashboardFilter = null
         )
         {
             bool restrictToCurrentUser = mine || !IsFinanceUser();
             string userId = restrictToCurrentUser ? GetCurrentUserId() : string.Empty;
+            string? effectiveStatus =
+                string.IsNullOrWhiteSpace(status)
+                && string.Equals(dashboardFilter, "pending", StringComparison.OrdinalIgnoreCase)
+                    ? "__pending__"
+                    : status;
 
             var tracker = await _voucherTrackerService.GetTrackerAsync(
-                status,
+                effectiveStatus,
                 categoryId,
                 search,
                 fromDate,

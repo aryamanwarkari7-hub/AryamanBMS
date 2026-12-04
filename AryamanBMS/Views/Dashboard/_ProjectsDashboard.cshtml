@@ -1,0 +1,244 @@
+@model AryamanBMS.ViewModels.ProjectOverviewDashboardViewModel
+@using System.Globalization
+
+@{
+    string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- Project Portfolio Overview (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-projects">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                    <i class="bi bi-kanban-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Projects &amp; Delivery Portfolio</h2>
+                    <p class="card-subtitle">Portfolio progress, budgets, tasks, risks and upcoming meetings</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Project" asp-action="Create" class="btn-app btn-primary-app btn-sm">
+                    <i class="bi bi-plus-lg"></i> New Project
+                </a>
+                <a asp-controller="Project" asp-action="Index" class="exec-section-link">
+                    All Projects <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="all" class="dashboard-metric">
+                    <span>Total Projects</span>
+                    <strong>@Model.TotalProjects</strong>
+                </a>
+                <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="active" class="dashboard-metric metric-success">
+                    <span>Active Projects</span>
+                    <strong>@Model.ActiveProjects</strong>
+                </a>
+                <a asp-controller="Project" asp-action="Index" asp-route-status="Completed" class="dashboard-metric">
+                    <span>Completed Projects</span>
+                    <strong>@Model.CompletedProjects</strong>
+                </a>
+                <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="overdue" class="dashboard-metric metric-danger">
+                    <span>Overdue Projects</span>
+                    <strong>@Model.OverdueProjects</strong>
+                </a>
+                <a asp-controller="ProjectTask" asp-action="Index" class="dashboard-metric">
+                    <span>Avg Task Progress</span>
+                    <strong>@Model.AverageProgress.ToString("0.##")%</strong>
+                </a>
+                <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="open" class="dashboard-metric">
+                    <span>Open Tasks</span>
+                    <strong>@Model.OpenTasks</strong>
+                </a>
+                <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="overdue" class="dashboard-metric metric-danger">
+                    <span>Overdue Tasks</span>
+                    <strong>@Model.OverdueTasks</strong>
+                </a>
+                <a asp-controller="Risk" asp-action="Index" asp-route-severity="Critical" class="dashboard-metric metric-warning">
+                    <span>Critical Risks</span>
+                    <strong>@Model.CriticalRisks</strong>
+                </a>
+            </div>
+
+            <div class="dashboard-visual-row">
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Project Status &amp; Priority</div>
+                    <div class="exec-bar-grid mb-3">
+                        @foreach (var item in Model.StatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label</span>
+                                    <strong>@item.Count</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.PriorityBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>Priority: @item.Label</span>
+                                    <strong>@item.Count</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Task Status Mix (@Model.TotalTasks total · Budget ₹@Model.TotalBudget.ToString("N0"))</div>
+                    @if (!Model.TaskStatusBuckets.Any())
+                    {
+                        <div class="dashboard-empty-state">No project tasks found.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-bar-grid">
+                            @foreach (var item in Model.TaskStatusBuckets)
+                            {
+                                <div class="exec-pressure-card">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span>@item.Label</span>
+                                        <strong>@item.Count</strong>
+                                    </div>
+                                    <div class="dashboard-bar-track mt-2">
+                                        <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Watchlist (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Delivery Watchlist</h2>
+                    <p class="card-subtitle">Overdue projects, overdue tasks, critical risks and upcoming meetings</p>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="dashboard-watchlist-grid">
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Overdue Projects</div>
+                    @if (!Model.OverdueProjectList.Any())
+                    {
+                        <div class="dashboard-empty-state">No overdue projects.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.OverdueProjectList)
+                            {
+                                <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@item.ProjectId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle · @item.Badge</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Overdue Tasks</div>
+                    @if (!Model.OverdueTaskList.Any())
+                    {
+                        <div class="dashboard-empty-state">No overdue tasks.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.OverdueTaskList)
+                            {
+                                <a asp-controller="ProjectTask" asp-action="Details" asp-route-id="@item.Id"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Critical Risks</div>
+                    @if (!Model.CriticalRiskList.Any())
+                    {
+                        <div class="dashboard-empty-state">No critical risks.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.CriticalRiskList)
+                            {
+                                <a asp-controller="Risk" asp-action="Index" asp-route-projectId="@item.ProjectId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list">
+                    <div class="dashboard-list-title">Upcoming Meetings</div>
+                    @if (!Model.UpcomingMeetingList.Any())
+                    {
+                        <div class="dashboard-empty-state">No upcoming meetings in the next 14 days.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.UpcomingMeetingList)
+                            {
+                                <a asp-controller="MOM" asp-action="Index" asp-route-projectId="@item.ProjectId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.Title</strong>
+                                        <span>@item.Subtitle</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-neutral">@item.Meta</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>

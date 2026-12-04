@@ -1,0 +1,328 @@
+@model AryamanBMS.ViewModels.SalaryDashboardViewModel
+@using System.Globalization
+
+@{
+    bool isYearly = string.Equals(Model.ViewType, "Yearly", StringComparison.OrdinalIgnoreCase);
+    string periodLabel = isYearly
+        ? $"Year {Model.Year}"
+        : $"{CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.Month)} {Model.Year}";
+
+    string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- Payroll Overview & Filter (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-compliance">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                    <i class="bi bi-cash-stack"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Salary &amp; Payroll</h2>
+                    <p class="card-subtitle">Payroll cycle, earnings, deductions and payouts for @periodLabel</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Salary" asp-action="ExportExcel"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="btn-app btn-secondary-app btn-sm">
+                    <i class="bi bi-file-earmark-excel"></i> Export
+                </a>
+                <a asp-controller="Salary" asp-action="AttendanceSummary"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="btn-app btn-secondary-app btn-sm">
+                    <i class="bi bi-calendar-check"></i> Attendance
+                </a>
+                <a asp-controller="Salary" asp-action="Index"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="exec-section-link">
+                    Register <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Inline Period Filter -->
+            <form asp-controller="Dashboard" asp-action="Index" method="get" class="mb-3">
+                <input type="hidden" name="tab" value="salary" />
+                <div class="filter-form-row">
+                    <div class="form-group">
+                        <label class="form-label">View</label>
+                        <select name="viewType" class="app-select">
+                            <option value="Monthly" selected="@(!isYearly)">Monthly</option>
+                            <option value="Yearly" selected="@(isYearly)">Yearly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Month</label>
+                        <select name="month" class="app-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                string mName = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                                <option value="@m" selected="@(m == Model.Month)">@mName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="app-select">
+                            @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 2; y++)
+                            {
+                                <option value="@y" selected="@(y == Model.Year)">@y</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-form-actions">
+                        <button type="submit" class="btn-app btn-primary-app">
+                            <i class="bi bi-search"></i> Load
+                        </button>
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="salary"
+                           class="btn-app btn-secondary-app">
+                            Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Payroll Hero Strip -->
+            <div class="exec-hero-strip mb-3">
+                <div>
+                    <div class="exec-hero-label">@periodLabel.ToUpperInvariant() NET PAYROLL</div>
+                    <div class="exec-hero-value">₹@Model.TotalNetSalary.ToString("N0")</div>
+                    <div class="exec-hero-sub">
+                        @Model.PaidCount paid · @Model.PendingCount pending · Gross ₹@Model.TotalGrossSalary.ToString("N0")
+                    </div>
+                </div>
+                <div class="exec-hero-ring" style="--value:@P(Model.PayrollCompletionPercentage);">
+                    <div>
+                        <strong>@Model.PayrollCompletionPercentage.ToString("0")%</strong>
+                        <span>Paid</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8 KPI Cards -->
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Employees</span>
+                    <strong>@Model.TotalEmployees</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Total Gross</span>
+                    <strong>₹@Model.TotalGrossSalary.ToString("N0")</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   asp-route-dashboardFilter="paid"
+                   class="dashboard-metric metric-success">
+                    <span>Paid Count</span>
+                    <strong>@Model.PaidCount</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   asp-route-dashboardFilter="pending"
+                   class="dashboard-metric metric-warning">
+                    <span>Pending Payout</span>
+                    <strong>@Model.PendingCount</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric metric-danger">
+                    <span>Total Deductions</span>
+                    <strong>₹@Model.TotalDeductions.ToString("N0")</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   asp-route-dashboardFilter="finalized"
+                   class="dashboard-metric metric-success">
+                    <span>Finalized</span>
+                    <strong>@Model.FinalizedCount</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   asp-route-dashboardFilter="payslip-released"
+                   class="dashboard-metric">
+                    <span>Payslips Released</span>
+                    <strong>@Model.PayslipReleasedCount</strong>
+                </a>
+                <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   asp-route-dashboardFilter="payslip-pending"
+                   class="dashboard-metric metric-warning">
+                    <span>Payslips Pending</span>
+                    <strong>@Model.PayslipPendingCount</strong>
+                </a>
+            </div>
+
+            <!-- Earnings & Deductions Breakdown -->
+            <div class="dashboard-visual-row">
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Earnings Breakdown</div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.PayComponentBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Deductions Breakdown</div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.DeductionBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label</span>
+                                    <strong>₹@item.Amount.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Payroll Watchlist (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-list-check"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Payroll Action Watchlist</h2>
+                    <p class="card-subtitle">Pending payouts, finalizations and unreleased payslips</p>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="dashboard-watchlist-grid">
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Pending Payments</div>
+                    @if (!Model.PendingPayments.Any())
+                    {
+                        <div class="dashboard-empty-state">All salaries paid for this period.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.PendingPayments)
+                            {
+                                <a asp-controller="Salary" asp-action="Details" asp-route-id="@item.SalaryRecordId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Meta</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-warning">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="dashboard-list mt-0 pt-0 border-top-0">
+                    <div class="dashboard-list-title">Pending Finalization &amp; Payslips</div>
+                    @if (!Model.PendingFinalization.Any() && !Model.PendingPayslips.Any())
+                    {
+                        <div class="dashboard-empty-state">All records finalized and payslips released.</div>
+                    }
+                    else
+                    {
+                        <div class="exec-watchlist-cards">
+                            @foreach (var item in Model.PendingFinalization)
+                            {
+                                <a asp-controller="Salary" asp-action="Details" asp-route-id="@item.SalaryRecordId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · @item.Badge</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-danger">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                            @foreach (var item in Model.PendingPayslips)
+                            {
+                                <a asp-controller="Salary" asp-action="Details" asp-route-id="@item.SalaryRecordId"
+                                   class="dashboard-list-row dashboard-list-link">
+                                    <div>
+                                        <strong>@item.EmployeeName</strong>
+                                        <span>@item.EmployeeCode · Payslip Pending</span>
+                                    </div>
+                                    <span class="dashboard-row-meta badge-warning">₹@item.Amount.ToString("N0")</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if (isYearly)
+    {
+        <section class="app-card table-card dashboard-finance-card">
+            <div class="card-header">
+                <h2 class="card-title">Month-wise Payroll Summary — @Model.Year</h2>
+            </div>
+            <div class="card-body">
+                @if (!Model.MonthlySummaries.Any())
+                {
+                    <div class="dashboard-empty-state">No salary records found for @Model.Year.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="app-table">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Employees</th>
+                                    <th>Paid</th>
+                                    <th>Pending</th>
+                                    <th class="text-end">Gross</th>
+                                    <th class="text-end">Net</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.MonthlySummaries)
+                                {
+                                    <tr>
+                                        <td><strong>@row.MonthName</strong></td>
+                                        <td>@row.EmployeeCount</td>
+                                        <td>@row.PaidCount</td>
+                                        <td>@row.PendingCount</td>
+                                        <td class="text-end">₹@row.GrossSalary.ToString("N0")</td>
+                                        <td class="text-end"><strong>₹@row.NetSalary.ToString("N0")</strong></td>
+                                        <td>
+                                            <a asp-controller="Dashboard" asp-action="Index"
+                                               asp-route-tab="salary" asp-route-viewType="Monthly"
+                                               asp-route-month="@row.Month" asp-route-year="@Model.Year"
+                                               class="btn-app btn-secondary-app btn-sm">
+                                                View Month
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+</div>

@@ -37,6 +37,13 @@
         public int MissingOfficialEmail { get; set; }
         public int MissingMobileNumber { get; set; }
         public int EmployeesWithoutDocuments { get; set; }
+
+        public int MissingPanCardDoc { get; set; }
+        public int MissingAadhaarCardDoc { get; set; }
+        public int MissingBankProofDoc { get; set; }
+        public int MissingAddressProofDoc { get; set; }
+        public int MissingOfferLetterDoc { get; set; }
+        public int MissingSignedNdaDoc { get; set; }
     }
 
     public class EmployeeDashboardBucket

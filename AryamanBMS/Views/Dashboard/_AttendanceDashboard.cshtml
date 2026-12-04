@@ -1,0 +1,531 @@
+@model AryamanBMS.ViewModels.AttendanceDashboardViewModel
+@using System.Globalization
+
+@{
+    bool isMaster = User.IsInRole("Master");
+    bool isDailyView = ViewBag.IsDailyView == true;
+    int? selectedDay = ViewBag.SelectedDay as int?;
+    DateTime? selectedDate = ViewBag.SelectedDate as DateTime?;
+    var dailyAttendance = ViewBag.DailyAttendance as List<AryamanBMS.Models.AttendanceModel>
+        ?? new List<AryamanBMS.Models.AttendanceModel>();
+
+    string periodLabel = isDailyView
+        ? Model.SummaryDate.ToString("dd MMM yyyy")
+        : $"{CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.Month)} {Model.Year}";
+
+    string filterFrom = (isDailyView
+        ? Model.SummaryDate
+        : new DateTime(Model.Year, Model.Month, 1)).ToString("yyyy-MM-dd");
+    string filterTo = (isDailyView
+        ? Model.SummaryDate
+        : new DateTime(Model.Year, Model.Month, Model.TotalDays)).ToString("yyyy-MM-dd");
+
+    string P(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- Attendance Overview & Filter (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-hr">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">Attendance &amp; Daily Presence</h2>
+                    <p class="card-subtitle">Presence, leaves and register for @periodLabel</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (!isMaster)
+                {
+                    <a asp-controller="Attendance" asp-action="Create" class="btn-app btn-primary-app btn-sm">
+                        <i class="bi bi-plus-circle"></i> Add Attendance
+                    </a>
+                }
+                <a asp-controller="Attendance" asp-action="Register" class="exec-section-link">
+                    Register <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+                <a asp-controller="Attendance" asp-action="Summary" asp-route-month="@Model.Month"
+                   asp-route-year="@Model.Year" class="exec-section-link">
+                    Summary <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Inline Day/Month/Year Filter -->
+            <form asp-controller="Dashboard" asp-action="Index" method="get" class="mb-3">
+                <input type="hidden" name="tab" value="attendance" />
+                <div class="filter-form-row">
+                    <div class="form-group">
+                        <label class="form-label">Day</label>
+                        <select name="day" class="app-select">
+                            <option value="">All Days</option>
+                            @for (int d = 1; d <= Model.TotalDays; d++)
+                            {
+                                if (selectedDay.HasValue && d == selectedDay.Value)
+                                {
+                                    <option value="@d" selected>@d</option>
+                                }
+                                else
+                                {
+                                    <option value="@d">@d</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Month</label>
+                        <select name="month" class="app-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                string mName = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                                if (m == Model.Month)
+                                {
+                                    <option value="@m" selected>@mName</option>
+                                }
+                                else
+                                {
+                                    <option value="@m">@mName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="app-select">
+                            @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 2; y++)
+                            {
+                                if (y == Model.Year)
+                                {
+                                    <option value="@y" selected>@y</option>
+                                }
+                                else
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="filter-form-actions">
+                        <button type="submit" class="btn-app btn-primary-app">
+                            <i class="bi bi-search"></i> Load
+                        </button>
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance"
+                           class="btn-app btn-secondary-app">
+                            Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- 8 KPI Cards -->
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Active"
+                   class="dashboard-metric">
+                    <span>Active Employees</span>
+                    <strong>@Model.TotalActiveEmployees</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" asp-route-statusFilter="P" class="dashboard-metric metric-success">
+                    <span>Present</span>
+                    <strong>@Model.PresentToday</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" asp-route-statusFilter="L" class="dashboard-metric metric-warning">
+                    <span>On Leave</span>
+                    <strong>@Model.OnLeaveToday</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Summary" asp-route-month="@Model.Month"
+                   asp-route-year="@Model.Year" class="dashboard-metric metric-success">
+                    <span>Attendance %</span>
+                    <strong>@Model.AttendancePercentage.ToString("0.##")%</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" asp-route-statusFilter="A" class="dashboard-metric metric-danger">
+                    <span>Absent</span>
+                    <strong>@Model.AbsentToday</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" asp-route-statusFilter="OD" class="dashboard-metric">
+                    <span>On Duty</span>
+                    <strong>@Model.OnDutyToday</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" asp-route-statusFilter="M" class="dashboard-metric metric-danger">
+                    <span>Missing Attendance</span>
+                    <strong>@Model.NotMarkedToday</strong>
+                </a>
+                <a asp-controller="Attendance" asp-action="Register" asp-route-fromDate="@filterFrom"
+                   asp-route-toDate="@filterTo" class="dashboard-metric metric-warning">
+                    <span>Missing Checkout</span>
+                    <strong>@Model.MissingCheckoutCount</strong>
+                </a>
+            </div>
+
+            <!-- Daily & Monthly Status Mix -->
+            <div class="dashboard-visual-row">
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Daily Status Mix (@Model.SummaryDate.ToString("dd MMM"))</div>
+                    <div class="exec-bar-grid">
+                        @foreach (var item in Model.StatusBuckets)
+                        {
+                            <div class="exec-pressure-card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span>@item.Label</span>
+                                    <strong>@item.Count</strong>
+                                </div>
+                                <div class="dashboard-bar-track mt-2">
+                                    <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="dashboard-chart-panel">
+                    <div class="dashboard-list-title">Month Status Mix
+                        (@CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.Month))</div>
+                        <div class="exec-bar-grid">
+                            @foreach (var item in Model.MonthlyStatusBuckets)
+                            {
+                                <div class="exec-pressure-card">
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <span>@item.Label</span>
+                                        <strong>@item.Count</strong>
+                                    </div>
+                                    <div class="dashboard-bar-track mt-2">
+                                        <span class="dashboard-bar-fill @item.CssClass" style="width:@P(item.Percent)%"></span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daily Attendance Heatmap (Full Width, Clickable Days) -->
+        <section class="app-card dashboard-section-card dashboard-finance-card">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                        <i class="bi bi-grid-3x3-gap-fill"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Daily Attendance Heatmap</h2>
+                        <p class="card-subtitle">Click any day to inspect its attendance register</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="attendance-heatmap">
+                    @foreach (var d in Model.DayTrends)
+                    {
+                        string heatClass =
+                            d.PresentPercent >= 90 ? "heat-strong" :
+                            d.PresentPercent >= 70 ? "heat-good" :
+                            d.PresentPercent >= 40 ? "heat-low" : "heat-poor";
+
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance" asp-route-day="@d.Day"
+                           asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                           class="attendance-heatmap-day text-decoration-none @heatClass"
+                           title="Day @d.Day | Present: @d.PresentCount | Leave: @d.LeaveCount | Absent: @d.AbsentCount | Missing: @d.NotMarkedCount">
+                            <strong>@d.Day</strong>
+                            <span>@d.PresentPercent.ToString("0")%</span>
+                        </a>
+                    }
+                </div>
+
+                <div class="dashboard-legend-row mt-3">
+                    <span><i class="heat-dot heat-strong"></i> 90%+</span>
+                    <span><i class="heat-dot heat-good"></i> 70–89%</span>
+                    <span><i class="heat-dot heat-low"></i> 40–69%</span>
+                    <span><i class="heat-dot heat-poor"></i> Below 40%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Attendance Watchlist (Full Width, Vertical Mini-Cards) -->
+        <section class="app-card dashboard-section-card dashboard-finance-card">
+            <div class="card-header">
+                <div class="exec-section-head">
+                    <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Attendance Watchlist</h2>
+                        <p class="card-subtitle">Missing markings, leaves and open checkouts for
+                            @Model.SummaryDate.ToString("dd MMM yyyy")</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="dashboard-watchlist-grid">
+                        <div class="dashboard-list mt-0 pt-0 border-top-0">
+                            <div class="dashboard-list-title">Missing Attendance</div>
+                            @if (!Model.NotMarkedEmployees.Any())
+                            {
+                                <div class="dashboard-empty-state">No missing attendance for the selected date.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.NotMarkedEmployees)
+                                    {
+                                        <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.EmployeeName</strong>
+                                                <span>@item.EmployeeCode</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-warning">@item.Badge</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dashboard-list mt-0 pt-0 border-top-0">
+                            <div class="dashboard-list-title">On Leave</div>
+                            @if (!Model.OnLeaveEmployees.Any())
+                            {
+                                <div class="dashboard-empty-state">No employees on leave.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.OnLeaveEmployees)
+                                    {
+                                        <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.EmployeeName</strong>
+                                                <span>@item.EmployeeCode</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-warning">@item.Badge</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dashboard-list">
+                            <div class="dashboard-list-title">Missing Checkout</div>
+                            @if (!Model.MissingCheckoutEmployees.Any())
+                            {
+                                <div class="dashboard-empty-state">No missing checkout records.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.MissingCheckoutEmployees)
+                                    {
+                                        <a asp-controller="Employee" asp-action="Details" asp-route-id="@item.EmployeeId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.EmployeeName</strong>
+                                                <span>@item.EmployeeCode</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily Detail or Monthly Register Table -->
+            @if (isDailyView)
+            {
+                <section class="app-card table-card dashboard-finance-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Daily Attendance — @selectedDate?.ToString("dd MMMM yyyy")</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="app-table">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Status</th>
+                                        <th>Check In</th>
+                                        <th>Check Out</th>
+                                        <th>Working Hours</th>
+                                        <th>Location</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var employee in Model.Employees)
+                                    {
+                                        var record = dailyAttendance.FirstOrDefault(a => a.EmployeeId == employee.EmployeeId);
+                                        <tr>
+                                            <td>
+                                                <strong>@employee.EmployeeName</strong><br />
+                                                <small>@employee.EmployeeCode</small>
+                                            </td>
+                                            <td>
+                                                @switch (record?.Status)
+                                                {
+                                                    case "P":
+                                                        <span class="badge-success">Present</span>
+                                                        break;
+                                                    case "A":
+
+                                                        <span class="badge-danger">Absent</span>
+                                                        break;
+                                                    case "M":
+
+                                                        <span class="badge-danger">Missing</span>
+                                                        break;
+                                                    case "L":
+
+                                                        <span class="badge-warning">Leave</span>
+                                                        break;
+                                                    case "H":
+
+                                                        <span class="badge-primary">Holiday</span>
+                                                        break;
+                                                    case "WO":
+
+                                                        <span class="badge-secondary">Week Off</span>
+                                                        break;
+                                                    case "OD":
+
+                                                        <span class="badge-info">On Duty</span>
+                                                        break;
+                                                    default:
+
+                                                        <span>-</span>
+                                                        break;
+                                                }
+                                            </td>
+                                            <td>@(record?.CheckInTime?.ToString("hh:mm tt") ?? "-")</td>
+                                            <td>@(record?.CheckOutTime?.ToString("hh:mm tt") ?? "-")</td>
+                                            <td>
+                                                @if (record != null && record.WorkingHours > 0)
+                                                {
+                                                    var totalMinutes = (int)Math.Round(record.WorkingHours * 60);
+                                                    <span>@(totalMinutes / 60) hr @(totalMinutes % 60) min</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>-</span>
+                                                }
+                                            </td>
+                                            <td>@(record?.LocationType ?? "-")</td>
+                                            <td>@(record?.Remarks ?? "-")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="app-card table-card dashboard-finance-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Attendance Register — @Model.Month/@Model.Year</h2>
+                    </div>
+                    <div class="card-body">
+                        @if (!Model.Employees.Any())
+                        {
+                            <div class="dashboard-empty-state">No attendance records found.</div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="app-table attendance-register">
+                                    <thead>
+                                        <tr>
+                                            <th>Employee</th>
+                                            @for (int d = 1; d <= Model.TotalDays; d++)
+                                            {
+                                                <th>@d</th>
+                                            }
+                                            <th>P</th>
+                                            <th>A</th>
+                                            <th>M</th>
+                                            <th>L</th>
+                                            <th>H</th>
+                                            <th>WO</th>
+                                            <th>OD</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var employee in Model.Employees)
+                                        {
+                                            <tr>
+                                                <td class="wide-employee-cell">
+                                                    <strong>@employee.EmployeeName</strong><br />
+                                                    <small>@employee.EmployeeCode</small>
+                                                </td>
+                                                @for (int d = 1; d <= Model.TotalDays; d++)
+                                                {
+                                                    var status = employee.DailyStatus.ContainsKey(d) ? employee.DailyStatus[d] : "";
+                                                    <td>
+                                                        @switch (status)
+                                                        {
+                                                            case "P":
+                                                                <span class="badge-success">P</span>
+                                                                break;
+                                                            case "A":
+
+                                                                <span class="badge-danger">A</span>
+                                                                break;
+                                                            case "M":
+
+                                                                <span class="badge-danger">M</span>
+                                                                break;
+                                                            case "L":
+
+                                                                <span class="badge-warning">L</span>
+                                                                break;
+                                                            case "H":
+
+                                                                <span class="badge-primary">H</span>
+                                                                break;
+                                                            case "WO":
+
+                                                                <span class="badge-secondary">WO</span>
+                                                                break;
+                                                            case "OD":
+
+                                                                <span class="badge-info">OD</span>
+                                                                break;
+                                                            default:
+
+                                                                <span>-</span>
+                                                                break;
+                                                        }
+                                                    </td>
+                                                }
+                                                <td><strong>@employee.PresentCount</strong></td>
+                                                <td><strong>@employee.AbsentCount</strong></td>
+                                                <td><strong>@employee.MissingCount</strong></td>
+                                                <td><strong>@employee.LeaveCount</strong></td>
+                                                <td><strong>@employee.HolidayCount</strong></td>
+                                                <td><strong>@employee.WeekOffCount</strong></td>
+                                                <td><strong>@employee.OnDutyCount</strong></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+        </div>

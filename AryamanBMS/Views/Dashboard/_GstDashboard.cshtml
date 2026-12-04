@@ -1,0 +1,209 @@
+@model AryamanBMS.ViewModels.GstDashboardViewModel
+@using System.Globalization
+
+@{
+    string monthName = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(Model.Month);
+
+    string GstrStatusClass(string status) =>
+        status == "Filed" || status == "Paid"
+            ? "badge-success"
+            : status == "Pending"
+                ? "badge-warning"
+                : "badge-neutral";
+
+    string snapshotButtonText = Model.SnapshotStatus == "Pending"
+        ? "Generate Snapshot"
+        : "Regenerate Snapshot";
+
+    bool canRegenerateSnapshot = Model.SnapshotStatus != "Filed" && Model.SnapshotStatus != "Locked";
+    bool isLocked = Model.SnapshotStatus == "Locked";
+}
+
+<div class="dashboard-sections-grid">
+
+    <!-- GST Overview & Period Selector (Full Width) -->
+    <section class="app-card dashboard-section-card dashboard-finance-card exec-card-compliance">
+        <div class="card-header">
+            <div class="exec-section-head">
+                <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                    <i class="bi bi-receipt-cutoff"></i>
+                </span>
+                <div>
+                    <h2 class="card-title">GST Compliance &amp; Filing</h2>
+                    <p class="card-subtitle">@monthName @Model.Year (FY @Model.FinancialYear) · Status: @Model.SnapshotStatus</p>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Gst" asp-action="Dashboard"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="btn-app btn-primary-app btn-sm">
+                    <i class="bi bi-sliders"></i> Filing Workspace
+                </a>
+                <a asp-controller="Gst" asp-action="Index"
+                   asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="exec-section-link">
+                    Snapshots <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Inline Month/Year Filter -->
+            <form asp-controller="Dashboard" asp-action="Index" method="get" class="mb-3">
+                <input type="hidden" name="tab" value="gst" />
+                <div class="filter-form-row">
+                    <div class="form-group">
+                        <label class="form-label">Month</label>
+                        <select name="month" class="app-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                string mName = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                                <option value="@m" selected="@(m == Model.Month)">@mName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Year</label>
+                        <select name="year" class="app-select">
+                            @for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 2; y++)
+                            {
+                                <option value="@y" selected="@(y == Model.Year)">@y</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="filter-form-actions">
+                        <button type="submit" class="btn-app btn-primary-app">
+                            <i class="bi bi-search"></i> Load
+                        </button>
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst"
+                           class="btn-app btn-secondary-app">
+                            Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- 8 KPI Cards -->
+            <div class="dashboard-metric-grid finance-grid">
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Output GST</span>
+                    <strong>₹@Model.OutputGST.ToString("N2")</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric metric-success">
+                    <span>Input GST (ITC)</span>
+                    <strong>₹@Model.InputGST.ToString("N2")</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric @(Model.NetGSTPayable > 0 ? "metric-danger" : "metric-success")">
+                    <span>Net GST Payable</span>
+                    <strong>₹@Model.NetGSTPayable.ToString("N2")</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>ITC Carry Forward</span>
+                    <strong>₹@Model.InputCreditCarryForward.ToString("N2")</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric @(Model.Gstr1Status == "Filed" ? "metric-success" : "metric-warning")">
+                    <span>GSTR-1 Status</span>
+                    <strong>@Model.Gstr1Status</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric @(Model.Gstr3BStatus == "Filed" ? "metric-success" : "metric-warning")">
+                    <span>GSTR-3B Status</span>
+                    <strong>@Model.Gstr3BStatus</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Dashboard" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric @(Model.ChallanStatus == "Paid" ? "metric-success" : "metric-warning")">
+                    <span>Challan Status</span>
+                    <strong>@Model.ChallanStatus</strong>
+                </a>
+                <a asp-controller="Gst" asp-action="Index" asp-route-month="@Model.Month" asp-route-year="@Model.Year"
+                   class="dashboard-metric">
+                    <span>Invoices / Vouchers</span>
+                    <strong>@Model.InvoiceCount / @Model.ExpenseVoucherCount</strong>
+                </a>
+            </div>
+
+            <!-- Snapshot Quick Actions -->
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                @if (canRegenerateSnapshot)
+                {
+                    <form asp-controller="Gst" asp-action="Generate" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="month" value="@Model.Month" />
+                        <input type="hidden" name="year" value="@Model.Year" />
+                        <button type="submit" class="btn-app btn-primary-app btn-sm">
+                            <i class="bi bi-arrow-repeat"></i> @snapshotButtonText
+                        </button>
+                    </form>
+                }
+
+                @if (Model.SnapshotId > 0 && !isLocked && Model.SnapshotStatus != "Verified" && Model.SnapshotStatus != "Filed")
+                {
+                    <form asp-controller="Gst" asp-action="VerifySnapshot" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="month" value="@Model.Month" />
+                        <input type="hidden" name="year" value="@Model.Year" />
+                        <button type="submit" class="btn-app btn-secondary-app btn-sm">
+                            <i class="bi bi-check2-circle"></i> Verify Snapshot
+                        </button>
+                    </form>
+                }
+
+                <span class="@GstrStatusClass(Model.SnapshotStatus)">Snapshot: @Model.SnapshotStatus</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- GST Head-Wise Breakup Table (Full Width) -->
+    <section class="app-card table-card dashboard-finance-card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">GST Head-Wise Breakup</h2>
+                <p class="card-subtitle">Output tax, input credit, utilization and cash payable by IGST / CGST / SGST</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>GST Head</th>
+                            <th class="text-end">Output</th>
+                            <th class="text-end">Input</th>
+                            <th class="text-end">ITC Utilized</th>
+                            <th class="text-end">Cash Payable</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>IGST</strong></td>
+                            <td class="text-end">₹@Model.OutputIGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.InputIGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.ITCUtilizedForIGST.ToString("N2")</td>
+                            <td class="text-end"><strong>₹@Model.CashPayableIGST.ToString("N2")</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>CGST</strong></td>
+                            <td class="text-end">₹@Model.OutputCGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.InputCGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.ITCUtilizedForCGST.ToString("N2")</td>
+                            <td class="text-end"><strong>₹@Model.CashPayableCGST.ToString("N2")</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>SGST</strong></td>
+                            <td class="text-end">₹@Model.OutputSGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.InputSGSTBalance.ToString("N2")</td>
+                            <td class="text-end">₹@Model.ITCUtilizedForSGST.ToString("N2")</td>
+                            <td class="text-end"><strong>₹@Model.CashPayableSGST.ToString("N2")</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</div>

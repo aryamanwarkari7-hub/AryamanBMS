@@ -46,7 +46,8 @@ namespace AryamanBMS.Controllers
             string? priority,
             string sortBy = "CreatedOn",
             string sortOrder = "desc",
-            int page = 1)
+            int page = 1,
+            string? dashboardFilter = null)
         {
             const int pageSize = 10;
 
@@ -88,6 +89,19 @@ namespace AryamanBMS.Controllers
                     t.TaskTitle.Contains(search) ||
                     (t.Description != null &&
                      t.Description.Contains(search)));
+            }
+
+            if (string.Equals(dashboardFilter, "open", StringComparison.OrdinalIgnoreCase))
+            {
+                tasks = tasks.Where(t => t.Status != "Completed");
+            }
+            else if (string.Equals(dashboardFilter, "overdue", StringComparison.OrdinalIgnoreCase))
+            {
+                DateTime today = DateTime.Today;
+                tasks = tasks.Where(t =>
+                    t.Status != "Completed" &&
+                    t.DueDate.HasValue &&
+                    t.DueDate.Value < today);
             }
 
             if (!string.IsNullOrWhiteSpace(status))

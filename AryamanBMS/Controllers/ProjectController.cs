@@ -1,19 +1,17 @@
+using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using AryamanBMS.Services.Interfaces;
 using AryamanBMS.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Mvc.Rendering;
-
-using AryamanBMS.Data;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace AryamanBMS.Controllers
 {
     [Authorize]
-
     public class ProjectController : Controller
     {
         #region Actions
@@ -34,18 +32,19 @@ namespace AryamanBMS.Controllers
         private readonly IProjectAccessService _projectAccessService;
 
         public ProjectController(
-           IProjectRepository projectRepository,
-           IEmployeeRepository employeeRepository,
-           IProjectMemberRepository projectMemberRepository,
-           IProjectTaskRepository projectTaskRepository,
-           IProjectRiskRepository projectRiskRepository,
-           IProjectMeetingRepository projectMeetingRepository,
-           IProjectFlowRepository projectFlowRepository,
-           IClientRepository clientRepository,
-           IProjectTimelineService projectTimelineService,
-           IProjectAccessService projectAccessService,
-           ApplicationDbContext context,
-           IWebHostEnvironment webHostEnvironment)
+            IProjectRepository projectRepository,
+            IEmployeeRepository employeeRepository,
+            IProjectMemberRepository projectMemberRepository,
+            IProjectTaskRepository projectTaskRepository,
+            IProjectRiskRepository projectRiskRepository,
+            IProjectMeetingRepository projectMeetingRepository,
+            IProjectFlowRepository projectFlowRepository,
+            IClientRepository clientRepository,
+            IProjectTimelineService projectTimelineService,
+            IProjectAccessService projectAccessService,
+            ApplicationDbContext context,
+            IWebHostEnvironment webHostEnvironment
+        )
         {
             _projectRepository = projectRepository;
             _employeeRepository = employeeRepository;
@@ -66,29 +65,46 @@ namespace AryamanBMS.Controllers
             string? searchText,
             string? status,
             string? priority,
-            int page = 1)
+            int page = 1,
+            string? dashboardFilter = null
+        )
         {
             const int pageSize = 5;
 
-            var projects = _projectRepository.Projects
-           .Where(p => p.IsActive);
+            var projects = _projectRepository.Projects;
 
-            projects =
-             await _projectAccessService.ApplyProjectFilterAsync(
-                 User,
-                 projects);
+            if (!string.Equals(dashboardFilter, "all", StringComparison.OrdinalIgnoreCase))
+            {
+                projects = projects.Where(p => p.IsActive);
+            }
+
+            projects = await _projectAccessService.ApplyProjectFilterAsync(User, projects);
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 string search = searchText.Trim();
 
                 projects = projects.Where(p =>
-                p.ProjectCode.Contains(search) ||
-                p.ProjectName.Contains(search) ||
-                (p.ClientName != null &&
-                 p.ClientName.Contains(search)) ||
-                (p.Client != null &&
-                 p.Client.ClientName.Contains(search)));
+                    p.ProjectCode.Contains(search)
+                    || p.ProjectName.Contains(search)
+                    || (p.ClientName != null && p.ClientName.Contains(search))
+                    || (p.Client != null && p.Client.ClientName.Contains(search))
+                );
+            }
+
+            if (string.Equals(dashboardFilter, "active", StringComparison.OrdinalIgnoreCase))
+            {
+                projects = projects.Where(p => p.Status != "Completed" && p.Status != "Cancelled");
+            }
+            else if (string.Equals(dashboardFilter, "overdue", StringComparison.OrdinalIgnoreCase))
+            {
+                DateTime today = DateTime.Today;
+                projects = projects.Where(p =>
+                    p.EndDate.HasValue
+                    && p.EndDate.Value.Date < today
+                    && p.Status != "Completed"
+                    && p.Status != "Cancelled"
+                );
             }
 
             if (!string.IsNullOrWhiteSpace(status))
@@ -113,8 +129,8 @@ namespace AryamanBMS.Controllers
             ViewBag.Status = status;
             ViewBag.Priority = priority;
             ViewBag.CurrentPage = page;
-            ViewBag.TotalPages =
-                (int)Math.Ceiling(totalRecords / (double)pageSize);
+            ViewBag.TotalPages = (int)Math.Ceiling(totalRecords / (double)pageSize);
+            ViewBag.DashboardFilter = dashboardFilter;
 
             return View(data);
         }
@@ -134,24 +150,17 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> Create(ProjectModel model)
         {
+            model.ProjectCode = model.ProjectCode?.Trim().ToUpper() ?? string.Empty;
 
+            model.ProjectName = model.ProjectName?.Trim() ?? string.Empty;
 
-            model.ProjectCode =
-                model.ProjectCode?.Trim().ToUpper()
-                ?? string.Empty;
-
-            model.ProjectName =
-                model.ProjectName?.Trim()
-                ?? string.Empty;
-
-            bool codeExists = await _projectRepository.Projects
-                .AnyAsync(p => p.ProjectCode == model.ProjectCode);
+            bool codeExists = await _projectRepository.Projects.AnyAsync(p =>
+                p.ProjectCode == model.ProjectCode
+            );
 
             if (codeExists)
             {
-                ModelState.AddModelError(
-                    nameof(model.ProjectCode),
-                    "Project code already exists.");
+                ModelState.AddModelError(nameof(model.ProjectCode), "Project code already exists.");
             }
 
             ValidateDates(model);
@@ -175,9 +184,7 @@ namespace AryamanBMS.Controllers
 
                 if (client == null)
                 {
-                    ModelState.AddModelError(
-                        nameof(model.ClientId),
-                        "Selected client is invalid.");
+                    ModelState.AddModelError(nameof(model.ClientId), "Selected client is invalid.");
 
                     await LoadEmployeesAsync();
                     await LoadClientsAsync();
@@ -196,22 +203,21 @@ namespace AryamanBMS.Controllers
             await _projectRepository.SaveAsync();
 
             await _projectTimelineService.AddEventAsync(
-             projectId: model.Id,
-             eventType: "ProjectCreated",
-             eventTitle: "Project created",
-             eventDescription:
-                 $"Project {model.ProjectCode} - {model.ProjectName} was created.",
-             relatedEntityType: "Project",
-             relatedEntityId: model.Id,
-             newValue: model.Status);
+                projectId: model.Id,
+                eventType: "ProjectCreated",
+                eventTitle: "Project created",
+                eventDescription: $"Project {model.ProjectCode} - {model.ProjectName} was created.",
+                relatedEntityType: "Project",
+                relatedEntityId: model.Id,
+                newValue: model.Status
+            );
 
             if (model.ProjectManagerId > 0)
             {
-                var existingMember =
-                    await _projectMemberRepository
-                        .GetByProjectAndEmployeeAsync(
-                            model.Id,
-                            model.ProjectManagerId);
+                var existingMember = await _projectMemberRepository.GetByProjectAndEmployeeAsync(
+                    model.Id,
+                    model.ProjectManagerId
+                );
 
                 if (existingMember == null)
                 {
@@ -221,7 +227,7 @@ namespace AryamanBMS.Controllers
                         EmployeeId = model.ProjectManagerId,
                         RoleInProject = "Project Manager",
                         AssignedOn = DateTime.Now,
-                        IsActive = true
+                        IsActive = true,
                     };
 
                     await _projectMemberRepository.AddAsync(managerMember);
@@ -236,8 +242,7 @@ namespace AryamanBMS.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var project =
-                await _projectRepository.GetDetailsAsync(id);
+            var project = await _projectRepository.GetDetailsAsync(id);
 
             if (project == null)
                 return NotFound();
@@ -256,78 +261,77 @@ namespace AryamanBMS.Controllers
             var today = DateTime.Today;
             var upcomingEnd = today.AddDays(14);
 
-            var projectsQuery = _projectRepository.Projects
-                .AsNoTracking()
+            var projectsQuery = _projectRepository
+                .Projects.AsNoTracking()
                 .Include(p => p.ProjectManager)
                 .Where(p => p.IsActive);
 
             projectsQuery = await _projectAccessService.ApplyProjectFilterAsync(
                 User,
-                projectsQuery);
+                projectsQuery
+            );
 
             var projects = await projectsQuery.ToListAsync();
 
             var projectIds = projects.Select(p => p.Id).ToList();
 
-            var tasks = await _projectTaskRepository.ProjectTasks
-                .AsNoTracking()
+            var tasks = await _projectTaskRepository
+                .ProjectTasks.AsNoTracking()
                 .Include(t => t.Project)
-                .Where(t =>
-                    t.IsActive &&
-                    projectIds.Contains(t.ProjectId))
+                .Where(t => t.IsActive && projectIds.Contains(t.ProjectId))
                 .ToListAsync();
 
-            var risks = await _projectRiskRepository.ProjectRisks
-                .AsNoTracking()
+            var risks = await _projectRiskRepository
+                .ProjectRisks.AsNoTracking()
                 .Include(r => r.Project)
-                .Where(r =>
-                    r.IsActive &&
-                    projectIds.Contains(r.ProjectId))
+                .Where(r => r.IsActive && projectIds.Contains(r.ProjectId))
                 .ToListAsync();
 
-            var meetings = await _projectMeetingRepository.Meetings
-                .AsNoTracking()
+            var meetings = await _projectMeetingRepository
+                .Meetings.AsNoTracking()
                 .Include(m => m.Project)
-                .Where(m =>
-                    m.IsActive &&
-                    projectIds.Contains(m.ProjectId))
+                .Where(m => m.IsActive && projectIds.Contains(m.ProjectId))
                 .ToListAsync();
 
-            var flows = await _projectFlowRepository.ProjectFlows
-                .AsNoTracking()
+            var flows = await _projectFlowRepository
+                .ProjectFlows.AsNoTracking()
                 .Include(f => f.Project)
-                .Where(f =>
-                    f.IsActive &&
-                    projectIds.Contains(f.ProjectId))
+                .Where(f => f.IsActive && projectIds.Contains(f.ProjectId))
                 .ToListAsync();
 
             int completedTasks = tasks.Count(t =>
-                string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+                string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+            );
 
             int overdueTasks = tasks.Count(t =>
-                t.DueDate.HasValue &&
-                t.DueDate.Value.Date < today &&
-                !string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase));
+                t.DueDate.HasValue
+                && t.DueDate.Value.Date < today
+                && !string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+            );
 
             int overdueProjects = projects.Count(p =>
-                p.EndDate.HasValue &&
-                p.EndDate.Value.Date < today &&
-                !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(p.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+                p.EndDate.HasValue
+                && p.EndDate.Value.Date < today
+                && !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(p.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
+            );
 
             var model = new ProjectOverviewDashboardViewModel
             {
                 TotalProjects = projects.Count,
 
                 ActiveProjects = projects.Count(p =>
-                    string.Equals(p.Status, "In Progress", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(p.Status, "Planning", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(p.Status, "In Progress", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(p.Status, "Planning", StringComparison.OrdinalIgnoreCase)
+                ),
 
                 CompletedProjects = projects.Count(p =>
-                    string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                ),
 
                 OnHoldProjects = projects.Count(p =>
-                    string.Equals(p.Status, "On Hold", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(p.Status, "On Hold", StringComparison.OrdinalIgnoreCase)
+                ),
 
                 OverdueProjects = overdueProjects,
 
@@ -340,26 +344,38 @@ namespace AryamanBMS.Controllers
                 OverdueTasks = overdueTasks,
 
                 OpenRisks = risks.Count(r =>
-                    string.Equals(r.RiskStatus, "Open", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(r.RiskStatus, "Open", StringComparison.OrdinalIgnoreCase)
+                ),
 
                 CriticalRisks = risks.Count(r =>
-                    string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(r.RiskStatus, "Closed", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(r.RiskStatus, "Closed", StringComparison.OrdinalIgnoreCase)
+                ),
 
                 UpcomingMeetings = meetings.Count(m =>
-                    m.MeetingDate.Date >= today &&
-                    m.MeetingDate.Date <= upcomingEnd &&
-                    !string.Equals(m.MeetingStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)),
+                    m.MeetingDate.Date >= today
+                    && m.MeetingDate.Date <= upcomingEnd
+                    && !string.Equals(
+                        m.MeetingStatus,
+                        "Cancelled",
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ),
 
                 PendingMilestones = flows.Count(f =>
-                    string.Equals(f.StageStatus, "Pending", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(f.StageStatus, "In Progress", StringComparison.OrdinalIgnoreCase)),
+                    string.Equals(f.StageStatus, "Pending", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(
+                        f.StageStatus,
+                        "In Progress",
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                ),
 
                 AverageProgress = tasks.Any()
                     ? Math.Round(tasks.Average(t => (decimal)t.ProgressPercent), 2)
                     : 0,
 
-                TotalBudget = projects.Sum(p => p.Budget)
+                TotalBudget = projects.Sum(p => p.Budget),
             };
 
             model.StatusBuckets = BuildProjectOverviewBuckets(
@@ -369,10 +385,11 @@ namespace AryamanBMS.Controllers
                     {
                         Label = g.Key,
                         Count = g.Count(),
-                        CssClass = GetProjectBucketClass(g.Key)
+                        CssClass = GetProjectBucketClass(g.Key),
                     })
                     .OrderByDescending(x => x.Count)
-                    .ToList());
+                    .ToList()
+            );
 
             model.PriorityBuckets = BuildProjectOverviewBuckets(
                 projects
@@ -381,10 +398,11 @@ namespace AryamanBMS.Controllers
                     {
                         Label = g.Key,
                         Count = g.Count(),
-                        CssClass = GetProjectBucketClass(g.Key)
+                        CssClass = GetProjectBucketClass(g.Key),
                     })
                     .OrderByDescending(x => x.Count)
-                    .ToList());
+                    .ToList()
+            );
 
             model.TaskStatusBuckets = BuildProjectOverviewBuckets(
                 tasks
@@ -393,17 +411,19 @@ namespace AryamanBMS.Controllers
                     {
                         Label = g.Key,
                         Count = g.Count(),
-                        CssClass = GetProjectBucketClass(g.Key)
+                        CssClass = GetProjectBucketClass(g.Key),
                     })
                     .OrderByDescending(x => x.Count)
-                    .ToList());
+                    .ToList()
+            );
 
             model.OverdueProjectList = projects
                 .Where(p =>
-                    p.EndDate.HasValue &&
-                    p.EndDate.Value.Date < today &&
-                    !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(p.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                    p.EndDate.HasValue
+                    && p.EndDate.Value.Date < today
+                    && !string.Equals(p.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(p.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
+                )
                 .OrderBy(p => p.EndDate)
                 .Take(8)
                 .Select(p => new ProjectOverviewListItem
@@ -413,15 +433,16 @@ namespace AryamanBMS.Controllers
                     Title = p.ProjectName,
                     Subtitle = p.ProjectCode,
                     Meta = p.EndDate?.ToString("dd-MMM-yyyy"),
-                    Badge = p.Status
+                    Badge = p.Status,
                 })
                 .ToList();
 
             model.OverdueTaskList = tasks
                 .Where(t =>
-                    t.DueDate.HasValue &&
-                    t.DueDate.Value.Date < today &&
-                    !string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+                    t.DueDate.HasValue
+                    && t.DueDate.Value.Date < today
+                    && !string.Equals(t.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                )
                 .OrderBy(t => t.DueDate)
                 .Take(8)
                 .Select(t => new ProjectOverviewListItem
@@ -431,14 +452,15 @@ namespace AryamanBMS.Controllers
                     Title = t.TaskTitle,
                     Subtitle = t.Project?.ProjectName,
                     Meta = t.DueDate?.ToString("dd-MMM-yyyy"),
-                    Badge = t.Status
+                    Badge = t.Status,
                 })
                 .ToList();
 
             model.CriticalRiskList = risks
                 .Where(r =>
-                    string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(r.RiskStatus, "Closed", StringComparison.OrdinalIgnoreCase))
+                    string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(r.RiskStatus, "Closed", StringComparison.OrdinalIgnoreCase)
+                )
                 .OrderByDescending(r => r.RiskScore)
                 .Take(8)
                 .Select(r => new ProjectOverviewListItem
@@ -448,15 +470,20 @@ namespace AryamanBMS.Controllers
                     Title = r.RiskTitle,
                     Subtitle = r.Project?.ProjectName,
                     Meta = $"Score {r.RiskScore}",
-                    Badge = r.RiskStatus
+                    Badge = r.RiskStatus,
                 })
                 .ToList();
 
             model.UpcomingMeetingList = meetings
                 .Where(m =>
-                    m.MeetingDate.Date >= today &&
-                    m.MeetingDate.Date <= upcomingEnd &&
-                    !string.Equals(m.MeetingStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                    m.MeetingDate.Date >= today
+                    && m.MeetingDate.Date <= upcomingEnd
+                    && !string.Equals(
+                        m.MeetingStatus,
+                        "Cancelled",
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
                 .OrderBy(m => m.MeetingDate)
                 .Take(8)
                 .Select(m => new ProjectOverviewListItem
@@ -466,7 +493,7 @@ namespace AryamanBMS.Controllers
                     Title = m.MeetingTitle,
                     Subtitle = m.Project?.ProjectName,
                     Meta = m.MeetingDate.ToString("dd-MMM-yyyy"),
-                    Badge = m.MeetingStatus
+                    Badge = m.MeetingStatus,
                 })
                 .ToList();
 
@@ -474,15 +501,15 @@ namespace AryamanBMS.Controllers
         }
 
         private static List<ProjectOverviewBucket> BuildProjectOverviewBuckets(
-    List<ProjectOverviewBucket> buckets)
+            List<ProjectOverviewBucket> buckets
+        )
         {
             int total = buckets.Sum(x => x.Count);
 
             foreach (var bucket in buckets)
             {
-                bucket.Percent = total == 0
-                    ? 0
-                    : Math.Round((decimal)bucket.Count / total * 100, 2);
+                bucket.Percent =
+                    total == 0 ? 0 : Math.Round((decimal)bucket.Count / total * 100, 2);
             }
 
             return buckets;
@@ -502,7 +529,7 @@ namespace AryamanBMS.Controllers
                 "Medium" => "bucket-info",
                 "Low" => "bucket-success",
                 "Not Started" => "bucket-neutral",
-                _ => "bucket-info"
+                _ => "bucket-info",
             };
         }
 
@@ -514,8 +541,7 @@ namespace AryamanBMS.Controllers
                 return RedirectToAction(nameof(Overview));
             }
 
-            var project =
-                await _projectRepository.GetDetailsAsync(id.Value);
+            var project = await _projectRepository.GetDetailsAsync(id.Value);
 
             if (project == null)
                 return NotFound();
@@ -525,83 +551,63 @@ namespace AryamanBMS.Controllers
                 return Forbid();
             }
 
-            var currentEmployee = await _employeeRepository.Employees
-            .FirstOrDefaultAsync(e =>
-            e.ApplicationUser != null &&
-            e.ApplicationUser.UserName == User.Identity!.Name);
+            var currentEmployee = await _employeeRepository.Employees.FirstOrDefaultAsync(e =>
+                e.ApplicationUser != null && e.ApplicationUser.UserName == User.Identity!.Name
+            );
 
-            var tasks =
-                _projectTaskRepository.ProjectTasks
-                    .Where(t =>
-                        t.ProjectId == id &&
-                        t.IsActive);
+            var tasks = _projectTaskRepository.ProjectTasks.Where(t =>
+                t.ProjectId == id && t.IsActive
+            );
 
-            int totalTaskCount =
-                await tasks.CountAsync();
+            int totalTaskCount = await tasks.CountAsync();
 
             decimal overallProgress = 0;
 
             if (totalTaskCount > 0)
             {
-                overallProgress =
-                    await tasks.AverageAsync(t =>
-                        (decimal)t.ProgressPercent);
+                overallProgress = await tasks.AverageAsync(t => (decimal)t.ProgressPercent);
             }
 
-            var currentFlow =
-                await _projectFlowRepository.ProjectFlows
-                    .Where(f =>
-                        f.ProjectId == id &&
-                        f.IsActive &&
-                        f.StageStatus == "In Progress")
+            var currentFlow = await _projectFlowRepository
+                .ProjectFlows.Where(f =>
+                    f.ProjectId == id && f.IsActive && f.StageStatus == "In Progress"
+                )
+                .OrderBy(f => f.StageOrder)
+                .FirstOrDefaultAsync();
+
+            if (currentFlow == null)
+            {
+                currentFlow = await _projectFlowRepository
+                    .ProjectFlows.Where(f =>
+                        f.ProjectId == id && f.IsActive && f.StageStatus == "Pending"
+                    )
                     .OrderBy(f => f.StageOrder)
                     .FirstOrDefaultAsync();
-
-            if (currentFlow == null)
-            {
-                currentFlow =
-                    await _projectFlowRepository.ProjectFlows
-                        .Where(f =>
-                            f.ProjectId == id &&
-                            f.IsActive &&
-                            f.StageStatus == "Pending")
-                        .OrderBy(f => f.StageOrder)
-                        .FirstOrDefaultAsync();
             }
 
             if (currentFlow == null)
             {
-                currentFlow =
-                    await _projectFlowRepository.ProjectFlows
-                        .Where(f =>
-                            f.ProjectId == id &&
-                            f.IsActive)
-                        .OrderByDescending(f => f.StageOrder)
-                        .FirstOrDefaultAsync();
+                currentFlow = await _projectFlowRepository
+                    .ProjectFlows.Where(f => f.ProjectId == id && f.IsActive)
+                    .OrderByDescending(f => f.StageOrder)
+                    .FirstOrDefaultAsync();
             }
 
-            var ganttTaskRecords =
-              await tasks
-                  .Include(t => t.AssignedEmployee)
-                  .Where(t =>
-                      t.StartDate.HasValue &&
-                      t.DueDate.HasValue)
-                  .OrderBy(t => t.StartDate)
-                  .ThenBy(t => t.DueDate)
-                  .ToListAsync();
+            var ganttTaskRecords = await tasks
+                .Include(t => t.AssignedEmployee)
+                .Where(t => t.StartDate.HasValue && t.DueDate.HasValue)
+                .OrderBy(t => t.StartDate)
+                .ThenBy(t => t.DueDate)
+                .ToListAsync();
 
             DateTime timelineStart;
             DateTime timelineEnd;
 
             if (ganttTaskRecords.Any())
             {
-                timelineStart =
-                    ganttTaskRecords
-                        .Min(t => t.StartDate!.Value.Date);
+                timelineStart = ganttTaskRecords.Min(t => t.StartDate!.Value.Date);
 
-                timelineEnd =
-                    ganttTaskRecords
-                        .Max(t => t.DueDate!.Value.Date);
+                timelineEnd = ganttTaskRecords.Max(t => t.DueDate!.Value.Date);
             }
             else
             {
@@ -609,9 +615,7 @@ namespace AryamanBMS.Controllers
                     ? project.StartDate.Value.Date
                     : DateTime.Today;
 
-                timelineEnd = project.EndDate.HasValue
-                    ? project.EndDate.Value.Date
-                    : timelineStart;
+                timelineEnd = project.EndDate.HasValue ? project.EndDate.Value.Date : timelineStart;
             }
 
             if (timelineEnd < timelineStart)
@@ -619,51 +623,37 @@ namespace AryamanBMS.Controllers
                 timelineEnd = timelineStart;
             }
 
-            int totalTimelineDays =
-                Math.Max(
-                    1,
-                    (timelineEnd - timelineStart).Days + 1);
+            int totalTimelineDays = Math.Max(1, (timelineEnd - timelineStart).Days + 1);
 
             string projectManagerName = "Not Assigned";
 
             // Primary source: Project.ProjectManagerId
             if (project.ProjectManagerId > 0)
             {
-                var managerEmployee =
-                    await _employeeRepository.Employees
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(e =>
-                            e.Id == project.ProjectManagerId);
+                var managerEmployee = await _employeeRepository
+                    .Employees.AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.Id == project.ProjectManagerId);
 
                 if (managerEmployee != null)
                 {
-                    projectManagerName =
-                        managerEmployee.FullName;
+                    projectManagerName = managerEmployee.FullName;
                 }
             }
 
             // Fallback: Project Member role
             if (projectManagerName == "Not Assigned")
             {
-                var managerMember =
-                    await _projectMemberRepository.ProjectMembers
-                        .AsNoTracking()
-                        .Include(pm => pm.Employee)
-                        .Where(pm =>
-                            pm.ProjectId == id &&
-                            pm.IsActive &&
-                            pm.RoleInProject != null)
-                        .ToListAsync();
+                var managerMember = await _projectMemberRepository
+                    .ProjectMembers.AsNoTracking()
+                    .Include(pm => pm.Employee)
+                    .Where(pm => pm.ProjectId == id && pm.IsActive && pm.RoleInProject != null)
+                    .ToListAsync();
 
-                var matchedManager =
-                    managerMember.FirstOrDefault(pm =>
-                        pm.RoleInProject!.Equals(
-                            "Project Manager",
-                            StringComparison.OrdinalIgnoreCase));
+                var matchedManager = managerMember.FirstOrDefault(pm =>
+                    pm.RoleInProject!.Equals("Project Manager", StringComparison.OrdinalIgnoreCase)
+                );
 
-                projectManagerName =
-                    matchedManager?.Employee?.FullName
-                    ?? "Not Assigned";
+                projectManagerName = matchedManager?.Employee?.FullName ?? "Not Assigned";
             }
 
             var ganttModel = new ProjectGanttViewModel
@@ -672,70 +662,56 @@ namespace AryamanBMS.Controllers
                 TimelineEnd = timelineEnd,
                 TotalTimelineDays = totalTimelineDays,
 
-                ProjectManagerName = projectManagerName
+                ProjectManagerName = projectManagerName,
             };
 
             // Create timeline date labels.
             int labelInterval =
-                totalTimelineDays <= 14
-                    ? 1
-                    : totalTimelineDays <= 45
-                        ? 5
-                        : 7;
+                totalTimelineDays <= 14 ? 1
+                : totalTimelineDays <= 45 ? 5
+                : 7;
 
-            for (int dayOffset = 0;
-                 dayOffset < totalTimelineDays;
-                 dayOffset += labelInterval)
+            for (int dayOffset = 0; dayOffset < totalTimelineDays; dayOffset += labelInterval)
             {
-                DateTime labelDate =
-                    timelineStart.AddDays(dayOffset);
+                DateTime labelDate = timelineStart.AddDays(dayOffset);
 
-                decimal positionPercent =
-                    Math.Round(
-                        (decimal)dayOffset /
-                        totalTimelineDays * 100,
-                        2);
+                decimal positionPercent = Math.Round(
+                    (decimal)dayOffset / totalTimelineDays * 100,
+                    2
+                );
 
                 ganttModel.TimelineDates.Add(
                     new ProjectGanttDateViewModel
                     {
                         Date = labelDate,
-                        PositionPercent = positionPercent
-                    });
+                        PositionPercent = positionPercent,
+                    }
+                );
             }
 
             // Ensure the final timeline date is visible.
-            if (!ganttModel.TimelineDates.Any(x =>
-                    x.Date.Date == timelineEnd.Date))
+            if (!ganttModel.TimelineDates.Any(x => x.Date.Date == timelineEnd.Date))
             {
                 ganttModel.TimelineDates.Add(
-                    new ProjectGanttDateViewModel
-                    {
-                        Date = timelineEnd,
-                        PositionPercent = 100
-                    });
+                    new ProjectGanttDateViewModel { Date = timelineEnd, PositionPercent = 100 }
+                );
             }
 
             // Calculate today's marker position.
             // Calculate today's marker position.
-            if (DateTime.Today.Date >= timelineStart.Date &&
-                DateTime.Today.Date <= timelineEnd.Date)
+            if (
+                DateTime.Today.Date >= timelineStart.Date
+                && DateTime.Today.Date <= timelineEnd.Date
+            )
             {
-                int todayOffset =
-                    (DateTime.Today.Date -
-                     timelineStart.Date).Days;
+                int todayOffset = (DateTime.Today.Date - timelineStart.Date).Days;
 
-                int timelineSpanDays =
-                    Math.Max(
-                        1,
-                        (timelineEnd.Date -
-                         timelineStart.Date).Days);
+                int timelineSpanDays = Math.Max(1, (timelineEnd.Date - timelineStart.Date).Days);
 
-                ganttModel.TodayPositionPercent =
-                    Math.Round(
-                        (decimal)todayOffset /
-                        timelineSpanDays * 100,
-                        2);
+                ganttModel.TodayPositionPercent = Math.Round(
+                    (decimal)todayOffset / timelineSpanDays * 100,
+                    2
+                );
             }
             else
             {
@@ -744,131 +720,101 @@ namespace AryamanBMS.Controllers
 
             foreach (var task in ganttTaskRecords)
             {
-                DateTime taskStart =
-                    task.StartDate!.Value.Date;
+                DateTime taskStart = task.StartDate!.Value.Date;
 
-                DateTime taskEnd =
-                    task.DueDate!.Value.Date;
+                DateTime taskEnd = task.DueDate!.Value.Date;
 
                 if (taskEnd < taskStart)
                 {
                     taskEnd = taskStart;
                 }
 
-                int startOffsetDays =
-                    Math.Max(
-                        0,
-                        (taskStart - timelineStart).Days);
+                int startOffsetDays = Math.Max(0, (taskStart - timelineStart).Days);
 
-                int durationDays =
-                    Math.Max(
-                        1,
-                        (taskEnd - taskStart).Days + 1);
+                int durationDays = Math.Max(1, (taskEnd - taskStart).Days + 1);
 
-                decimal leftPercent =
-                    Math.Round(
-                        (decimal)startOffsetDays /
-                        totalTimelineDays * 100,
-                        2);
+                decimal leftPercent = Math.Round(
+                    (decimal)startOffsetDays / totalTimelineDays * 100,
+                    2
+                );
 
-                decimal widthPercent =
-                    Math.Round(
-                        (decimal)durationDays /
-                        totalTimelineDays * 100,
-                        2);
+                decimal widthPercent = Math.Round(
+                    (decimal)durationDays / totalTimelineDays * 100,
+                    2
+                );
 
                 // Prevent a task bar from crossing the timeline boundary.
                 if (leftPercent + widthPercent > 100)
                 {
-                    widthPercent =
-                        Math.Max(
-                            0,
-                            100 - leftPercent);
+                    widthPercent = Math.Max(0, 100 - leftPercent);
                 }
 
                 bool isCompleted = string.Equals(
-                   task.Status,
-                   "Completed",
-                   StringComparison.OrdinalIgnoreCase);
+                    task.Status,
+                    "Completed",
+                    StringComparison.OrdinalIgnoreCase
+                );
 
-                bool isOverdue =
-                    taskEnd < DateTime.Today &&
-                    !isCompleted;
+                bool isOverdue = taskEnd < DateTime.Today && !isCompleted;
 
-                int displayProgress =
-                    isCompleted
-                        ? 100
-                        : Math.Clamp(
-                            task.ProgressPercent,
-                            0,
-                            100);
+                int displayProgress = isCompleted ? 100 : Math.Clamp(task.ProgressPercent, 0, 100);
 
-                int overdueDays =
-                    isOverdue
-                        ? (DateTime.Today - taskEnd).Days
-                        : 0;
+                int overdueDays = isOverdue ? (DateTime.Today - taskEnd).Days : 0;
 
-                ganttModel.Tasks.Add(new ProjectGanttTaskViewModel
-                {
-                    TaskId = task.Id,
-                    TaskCode = task.TaskCode ?? string.Empty,
-                    TaskTitle = task.TaskTitle ?? string.Empty,
-                    AssignedEmployeeId =
-                          task.AssignedEmployeeId,
+                ganttModel.Tasks.Add(
+                    new ProjectGanttTaskViewModel
+                    {
+                        TaskId = task.Id,
+                        TaskCode = task.TaskCode ?? string.Empty,
+                        TaskTitle = task.TaskTitle ?? string.Empty,
+                        AssignedEmployeeId = task.AssignedEmployeeId,
 
-                    AssignedEmployeeName =
-                          task.AssignedEmployee?.FullName
-                          ?? "Unassigned",
+                        AssignedEmployeeName = task.AssignedEmployee?.FullName ?? "Unassigned",
 
-                    StartDate = taskStart,
-                    DueDate = taskEnd,
+                        StartDate = taskStart,
+                        DueDate = taskEnd,
 
-                    Status = task.Status ?? string.Empty,
+                        Status = task.Status ?? string.Empty,
 
-                    ProgressPercent =
-                            Math.Clamp(
-                                task.ProgressPercent,
-                                0,
-                                100),
+                        ProgressPercent = Math.Clamp(task.ProgressPercent, 0, 100),
 
-                    StartOffsetDays = startOffsetDays,
-                    DurationDays = durationDays,
+                        StartOffsetDays = startOffsetDays,
+                        DurationDays = durationDays,
 
-                    LeftPercent = leftPercent,
-                    WidthPercent = widthPercent,
+                        LeftPercent = leftPercent,
+                        WidthPercent = widthPercent,
 
-                    IsOverdue = isOverdue,
+                        IsOverdue = isOverdue,
 
-                    IsMilestone = durationDays == 1,
+                        IsMilestone = durationDays == 1,
 
-                    DisplayProgressPercent = displayProgress,
+                        DisplayProgressPercent = displayProgress,
 
-                    OverdueDays = overdueDays,
-                });
+                        OverdueDays = overdueDays,
+                    }
+                );
             }
 
-            int openRiskCount =
-           await _projectRiskRepository.ProjectRisks
-        .CountAsync(r =>
-            r.ProjectId == id &&
-            r.IsActive &&
-            r.RiskStatus != "Resolved" &&
-            r.RiskStatus != "Closed");
+            int openRiskCount = await _projectRiskRepository.ProjectRisks.CountAsync(r =>
+                r.ProjectId == id
+                && r.IsActive
+                && r.RiskStatus != "Resolved"
+                && r.RiskStatus != "Closed"
+            );
 
-            int criticalRiskCount =
-                await _projectRiskRepository.ProjectRisks
-                    .CountAsync(r =>
-                        r.ProjectId == id &&
-                        r.IsActive &&
-                        r.Severity == "Critical" &&
-                        r.RiskStatus != "Resolved" &&
-                        r.RiskStatus != "Closed");
+            int criticalRiskCount = await _projectRiskRepository.ProjectRisks.CountAsync(r =>
+                r.ProjectId == id
+                && r.IsActive
+                && r.Severity == "Critical"
+                && r.RiskStatus != "Resolved"
+                && r.RiskStatus != "Closed"
+            );
 
-            int overdueTaskCount =
-                await tasks.CountAsync(t =>
-                    t.DueDate.HasValue &&
-                    t.DueDate.Value.Date < DateTime.Today &&
-                    t.Status != "Completed");
+            int overdueTaskCount = await tasks.CountAsync(t =>
+                t.DueDate.HasValue
+                && t.DueDate.Value.Date < DateTime.Today
+                && t.Status != "Completed"
+            );
 
             string projectHealth = "Good";
             string projectHealthMessage = "Project is progressing normally.";
@@ -880,20 +826,15 @@ namespace AryamanBMS.Controllers
                     "Project needs attention due to overdue tasks or critical risks.";
             }
             else if (
-                string.Equals(
-                    project.Status,
-                    "On Hold",
-                    StringComparison.OrdinalIgnoreCase) ||
-                (
-                    string.Equals(
-                        project.Status,
-                        "In Progress",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    overallProgress < 50))
+                string.Equals(project.Status, "On Hold", StringComparison.OrdinalIgnoreCase)
+                || (
+                    string.Equals(project.Status, "In Progress", StringComparison.OrdinalIgnoreCase)
+                    && overallProgress < 50
+                )
+            )
             {
                 projectHealth = "Warning";
-                projectHealthMessage =
-                    "Project should be monitored closely.";
+                projectHealthMessage = "Project should be monitored closely.";
             }
 
             var viewModel = new ProjectDashboardViewModel
@@ -902,46 +843,30 @@ namespace AryamanBMS.Controllers
 
                 Gantt = ganttModel,
                 CanManageProject =
-                 User.IsInRole("Admin") ||
-                 User.IsInRole("HR") ||
-                 User.IsInRole("Master") ||
-                 (
-                     currentEmployee != null &&
-                     project.ProjectManagerId == currentEmployee.Id
-                 ),
+                    User.IsInRole("Admin")
+                    || User.IsInRole("HR")
+                    || User.IsInRole("Master")
+                    || (currentEmployee != null && project.ProjectManagerId == currentEmployee.Id),
 
-                ActiveMemberCount =
-                    await _projectMemberRepository.ProjectMembers
-                        .CountAsync(pm =>
-                            pm.ProjectId == id &&
-                            pm.IsActive),
+                ActiveMemberCount = await _projectMemberRepository.ProjectMembers.CountAsync(pm =>
+                    pm.ProjectId == id && pm.IsActive
+                ),
 
                 TotalTaskCount = totalTaskCount,
 
-                NotStartedTaskCount =
-                    await tasks.CountAsync(t =>
-                        t.Status == "Not Started"),
+                NotStartedTaskCount = await tasks.CountAsync(t => t.Status == "Not Started"),
 
-                InProgressTaskCount =
-                    await tasks.CountAsync(t =>
-                        t.Status == "In Progress"),
+                InProgressTaskCount = await tasks.CountAsync(t => t.Status == "In Progress"),
 
-                CompletedTaskCount =
-                    await tasks.CountAsync(t =>
-                        t.Status == "Completed"),
+                CompletedTaskCount = await tasks.CountAsync(t => t.Status == "Completed"),
 
                 OverdueTaskCount = overdueTaskCount,
 
-                EstimatedHours =
-                    await tasks.SumAsync(t =>
-                        (decimal?)t.EstimatedHours) ?? 0,
+                EstimatedHours = await tasks.SumAsync(t => (decimal?)t.EstimatedHours) ?? 0,
 
-                ActualHours =
-                    await tasks.SumAsync(t =>
-                        (decimal?)t.ActualHours) ?? 0,
+                ActualHours = await tasks.SumAsync(t => (decimal?)t.ActualHours) ?? 0,
 
-                OverallProgress =
-                    Math.Round(overallProgress, 2),
+                OverallProgress = Math.Round(overallProgress, 2),
                 ProjectHealth = projectHealth,
                 ProjectHealthMessage = projectHealthMessage,
 
@@ -949,32 +874,25 @@ namespace AryamanBMS.Controllers
 
                 CriticalRiskCount = criticalRiskCount,
 
-                UpcomingMeetingCount =
-                    await _projectMeetingRepository.Meetings
-                        .CountAsync(m =>
-                            m.ProjectId == id &&
-                            m.IsActive &&
-                            m.MeetingDate.Date >= DateTime.Today &&
-                            m.MeetingStatus == "Scheduled"),
+                UpcomingMeetingCount = await _projectMeetingRepository.Meetings.CountAsync(m =>
+                    m.ProjectId == id
+                    && m.IsActive
+                    && m.MeetingDate.Date >= DateTime.Today
+                    && m.MeetingStatus == "Scheduled"
+                ),
 
-                CurrentFlowStage =
-                    currentFlow?.StageName ?? "Not Started",
+                CurrentFlowStage = currentFlow?.StageName ?? "Not Started",
 
-                CurrentFlowStatus =
-                    currentFlow?.StageStatus ?? "-",
-
-
+                CurrentFlowStatus = currentFlow?.StageStatus ?? "-",
             };
 
             return View(viewModel);
         }
 
         [HttpGet]
-
         public async Task<IActionResult> Edit(int id)
         {
-            var project =
-                await _projectRepository.GetByIdAsync(id);
+            var project = await _projectRepository.GetByIdAsync(id);
 
             if (project == null)
                 return NotFound();
@@ -996,8 +914,6 @@ namespace AryamanBMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(ProjectModel model)
         {
-
-
             var existing = await _projectRepository.GetByIdAsync(model.Id);
 
             if (existing == null)
@@ -1009,24 +925,17 @@ namespace AryamanBMS.Controllers
             {
                 return Forbid();
             }
-            model.ProjectCode =
-                model.ProjectCode?.Trim().ToUpper()
-                ?? string.Empty;
+            model.ProjectCode = model.ProjectCode?.Trim().ToUpper() ?? string.Empty;
 
-            model.ProjectName =
-                model.ProjectName?.Trim()
-                ?? string.Empty;
+            model.ProjectName = model.ProjectName?.Trim() ?? string.Empty;
 
-            bool codeExists = await _projectRepository.Projects
-                .AnyAsync(p =>
-                    p.ProjectCode == model.ProjectCode &&
-                    p.Id != model.Id);
+            bool codeExists = await _projectRepository.Projects.AnyAsync(p =>
+                p.ProjectCode == model.ProjectCode && p.Id != model.Id
+            );
 
             if (codeExists)
             {
-                ModelState.AddModelError(
-                    nameof(model.ProjectCode),
-                    "Project code already exists.");
+                ModelState.AddModelError(nameof(model.ProjectCode), "Project code already exists.");
             }
 
             ValidateDates(model);
@@ -1040,17 +949,13 @@ namespace AryamanBMS.Controllers
                 return View(model);
             }
 
-            string previousStatus =
-                 existing.Status ?? string.Empty;
+            string previousStatus = existing.Status ?? string.Empty;
 
-            int previousManagerId =
-                existing.ProjectManagerId;
+            int previousManagerId = existing.ProjectManagerId;
 
-            existing.ProjectCode =
-                model.ProjectCode.Trim().ToUpper();
+            existing.ProjectCode = model.ProjectCode.Trim().ToUpper();
 
-            existing.ProjectName =
-                model.ProjectName.Trim();
+            existing.ProjectName = model.ProjectName.Trim();
 
             //existing.ProjectManagerId = model.ProjectManagerId;
 
@@ -1075,9 +980,7 @@ namespace AryamanBMS.Controllers
 
                 if (client == null)
                 {
-                    ModelState.AddModelError(
-                        nameof(model.ClientId),
-                        "Selected client is invalid.");
+                    ModelState.AddModelError(nameof(model.ClientId), "Selected client is invalid.");
 
                     await LoadEmployeesAsync();
                     await LoadClientsAsync();
@@ -1097,22 +1000,19 @@ namespace AryamanBMS.Controllers
             await _projectRepository.SaveAsync();
 
             // Record project status change.
-            if (!string.Equals(
-                previousStatus,
-                existing.Status,
-                StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(previousStatus, existing.Status, StringComparison.OrdinalIgnoreCase))
             {
                 await _projectTimelineService.AddEventAsync(
                     projectId: existing.Id,
                     eventType: "ProjectStatusChanged",
                     eventTitle: "Project status changed",
-                    eventDescription:
-                        $"Project status changed from " +
-                        $"{previousStatus} to {existing.Status}.",
+                    eventDescription: $"Project status changed from "
+                        + $"{previousStatus} to {existing.Status}.",
                     relatedEntityType: "Project",
                     relatedEntityId: existing.Id,
                     previousValue: previousStatus,
-                    newValue: existing.Status);
+                    newValue: existing.Status
+                );
             }
 
             // Record project manager change.
@@ -1123,44 +1023,34 @@ namespace AryamanBMS.Controllers
 
                 if (previousManagerId > 0)
                 {
-                    var previousManager =
-                        await _employeeRepository.Employees
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(e =>
-                                e.Id == previousManagerId);
+                    var previousManager = await _employeeRepository
+                        .Employees.AsNoTracking()
+                        .FirstOrDefaultAsync(e => e.Id == previousManagerId);
 
-                    previousManagerName =
-                        previousManager?.FullName
-                        ?? "Not Assigned";
+                    previousManagerName = previousManager?.FullName ?? "Not Assigned";
                 }
 
                 if (existing.ProjectManagerId > 0)
                 {
-                    var newManager =
-                        await _employeeRepository.Employees
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(e =>
-                                e.Id == existing.ProjectManagerId);
+                    var newManager = await _employeeRepository
+                        .Employees.AsNoTracking()
+                        .FirstOrDefaultAsync(e => e.Id == existing.ProjectManagerId);
 
-                    newManagerName =
-                        newManager?.FullName
-                        ?? "Not Assigned";
+                    newManagerName = newManager?.FullName ?? "Not Assigned";
                 }
 
                 await _projectTimelineService.AddEventAsync(
                     projectId: existing.Id,
                     eventType: "ProjectManagerChanged",
                     eventTitle: "Project manager changed",
-                    eventDescription:
-                        $"Project manager changed from " +
-                        $"{previousManagerName} to {newManagerName}.",
+                    eventDescription: $"Project manager changed from "
+                        + $"{previousManagerName} to {newManagerName}.",
                     relatedEntityType: "Project",
                     relatedEntityId: existing.Id,
                     previousValue: previousManagerName,
-                    newValue: newManagerName);
+                    newValue: newManagerName
+                );
             }
-
-
 
             // Ensure the newly selected project manager is an active project member.
             // Synchronize project manager with project members.
@@ -1176,21 +1066,20 @@ namespace AryamanBMS.Controllers
                 if (previousManagerId > 0)
                 {
                     previousManagerMember =
-                        await _projectMemberRepository.ProjectMembers
-                            .FirstOrDefaultAsync(pm =>
-                                pm.ProjectId == existing.Id &&
-                                pm.EmployeeId == previousManagerId);
+                        await _projectMemberRepository.ProjectMembers.FirstOrDefaultAsync(pm =>
+                            pm.ProjectId == existing.Id && pm.EmployeeId == previousManagerId
+                        );
 
                     if (previousManagerMember != null)
                     {
-                        previousManagerRole =
-                            previousManagerMember.RoleInProject
+                        previousManagerRole = previousManagerMember.RoleInProject
                             ?? "Project Manager";
 
                         await _projectMemberRepository.UpdateMemberRoleAsync(
                             existing.Id,
                             previousManagerId,
-                            "Project Member");
+                            "Project Member"
+                        );
                     }
                 }
 
@@ -1198,10 +1087,9 @@ namespace AryamanBMS.Controllers
                 if (model.ProjectManagerId > 0)
                 {
                     newManagerMember =
-                        await _projectMemberRepository.ProjectMembers
-                            .FirstOrDefaultAsync(pm =>
-                                pm.ProjectId == existing.Id &&
-                                pm.EmployeeId == model.ProjectManagerId);
+                        await _projectMemberRepository.ProjectMembers.FirstOrDefaultAsync(pm =>
+                            pm.ProjectId == existing.Id && pm.EmployeeId == model.ProjectManagerId
+                        );
 
                     if (newManagerMember == null)
                     {
@@ -1211,22 +1099,20 @@ namespace AryamanBMS.Controllers
                             EmployeeId = model.ProjectManagerId,
                             RoleInProject = "Project Manager",
                             AssignedOn = DateTime.Now,
-                            IsActive = true
+                            IsActive = true,
                         };
 
-                        await _projectMemberRepository.AddAsync(
-                            newManagerMember);
+                        await _projectMemberRepository.AddAsync(newManagerMember);
                     }
                     else
                     {
-                        newManagerPreviousRole =
-                            newManagerMember.RoleInProject
-                            ?? "Project Member";
+                        newManagerPreviousRole = newManagerMember.RoleInProject ?? "Project Member";
 
                         await _projectMemberRepository.UpdateMemberRoleAsync(
                             existing.Id,
                             model.ProjectManagerId,
-                            "Project Manager");
+                            "Project Manager"
+                        );
                     }
                 }
 
@@ -1236,33 +1122,29 @@ namespace AryamanBMS.Controllers
                 // Record previous manager role change.
                 if (previousManagerMember != null)
                 {
-                    var previousManagerEmployee =
-                        await _employeeRepository.Employees
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(e =>
-                                e.Id == previousManagerId);
+                    var previousManagerEmployee = await _employeeRepository
+                        .Employees.AsNoTracking()
+                        .FirstOrDefaultAsync(e => e.Id == previousManagerId);
 
                     await _projectTimelineService.AddEventAsync(
                         projectId: existing.Id,
                         eventType: "MemberRoleChanged",
                         eventTitle: "Project member role changed",
-                        eventDescription:
-                            $"{previousManagerEmployee?.FullName ?? "Employee"} " +
-                            $"changed from {previousManagerRole} to Project Member.",
+                        eventDescription: $"{previousManagerEmployee?.FullName ?? "Employee"} "
+                            + $"changed from {previousManagerRole} to Project Member.",
                         relatedEntityType: "Member",
                         relatedEntityId: previousManagerMember.Id,
                         previousValue: previousManagerRole,
-                        newValue: "Project Member");
+                        newValue: "Project Member"
+                    );
                 }
 
                 // Record new manager member/role change.
                 if (newManagerMember != null)
                 {
-                    var newManagerEmployee =
-                        await _employeeRepository.Employees
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(e =>
-                                e.Id == model.ProjectManagerId);
+                    var newManagerEmployee = await _employeeRepository
+                        .Employees.AsNoTracking()
+                        .FirstOrDefaultAsync(e => e.Id == model.ProjectManagerId);
 
                     if (newManagerPreviousRole == "Not Assigned")
                     {
@@ -1270,30 +1152,33 @@ namespace AryamanBMS.Controllers
                             projectId: existing.Id,
                             eventType: "MemberAdded",
                             eventTitle: "Project member added",
-                            eventDescription:
-                                $"{newManagerEmployee?.FullName ?? "Employee"} " +
-                                $"was added as Project Manager.",
+                            eventDescription: $"{newManagerEmployee?.FullName ?? "Employee"} "
+                                + $"was added as Project Manager.",
                             relatedEntityType: "Member",
                             relatedEntityId: newManagerMember.Id,
-                            newValue: "Project Manager");
+                            newValue: "Project Manager"
+                        );
                     }
-                    else if (!string.Equals(
-                        newManagerPreviousRole,
-                        "Project Manager",
-                        StringComparison.OrdinalIgnoreCase))
+                    else if (
+                        !string.Equals(
+                            newManagerPreviousRole,
+                            "Project Manager",
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
                     {
                         await _projectTimelineService.AddEventAsync(
                             projectId: existing.Id,
                             eventType: "MemberRoleChanged",
                             eventTitle: "Project member role changed",
-                            eventDescription:
-                                $"{newManagerEmployee?.FullName ?? "Employee"} " +
-                                $"changed from {newManagerPreviousRole} " +
-                                $"to Project Manager.",
+                            eventDescription: $"{newManagerEmployee?.FullName ?? "Employee"} "
+                                + $"changed from {newManagerPreviousRole} "
+                                + $"to Project Manager.",
                             relatedEntityType: "Member",
                             relatedEntityId: newManagerMember.Id,
                             previousValue: newManagerPreviousRole,
-                            newValue: "Project Manager");
+                            newValue: "Project Manager"
+                        );
                     }
                 }
             }
@@ -1308,8 +1193,9 @@ namespace AryamanBMS.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UploadScopeDocument(
-    int projectId,
-    IFormFile? scopeDocument)
+            int projectId,
+            IFormFile? scopeDocument
+        )
         {
             var project = await _projectRepository.GetByIdAsync(projectId);
 
@@ -1337,24 +1223,23 @@ namespace AryamanBMS.Controllers
                 return RedirectToAction(nameof(Edit), new { id = projectId });
             }
 
-            var allowedFiles = new Dictionary<string, string>(
-                StringComparer.OrdinalIgnoreCase)
+            var allowedFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 [".pdf"] = "application/pdf",
                 [".doc"] = "application/msword",
                 [".docx"] =
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                [".xlsx"] =
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             };
 
             string extension = Path.GetExtension(scopeDocument.FileName);
 
-            if (string.IsNullOrWhiteSpace(extension) ||
-                !allowedFiles.TryGetValue(extension, out string? contentType))
+            if (
+                string.IsNullOrWhiteSpace(extension)
+                || !allowedFiles.TryGetValue(extension, out string? contentType)
+            )
             {
-                TempData["Error"] =
-                    "Only PDF, DOC, DOCX, and XLSX scope documents are allowed.";
+                TempData["Error"] = "Only PDF, DOC, DOCX, and XLSX scope documents are allowed.";
 
                 return RedirectToAction(nameof(Edit), new { id = projectId });
             }
@@ -1363,20 +1248,22 @@ namespace AryamanBMS.Controllers
                 _webHostEnvironment.ContentRootPath,
                 "App_Data",
                 "ProjectScopeDocuments",
-                project.Id.ToString());
+                project.Id.ToString()
+            );
 
             Directory.CreateDirectory(folderPath);
 
-            string storedFileName =
-                $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            string storedFileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
 
-            string physicalFilePath =
-                Path.Combine(folderPath, storedFileName);
+            string physicalFilePath = Path.Combine(folderPath, storedFileName);
 
-            await using (var fileStream = new FileStream(
-                physicalFilePath,
-                FileMode.CreateNew,
-                FileAccess.Write))
+            await using (
+                var fileStream = new FileStream(
+                    physicalFilePath,
+                    FileMode.CreateNew,
+                    FileAccess.Write
+                )
+            )
             {
                 await scopeDocument.CopyToAsync(fileStream);
             }
@@ -1389,10 +1276,10 @@ namespace AryamanBMS.Controllers
                 ContentType = contentType,
                 FileSize = scopeDocument.Length,
                 UploadedOn = DateTime.Now,
-                UploadedByUserId =
-                    User.FindFirst(
-                        System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
-                IsActive = true
+                UploadedByUserId = User.FindFirst(
+                    System.Security.Claims.ClaimTypes.NameIdentifier
+                )?.Value,
+                IsActive = true,
             };
 
             _context.ProjectScopeDocuments.Add(document);
@@ -1402,10 +1289,10 @@ namespace AryamanBMS.Controllers
                 projectId: project.Id,
                 eventType: "ScopeDocumentUploaded",
                 eventTitle: "Project scope document uploaded",
-                eventDescription:
-                    $"{document.OriginalFileName} was uploaded as a scope document.",
+                eventDescription: $"{document.OriginalFileName} was uploaded as a scope document.",
                 relatedEntityType: "ProjectScopeDocument",
-                relatedEntityId: document.Id);
+                relatedEntityId: document.Id
+            );
 
             TempData["Success"] = "Scope document uploaded successfully.";
 
@@ -1416,8 +1303,9 @@ namespace AryamanBMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RemoveScopeDocument(int documentId)
         {
-            var document = await _context.ProjectScopeDocuments
-                .FirstOrDefaultAsync(x => x.Id == documentId && x.IsActive);
+            var document = await _context.ProjectScopeDocuments.FirstOrDefaultAsync(x =>
+                x.Id == documentId && x.IsActive
+            );
 
             if (document == null)
             {
@@ -1444,10 +1332,10 @@ namespace AryamanBMS.Controllers
                 projectId: project.Id,
                 eventType: "ScopeDocumentRemoved",
                 eventTitle: "Project scope document removed",
-                eventDescription:
-                    $"{document.OriginalFileName} was removed from active scope documents.",
+                eventDescription: $"{document.OriginalFileName} was removed from active scope documents.",
                 relatedEntityType: "ProjectScopeDocument",
-                relatedEntityId: document.Id);
+                relatedEntityId: document.Id
+            );
 
             TempData["Success"] =
                 "Scope document removed. It is retained securely for audit history.";
@@ -1458,8 +1346,8 @@ namespace AryamanBMS.Controllers
         [HttpGet]
         public async Task<IActionResult> DownloadScopeDocument(int id)
         {
-            var document = await _context.ProjectScopeDocuments
-                .AsNoTracking()
+            var document = await _context
+                .ProjectScopeDocuments.AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
 
             if (document == null)
@@ -1486,20 +1374,17 @@ namespace AryamanBMS.Controllers
                 "App_Data",
                 "ProjectScopeDocuments",
                 project.Id.ToString(),
-                fileName);
+                fileName
+            );
 
             if (!System.IO.File.Exists(physicalFilePath))
             {
-                TempData["Error"] =
-                    "The scope document file could not be found.";
+                TempData["Error"] = "The scope document file could not be found.";
 
                 return RedirectToAction(nameof(Edit), new { id = project.Id });
             }
 
-            return PhysicalFile(
-                physicalFilePath,
-                document.ContentType,
-                document.OriginalFileName);
+            return PhysicalFile(physicalFilePath, document.ContentType, document.OriginalFileName);
         }
 
         #endregion
@@ -1508,8 +1393,7 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> Delete(int id)
         {
-            var project =
-                await _projectRepository.GetDetailsAsync(id);
+            var project = await _projectRepository.GetDetailsAsync(id);
 
             if (project == null)
                 return NotFound();
@@ -1522,8 +1406,7 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var project =
-                await _projectRepository.GetByIdAsync(id);
+            var project = await _projectRepository.GetByIdAsync(id);
 
             if (project == null)
                 return NotFound();
@@ -1541,23 +1424,25 @@ namespace AryamanBMS.Controllers
 
         private async Task LoadEmployeesAsync()
         {
-            ViewBag.ProjectManagers =
-                await _employeeRepository.Employees
-                    .Where(e => e.IsActive)
-                    .OrderBy(e => e.FirstName)
-                    .ThenBy(e => e.LastName)
-                    .ToListAsync();
+            ViewBag.ProjectManagers = await _employeeRepository
+                .Employees.Where(e => e.IsActive)
+                .OrderBy(e => e.FirstName)
+                .ThenBy(e => e.LastName)
+                .ToListAsync();
         }
 
         private void ValidateDates(ProjectModel model)
         {
-            if (model.StartDate.HasValue &&
-                model.EndDate.HasValue &&
-                model.EndDate < model.StartDate)
+            if (
+                model.StartDate.HasValue
+                && model.EndDate.HasValue
+                && model.EndDate < model.StartDate
+            )
             {
                 ModelState.AddModelError(
                     nameof(model.EndDate),
-                    "End date cannot be before start date.");
+                    "End date cannot be before start date."
+                );
             }
         }
 
@@ -1568,37 +1453,33 @@ namespace AryamanBMS.Controllers
             ViewBag.Clients = new SelectList(
                 clients.OrderBy(x => x.ClientName),
                 "ClientId",
-                "ClientName");
+                "ClientName"
+            );
         }
 
         private async Task<bool> CanManageProjectScopeAsync(ProjectModel project)
         {
-            if (User.IsInRole("Admin") ||
-                User.IsInRole("HR") ||
-                User.IsInRole("Master"))
+            if (User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master"))
             {
                 return true;
             }
 
-            var currentEmployee = await _employeeRepository.Employees
-                .FirstOrDefaultAsync(e =>
-                    e.ApplicationUser != null &&
-                    e.ApplicationUser.UserName == User.Identity!.Name);
+            var currentEmployee = await _employeeRepository.Employees.FirstOrDefaultAsync(e =>
+                e.ApplicationUser != null && e.ApplicationUser.UserName == User.Identity!.Name
+            );
 
-            return currentEmployee != null &&
-                   project.ProjectManagerId == currentEmployee.Id;
+            return currentEmployee != null && project.ProjectManagerId == currentEmployee.Id;
         }
 
         private async Task LoadScopeDocumentViewDataAsync(ProjectModel project)
         {
-            ViewBag.ScopeDocuments = await _context.ProjectScopeDocuments
-                .AsNoTracking()
+            ViewBag.ScopeDocuments = await _context
+                .ProjectScopeDocuments.AsNoTracking()
                 .Where(x => x.ProjectId == project.Id && x.IsActive)
                 .OrderByDescending(x => x.UploadedOn)
                 .ToListAsync();
 
-            ViewBag.CanManageScopeDocuments =
-                await CanManageProjectScopeAsync(project);
+            ViewBag.CanManageScopeDocuments = await CanManageProjectScopeAsync(project);
         }
         #endregion
     }

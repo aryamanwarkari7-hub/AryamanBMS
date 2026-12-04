@@ -115,7 +115,18 @@ public class ExpenseVoucherTrackerService : IExpenseVoucherTrackerService
             vouchers = vouchers.Where(x => x.CreatedByUserId == currentUserId).ToList();
         }
 
-        if (!string.IsNullOrWhiteSpace(status))
+        if (string.Equals(status, "__pending__", StringComparison.OrdinalIgnoreCase))
+        {
+            vouchers = vouchers
+                .Where(x =>
+                    x.IsActive
+                    && !x.IsReversed
+                    && x.ApprovalStatus != "Posted"
+                    && x.ApprovalStatus != "Rejected"
+                )
+                .ToList();
+        }
+        else if (!string.IsNullOrWhiteSpace(status))
         {
             vouchers = vouchers.Where(x => x.Status == status).ToList();
         }

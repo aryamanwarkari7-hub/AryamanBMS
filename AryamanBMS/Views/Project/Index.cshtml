@@ -12,6 +12,7 @@
     string searchText = ViewBag.SearchText as string ?? "";
     string status = ViewBag.Status as string ?? "";
     string priority = ViewBag.Priority as string ?? "";
+    string dashboardFilter = ViewBag.DashboardFilter as string ?? "";
 
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
@@ -33,8 +34,7 @@
 
     @if (User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master"))
     {
-        <a asp-action="Create"
-           class="btn-app btn-primary-app">
+        <a asp-action="Create" class="btn-app btn-primary-app">
             <i class="bi bi-plus-lg"></i>
             Add Project
         </a>
@@ -54,65 +54,59 @@
 
         <div class="card-body">
 
-            <form asp-action="Index"
-                  method="get">
-
+            <form asp-action="Index" method="get">
+                <input type="hidden" name="dashboardFilter" value="@dashboardFilter" />
                 <div class="filter-form-row">
-
-                    <input type="text"
-                           name="searchText"
-                           value="@searchText"
-                           class="app-input flex-grow-1"
+                    
+                    <input type="text" name="searchText" value="@searchText" class="app-input flex-grow-1"
                            placeholder="Search by code, project name or client" />
 
                     <div class="d-flex flex-row flex-grow gap-2">
-                    <select name="status" class="app-select">
+                        <select name="status" class="app-select">
 
-                        <option value="">All Status</option>
+                            <option value="">All Status</option>
 
-                        @foreach (var option in new[] { "Planning", "In Progress", "On Hold", "Completed", "Cancelled" })
-                        {
-                            if (status == option)
+                            @foreach (var option in new[] { "Planning", "In Progress", "On Hold", "Completed",
+            "Cancelled" })
                             {
-                                <option value="@option" selected>@option</option>
+                                if (status == option)
+                                {
+                                    <option value="@option" selected>@option</option>
+                                }
+                                else
+                                {
+                                    <option value="@option">@option</option>
+                                }
                             }
-                            else
+
+                        </select>
+
+                        <select name="priority" class="app-select">
+
+                            <option value="">All Priority</option>
+
+                            @foreach (var option in new[] { "Low", "Medium", "High", "Critical" })
                             {
-                                <option value="@option">@option</option>
+                                if (priority == option)
+                                {
+                                    <option value="@option" selected>@option</option>
+                                }
+                                else
+                                {
+                                    <option value="@option">@option</option>
+                                }
                             }
-                        }
 
-                    </select>
-
-                    <select name="priority"
-                            class="app-select">
-
-                        <option value="">All Priority</option>
-
-                        @foreach (var option in new[] { "Low", "Medium", "High", "Critical" })
-                        {
-                            if (priority == option)
-                            {
-                                <option value="@option" selected>@option</option>
-                            }
-                            else
-                            {
-                                <option value="@option">@option</option>
-                            }
-                        }
-
-                    </select>
+                        </select>
                     </div>
 
                     <div class="filter-form-actions">
-                        <button type="submit"
-                                class="btn-app btn-primary-app">
+                        <button type="submit" class="btn-app btn-primary-app">
                             <i class="bi bi-search"></i>
                             Search
                         </button>
 
-                        <a asp-action="Index"
-                           class="btn-app btn-secondary-app">
+                        <a asp-action="Index" class="btn-app btn-secondary-app">
                             Reset
                         </a>
                     </div>
@@ -230,36 +224,28 @@
                                 <td>
                                     <div class="table-actions">
 
-                                        <a asp-action="Dashboard"
-                                           asp-route-id="@project.Id"
-                                           class="btn-app btn-primary-app btn-icon"
-                                           title="Open Workspace">
+                                        <a asp-action="Dashboard" asp-route-id="@project.Id"
+                                           class="btn-app btn-primary-app btn-icon" title="Open Workspace">
                                             <i class="bi bi-kanban"></i>
                                         </a>
 
-                                        <a asp-action="Details"
-                                           asp-route-id="@project.Id"
-                                           class="btn-app btn-secondary-app btn-icon"
-                                           title="View Details">
+                                        <a asp-action="Details" asp-route-id="@project.Id"
+                                           class="btn-app btn-secondary-app btn-icon" title="View Details">
                                             <i class="bi bi-eye"></i>
                                         </a>
 
                                         @if (User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master"))
                                         {
-                                            <a asp-action="Edit"
-                                               asp-route-id="@project.Id"
-                                               class="btn-app btn-secondary-app btn-icon"
-                                               title="Edit">
+                                            <a asp-action="Edit" asp-route-id="@project.Id"
+                                               class="btn-app btn-secondary-app btn-icon" title="Edit">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
                                         }
 
                                         @if (User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master"))
                                         {
-                                            <a asp-action="Delete"
-                                               asp-route-id="@project.Id"
-                                               class="btn-app btn-danger-app btn-icon"
-                                               title="Deactivate">
+                                            <a asp-action="Delete" asp-route-id="@project.Id"
+                                               class="btn-app btn-danger-app btn-icon" title="Deactivate">
                                                 <i class="bi bi-trash"></i>
                                             </a>
                                         }
@@ -283,11 +269,8 @@
     {
         <div class="app-pagination">
 
-            <a asp-action="Index"
-               asp-route-page="@(currentPage - 1)"
-               asp-route-searchText="@searchText"
-               asp-route-status="@status"
-               asp-route-priority="@priority"
+            <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-searchText="@searchText"
+               asp-route-status="@status" asp-route-priority="@priority" asp-route-dashboardFilter="@dashboardFilter"
                class="pagination-btn @(currentPage == 1 ? "disabled" : "")">
 
                 <i class="bi bi-chevron-left"></i>
@@ -296,12 +279,8 @@
 
             @if (startPage > 1)
             {
-                <a asp-action="Index"
-                   asp-route-page="1"
-                   asp-route-searchText="@searchText"
-                   asp-route-status="@status"
-                   asp-route-priority="@priority"
-                   class="pagination-number">
+                <a asp-action="Index" asp-route-page="1" asp-route-searchText="@searchText" asp-route-status="@status"
+                   asp-route-priority="@priority" asp-route-dashboardFilter="@dashboardFilter" class="pagination-number">
                     1
                 </a>
 
@@ -313,11 +292,8 @@
 
             @for (int pageNumber = startPage; pageNumber <= endPage; pageNumber++)
             {
-                <a asp-action="Index"
-                   asp-route-page="@pageNumber"
-                   asp-route-searchText="@searchText"
-                   asp-route-status="@status"
-                   asp-route-priority="@priority"
+                <a asp-action="Index" asp-route-page="@pageNumber" asp-route-searchText="@searchText" asp-route-status="@status"
+                   asp-route-priority="@priority" asp-route-dashboardFilter="@dashboardFilter"
                    class="pagination-number @(pageNumber == currentPage ? "active" : "")">
                     @pageNumber
                 </a>
@@ -330,21 +306,14 @@
                     <span class="pagination-dots">...</span>
                 }
 
-                <a asp-action="Index"
-                   asp-route-page="@totalPages"
-                   asp-route-searchText="@searchText"
-                   asp-route-status="@status"
-                   asp-route-priority="@priority"
-                   class="pagination-number">
+                <a asp-action="Index" asp-route-page="@totalPages" asp-route-searchText="@searchText" asp-route-status="@status"
+                   asp-route-priority="@priority" asp-route-dashboardFilter="@dashboardFilter" class="pagination-number">
                     @totalPages
                 </a>
             }
 
-            <a asp-action="Index"
-               asp-route-page="@(currentPage + 1)"
-               asp-route-searchText="@searchText"
-               asp-route-status="@status"
-               asp-route-priority="@priority"
+            <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-searchText="@searchText"
+               asp-route-status="@status" asp-route-priority="@priority" asp-route-dashboardFilter="@dashboardFilter"
                class="pagination-btn @(currentPage == totalPages ? "disabled" : "")">
 
                 Next

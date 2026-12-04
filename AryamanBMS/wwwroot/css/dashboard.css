@@ -1,4 +1,4 @@
-﻿.dashboard-grid {
+.dashboard-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-lg);
@@ -263,8 +263,8 @@
 .main-dashboard-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg);
-  /*    margin: 0 var(--space-xl) var(--space-xl);*/
+  gap: var(--space-md);
+  margin: 0 var(--space-xl) var(--space-xl);
 }
 
 .dashboard-section-card {
@@ -875,4 +875,182 @@
   height: 10px;
   border-radius: 50%;
   display: inline-block;
+}
+
+/* ==========================================
+   EXECUTIVE DASHBOARD HUB PILLS & SECTIONS
+========================================== */
+
+.dashboard-hub-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  margin: auto;
+  padding: auto;
+  scrollbar-width: auto;
+}
+
+.dashboard-hub-pill {
+  flex: none;
+  scroll-snap-align: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.dashboard-hub-pill:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-accent-tint);
+  color: var(--primary-color);
+  transform: translateY(-1px);
+}
+
+.dashboard-hub-pill:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  border-color: var(--primary-color);
+}
+
+.dashboard-hub-pill[aria-current="page"] {
+  background: var(--primary-soft);
+  border-color: var(--primary-color);
+  color: var(--primary-soft-text);
+}
+
+.dashboard-hub-pill[aria-current="page"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary-color);
+}
+
+/* Executive Pulse Strip */
+.dashboard-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-lg);
+  /* margin: 0 var(--space-xl) var(--space-lg); */
+}
+
+.dashboard-pulse-card {
+  margin: 0;
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.dashboard-pulse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.dashboard-pulse-label {
+  font-size: var(--font-xs);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.dashboard-pulse-value {
+  font-size: var(--font-xl);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.dashboard-pulse-sub {
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+}
+
+.dashboard-segmented-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--table-th-bg);
+  gap: 2px;
+}
+
+.dashboard-segmented-fill {
+  height: 100%;
+  min-width: 0;
+  transition: width var(--transition-normal);
+}
+
+.dashboard-chip-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dashboard-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  background: var(--table-th-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.dashboard-mini-chip:hover {
+  border-color: var(--primary-color);
+  background: var(--primary-accent-tint);
+  color: var(--primary-color);
+}
+
+.dashboard-watchlist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+@media (max-width: 1200px) {
+  .dashboard-pulse-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 992px) {
+  .dashboard-hub-nav,
+  .dashboard-pulse-grid {
+    margin-inline: var(--space-md);
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-pulse-grid,
+  .dashboard-watchlist-grid {
+    grid-template-columns: 1fr;
+  }
 }

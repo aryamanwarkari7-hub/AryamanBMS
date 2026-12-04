@@ -75,7 +75,8 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Index(
           int? month,
           int? year,
-          int page = 1)
+          int page = 1,
+          string? dashboardFilter = null)
         {
             const int pageSize = 10;
 
@@ -113,12 +114,37 @@ namespace AryamanBMS.Controllers
                     "Please export the salary template, complete it, and import the final salary Excel.";
             }
 
-            var query = _salaryRecordRepository.SalaryRecords
+            var filteredQuery = _salaryRecordRepository.SalaryRecords
                 .AsNoTracking()
                 .Include(x => x.Employee)
                 .Where(x =>
                     x.Month == selectedMonth &&
-                    x.Year == selectedYear)
+                    x.Year == selectedYear);
+
+            if (!string.IsNullOrWhiteSpace(dashboardFilter))
+            {
+                switch (dashboardFilter.Trim().ToLowerInvariant())
+                {
+                    case "paid":
+                        filteredQuery = filteredQuery.Where(x => x.PaymentStatus == "Paid");
+                        break;
+                    case "pending":
+                        filteredQuery = filteredQuery.Where(x => x.PaymentStatus != "Paid");
+                        break;
+                    case "finalized":
+                        filteredQuery = filteredQuery.Where(x => x.PayrollStatus == "Finalized");
+                        break;
+                    case "payslip-released":
+                        filteredQuery = filteredQuery.Where(x => x.IsPayslipReleased);
+                        break;
+                    case "payslip-pending":
+                        filteredQuery = filteredQuery.Where(x =>
+                            x.PayrollStatus == "Finalized" && !x.IsPayslipReleased);
+                        break;
+                }
+            }
+
+            var query = filteredQuery
                 .OrderBy(x => x.Employee!.EmployeeCode)
                 .ThenBy(x => x.Id);
 
@@ -128,6 +154,11 @@ namespace AryamanBMS.Controllers
                     ["month"] = selectedMonth.ToString(),
                     ["year"] = selectedYear.ToString()
                 };
+
+            if (!string.IsNullOrWhiteSpace(dashboardFilter))
+            {
+                routeValues["dashboardFilter"] = dashboardFilter;
+            }
 
             var model = await query.ToPagedListAsync(
                 page,
