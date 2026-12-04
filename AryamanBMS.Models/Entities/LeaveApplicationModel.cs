@@ -6,14 +6,15 @@ namespace AryamanBMS.Models
     {
         public int Id { get; set; }
 
-        public string ApplicationNumber { get; set; }
-            = string.Empty;
+        public string ApplicationNumber { get; set; } = string.Empty;
 
         public int EmployeeId { get; set; }
 
         public EmployeeModel? Employee { get; set; }
 
         public int LeaveTypeId { get; set; }
+
+        public int? SourceAttendanceId { get; set; }
 
         public LeaveTypeModel? LeaveType { get; set; }
 
@@ -63,7 +64,7 @@ namespace AryamanBMS.Models
         [StringLength(500)]
         public string? CancellationRemarks { get; set; }
 
-        public ICollection<LeaveApplicationDayModel> LeaveDays { get; set; }
-    = new List<LeaveApplicationDayModel>();
+        public ICollection<LeaveApplicationDayModel> LeaveDays { get; set; } =
+            new List<LeaveApplicationDayModel>();
     }
 }

@@ -14,6 +14,8 @@ namespace AryamanBMS.Models
 
         public decimal AttendanceValue { get; set; } = 1m;
 
+        public string? LeaveTypeCode { get; set; }
+
         public DateTime? CheckInTime { get; set; }
 
         public DateTime? CheckOutTime { get; set; }
@@ -24,7 +26,6 @@ namespace AryamanBMS.Models
         public bool IsOffDayWork { get; set; } = false;
 
         public string? OffDayType { get; set; }
-
 
         public string? Remarks { get; set; }
 
@@ -40,6 +41,7 @@ namespace AryamanBMS.Models
         public DateTime? LateCheckoutRequestedOn { get; set; }
 
         public string? LateCheckoutRequestStatus { get; set; }
+
         // Pending | Approved | Rejected
 
         public DateTime? LateCheckoutResolvedOn { get; set; }
@@ -47,7 +49,6 @@ namespace AryamanBMS.Models
         public string? LateCheckoutResolvedByUserId { get; set; }
 
         public string? LateCheckoutResolutionNote { get; set; }
-
 
         [NotMapped]
         public double WorkingHours

@@ -1,4 +1,5 @@
 using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ namespace AryamanBMS.Business.Services
 {
     public class LeaveAttendanceSalarySyncService : ILeaveAttendanceSalarySyncService
     {
+        private readonly ApplicationDbContext _context;
         private readonly IEmployeeRepository _employeeRepository;
         private readonly ILeaveApplicationRepository _leaveApplicationRepository;
         private readonly ILeaveTypeRepository _leaveTypeRepository;
@@ -17,6 +19,8 @@ namespace AryamanBMS.Business.Services
         private readonly IWorkingDayService _workingDayService;
         private readonly IAttendanceSummaryCalculator _attendanceSummaryCalculator;
 
+        private readonly ICompOffCreditRepository _compOffCreditRepository;
+        private readonly ICompOffUsageRepository _compOffUsageRepository;
         private const decimal AnnualPaidLeaveEntitlement = 18m;
         private const decimal MonthlyPaidLeaveAccrual = 1.5m;
         private const int FinancialYearStartMonth = 4;
@@ -31,9 +35,15 @@ namespace AryamanBMS.Business.Services
             ILeaveBalanceRepository leaveBalanceRepository,
             ILeaveApplicationDayRepository leaveApplicationDayRepository,
             IWorkingDayService workingDayService,
-            IAttendanceSummaryCalculator attendanceSummaryCalculator
+            IAttendanceSummaryCalculator attendanceSummaryCalculator,
+            ApplicationDbContext context,
+            ICompOffCreditRepository compOffCreditRepository,
+            ICompOffUsageRepository compOffUsageRepository
         )
         {
+            _context = context;
+            _compOffCreditRepository = compOffCreditRepository;
+            _compOffUsageRepository = compOffUsageRepository;
             _employeeRepository = employeeRepository;
             _leaveApplicationRepository = leaveApplicationRepository;
             _leaveTypeRepository = leaveTypeRepository;
@@ -154,6 +164,30 @@ namespace AryamanBMS.Business.Services
             return result;
         }
 
+        private async Task<List<DateTime>> GetActiveLeaveWorkingDatesAsync(
+            LeaveApplicationModel leave,
+            DateTime? rangeStart = null,
+            DateTime? rangeEnd = null
+        )
+        {
+            var workingDates = await GetLeaveWorkingDatesAsync(leave, rangeStart, rangeEnd);
+
+            var cancelledDates = await _leaveApplicationDayRepository
+                .LeaveApplicationDays.AsNoTracking()
+                .Where(x =>
+                    x.LeaveApplicationId == leave.Id
+                    && x.Status == "Cancelled"
+                    && (!rangeStart.HasValue || x.LeaveDate.Date >= rangeStart.Value.Date)
+                    && (!rangeEnd.HasValue || x.LeaveDate.Date <= rangeEnd.Value.Date)
+                )
+                .Select(x => x.LeaveDate.Date)
+                .ToListAsync();
+
+            var cancelledDateSet = cancelledDates.ToHashSet();
+
+            return workingDates.Where(d => !cancelledDateSet.Contains(d.Date)).ToList();
+        }
+
         public async Task<LeaveSyncResult> SyncEmployeeAsync(int employeeId, int financialYear)
         {
             var result = new LeaveSyncResult();
@@ -167,6 +201,8 @@ namespace AryamanBMS.Business.Services
                 result.Message = "Employee not found.";
                 return result;
             }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             DateTime fyStart = new DateTime(
                 financialYear,
@@ -235,7 +271,7 @@ namespace AryamanBMS.Business.Services
                 if (!crossesFy)
                 {
                     // Lock half-day to 0.5 when the working date is still a leave day; 0 if overridden as Present/OD
-                    var workingDates = await GetLeaveWorkingDatesAsync(leave);
+                    var workingDates = await GetActiveLeaveWorkingDatesAsync(leave);
                     decimal requested = leave.IsHalfDay
                         ? (workingDates.Any() ? 0.5m : 0m)
                         : (decimal)workingDates.Count;
@@ -254,8 +290,14 @@ namespace AryamanBMS.Business.Services
                 else
                 {
                     // Cross-FY leave: only evaluate and allocate days falling inside [fyStart, fyEnd]
-                    var fyWorkingDates = await GetLeaveWorkingDatesAsync(leave, fyStart, fyEnd);
-                    decimal fyRequested = leave.IsHalfDay ? 0.5m : (decimal)fyWorkingDates.Count;
+                    var fyWorkingDates = await GetActiveLeaveWorkingDatesAsync(
+                        leave,
+                        fyStart,
+                        fyEnd
+                    );
+                    decimal fyRequested = leave.IsHalfDay
+                        ? (fyWorkingDates.Any() ? 0.5m : 0m)
+                        : (decimal)fyWorkingDates.Count;
 
                     decimal fyPaid = Math.Min(fyRequested, Math.Max(0, availablePool));
                     availablePool -= fyPaid;
@@ -273,9 +315,13 @@ namespace AryamanBMS.Business.Services
                         .Where(x => x.LeaveApplicationId == leave.Id)
                         .ToListAsync();
 
-                    leave.NumberOfDays = allDays.Sum(d => d.DayValue);
-                    leave.PaidDays = allDays.Sum(d => d.PaidDays);
-                    leave.UnpaidDays = allDays.Sum(d => d.UnpaidDays);
+                    var activeDays = allDays
+                        .Where(d => d.Status == "Active" || d.Status == "CancellationRequested")
+                        .ToList();
+
+                    leave.NumberOfDays = activeDays.Sum(d => d.DayValue);
+                    leave.PaidDays = activeDays.Sum(d => d.PaidDays);
+                    leave.UnpaidDays = activeDays.Sum(d => d.UnpaidDays);
 
                     await _leaveApplicationRepository.UpdateAsync(leave);
                 }
@@ -300,12 +346,23 @@ namespace AryamanBMS.Business.Services
 
             foreach (var bdl in birthdayLeaves)
             {
-                bdl.NumberOfDays = 1.0m;
-                bdl.PaidDays = 1.0m;
+                var bdlWorkingDates = await GetActiveLeaveWorkingDatesAsync(bdl);
+
+                decimal bdlDays = bdlWorkingDates.Any() ? 1.0m : 0m;
+
+                bdl.NumberOfDays = bdlDays;
+                bdl.PaidDays = bdlDays;
                 bdl.UnpaidDays = 0m;
 
                 await _leaveApplicationRepository.UpdateAsync(bdl);
-                await RebuildLeaveApplicationDaysAsync(bdl);
+
+                await RebuildLeaveApplicationDaysInRangeAsync(
+                    bdl,
+                    bdl.FromDate.Date,
+                    bdl.ToDate.Date,
+                    bdlWorkingDates,
+                    bdlDays
+                );
 
                 int syncedDates = await SyncLeaveAttendanceRecordsAsync(bdl);
                 result.AttendanceRecordsSynced += syncedDates;
@@ -327,17 +384,25 @@ namespace AryamanBMS.Business.Services
 
             foreach (var comp in compOffLeaves)
             {
-                var workingDates = await GetLeaveWorkingDatesAsync(comp);
+                var compWorkingDates = await GetActiveLeaveWorkingDatesAsync(comp);
+
                 decimal compDays = comp.IsHalfDay
-                    ? (workingDates.Any() ? 0.5m : 0m)
-                    : (decimal)workingDates.Count;
+                    ? (compWorkingDates.Any() ? 0.5m : 0m)
+                    : (decimal)compWorkingDates.Count;
 
                 comp.NumberOfDays = compDays;
                 comp.PaidDays = compDays;
                 comp.UnpaidDays = 0m;
 
                 await _leaveApplicationRepository.UpdateAsync(comp);
-                await RebuildLeaveApplicationDaysAsync(comp);
+
+                await RebuildLeaveApplicationDaysInRangeAsync(
+                    comp,
+                    comp.FromDate.Date,
+                    comp.ToDate.Date,
+                    compWorkingDates,
+                    compDays
+                );
 
                 int syncedDates = await SyncLeaveAttendanceRecordsAsync(comp);
                 result.AttendanceRecordsSynced += syncedDates;
@@ -367,6 +432,8 @@ namespace AryamanBMS.Business.Services
 
             result.Success = true;
             result.EmployeesProcessed = 1;
+            await transaction.CommitAsync();
+
             return result;
         }
 
@@ -403,10 +470,26 @@ namespace AryamanBMS.Business.Services
                 .Select(l => new { l.FromDate, l.ToDate })
                 .ToListAsync();
 
+            var sourceAttendanceIds = await _leaveApplicationRepository
+                .LeaveApplications.AsNoTracking()
+                .Where(l => l.EmployeeId == employeeId && l.SourceAttendanceId != null)
+                .Select(l => l.SourceAttendanceId!.Value)
+                .ToListAsync();
+
+            var sourceIdSet = sourceAttendanceIds.ToHashSet();
+
             bool removedAny = false;
+
             foreach (var att in syncedLeaveAttendances)
             {
+                // Never delete a manual Attendance row used as a SYNC source.
+                if (sourceIdSet.Contains(att.Id))
+                {
+                    continue;
+                }
+
                 var attDate = att.AttendanceDate.Date;
+
                 bool isStillApproved = approvedLeaves.Any(l =>
                     l.FromDate.Date <= attDate && l.ToDate.Date >= attDate
                 );
@@ -446,6 +529,14 @@ namespace AryamanBMS.Business.Services
                 return;
             }
 
+            var existingSourceIds = await _leaveApplicationRepository
+                .LeaveApplications.AsNoTracking()
+                .Where(l => l.EmployeeId == employeeId && l.SourceAttendanceId != null)
+                .Select(l => l.SourceAttendanceId!.Value)
+                .ToListAsync();
+
+            var processedSourceIds = existingSourceIds.ToHashSet();
+
             var existingApproved = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
                 .Where(l =>
@@ -457,39 +548,55 @@ namespace AryamanBMS.Business.Services
                 .Select(l => new { l.FromDate, l.ToDate })
                 .ToListAsync();
 
-            var defaultLeaveType =
-                await _leaveTypeRepository
-                    .LeaveTypes.AsNoTracking()
-                    .Where(t => t.IsActive && t.LeaveCode != "COMP" && t.LeaveCode != "BDL")
-                    .OrderByDescending(t => t.LeaveCode == "PL")
-                    .ThenBy(t => t.Id)
-                    .FirstOrDefaultAsync()
-                ?? await _leaveTypeRepository
-                    .LeaveTypes.AsNoTracking()
-                    .Where(t => t.LeaveCode != "COMP" && t.LeaveCode != "BDL")
-                    .OrderBy(t => t.Id)
-                    .FirstOrDefaultAsync();
+            var leaveTypes = await _leaveTypeRepository
+                .LeaveTypes.AsNoTracking()
+                .Where(t => t.IsActive)
+                .ToListAsync();
 
-            if (defaultLeaveType == null)
+            var plLeaveType = leaveTypes.FirstOrDefault(t =>
+                string.Equals(t.LeaveCode, "PL", StringComparison.OrdinalIgnoreCase)
+            );
+
+            plLeaveType ??= await _leaveTypeRepository
+                .LeaveTypes.AsNoTracking()
+                .Where(t =>
+                    t.IsActive && (t.LeaveCode == "PL" || t.LeaveCode == null || t.LeaveCode == "")
+                )
+                .OrderBy(t => t.Id)
+                .FirstOrDefaultAsync();
+
+            if (plLeaveType == null)
             {
                 return;
             }
 
-            int createdCount = 0;
+            var leaveTypesByCode = leaveTypes
+                .Where(t => !string.IsNullOrWhiteSpace(t.LeaveCode))
+                .GroupBy(t => t.LeaveCode!.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
             foreach (var att in manualLeaveAttendances)
             {
+                // A source attendance row can generate only one application,
+                // even if its previous application was subsequently cancelled.
+                if (processedSourceIds.Contains(att.Id))
+                {
+                    continue;
+                }
+
                 var attDate = att.AttendanceDate.Date;
 
                 bool alreadyCovered = existingApproved.Any(l =>
                     l.FromDate.Date <= attDate && l.ToDate.Date >= attDate
                 );
+
                 if (alreadyCovered)
                 {
                     continue;
                 }
 
                 var dayStatus = await _workingDayService.GetDayStatusAsync(attDate);
+
                 if (!string.Equals(dayStatus, "Working", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -498,24 +605,125 @@ namespace AryamanBMS.Business.Services
                 bool isHalfDay = att.AttendanceValue > 0m && att.AttendanceValue < 1m;
                 decimal days = isHalfDay ? 0.5m : 1.0m;
 
-                string appNumber = $"SYNC-{employeeId}-{attDate:yyyyMMdd}";
-                bool appNumExists = await _leaveApplicationRepository
-                    .LeaveApplications.AsNoTracking()
-                    .AnyAsync(l => l.ApplicationNumber == appNumber);
-                if (appNumExists)
+                // Explicit PL, BDL and COMP are respected.
+                // NULL, empty and unrecognized values default to PL.
+                string requestedCode = att.LeaveTypeCode?.Trim() ?? "";
+
+                if (
+                    !string.Equals(requestedCode, "PL", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(requestedCode, "BDL", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(requestedCode, "COMP", StringComparison.OrdinalIgnoreCase)
+                )
                 {
-                    appNumber = $"SYNC-{employeeId}-{attDate:yyyyMMdd}-{att.Id}";
+                    requestedCode = "PL";
+                }
+
+                LeaveTypeModel selectedLeaveType;
+
+                if (requestedCode == "PL")
+                {
+                    selectedLeaveType = plLeaveType;
+                }
+                else if (!leaveTypesByCode.TryGetValue(requestedCode, out selectedLeaveType!))
+                {
+                    continue;
+                }
+
+                bool isBirthdayLeave = string.Equals(
+                    requestedCode,
+                    "BDL",
+                    StringComparison.OrdinalIgnoreCase
+                );
+
+                bool isCompOff = string.Equals(
+                    requestedCode,
+                    "COMP",
+                    StringComparison.OrdinalIgnoreCase
+                );
+
+                if (isBirthdayLeave)
+                {
+                    var employee = await _employeeRepository
+                        .Employees.AsNoTracking()
+                        .FirstOrDefaultAsync(x => x.Id == employeeId);
+
+                    if (employee == null || !employee.DateOfBirth.HasValue)
+                    {
+                        continue;
+                    }
+
+                    // Birthday Leave must be one full working day.
+                    if (days != 1m)
+                    {
+                        continue;
+                    }
+
+                    var attendanceFyStart =
+                        attDate.Month >= 4
+                            ? new DateTime(attDate.Year, 4, 1)
+                            : new DateTime(attDate.Year - 1, 4, 1);
+
+                    var attendanceFyEnd = attendanceFyStart.AddYears(1).AddDays(-1);
+
+                    if (
+                        !IsWithinBirthdayLeaveWindow(
+                            attDate,
+                            employee.DateOfBirth,
+                            attendanceFyStart,
+                            attendanceFyEnd
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
+                    bool birthdayLeaveAlreadyUsed = await _leaveApplicationRepository
+                        .LeaveApplications.AsNoTracking()
+                        .AnyAsync(l =>
+                            l.EmployeeId == employeeId
+                            && l.LeaveTypeId == selectedLeaveType.Id
+                            && (l.Status == "Pending" || l.Status == "Approved")
+                            && l.FromDate.Date >= attendanceFyStart.Date
+                            && l.FromDate.Date <= attendanceFyEnd.Date
+                        );
+
+                    if (birthdayLeaveAlreadyUsed)
+                    {
+                        continue;
+                    }
+                }
+
+                var existingConflict = await _attendanceRepository
+                    .Attendances.AsNoTracking()
+                    .AnyAsync(a =>
+                        a.EmployeeId == employeeId
+                        && a.AttendanceDate.Date == attDate
+                        && a.Id != att.Id
+                        && !isHalfDay
+                        && (
+                            a.Status == "P"
+                            || a.Status == "Present"
+                            || a.Status == "OD"
+                            || a.Status == "On Duty"
+                            || a.Status == "OnDuty"
+                        )
+                    );
+
+                if (existingConflict)
+                {
+                    continue;
                 }
 
                 var leave = new LeaveApplicationModel
                 {
-                    ApplicationNumber = appNumber,
+                    ApplicationNumber = $"SYNC-{employeeId}-{attDate:yyyyMMdd}-{att.Id}",
                     EmployeeId = employeeId,
-                    LeaveTypeId = defaultLeaveType.Id,
+                    LeaveTypeId = selectedLeaveType.Id,
+                    SourceAttendanceId = att.Id,
                     FromDate = attDate,
                     ToDate = attDate,
                     NumberOfDays = days,
-                    PaidDays = 0m,
+                    PaidDays = isCompOff || isBirthdayLeave ? days : 0m,
                     UnpaidDays = 0m,
                     IsHalfDay = isHalfDay,
                     Reason = string.IsNullOrWhiteSpace(att.Remarks)
@@ -528,28 +736,123 @@ namespace AryamanBMS.Business.Services
                     ApprovalRemarks = "Auto-created from manual Attendance Leave entry",
                 };
 
+                // Save first so the application receives its database ID.
                 await _leaveApplicationRepository.AddAsync(leave);
-                existingApproved.Add(new { FromDate = attDate, ToDate = attDate });
-                createdCount++;
-            }
-
-            if (createdCount > 0)
-            {
                 await _leaveApplicationRepository.SaveAsync();
+
+                if (isCompOff)
+                {
+                    var availableCredits = await _compOffCreditRepository
+                        .CompOffCredits.Where(x =>
+                            x.EmployeeId == employeeId
+                            && x.Status == "Available"
+                            && x.ExpiryDate.Date >= attDate
+                            && x.UsedDays < x.CreditDays
+                        )
+                        .OrderBy(x => x.ExpiryDate)
+                        .ThenBy(x => x.WorkedDate)
+                        .ThenBy(x => x.Id)
+                        .ToListAsync();
+
+                    decimal remainingRequiredDays = days;
+
+                    foreach (var credit in availableCredits)
+                    {
+                        if (remainingRequiredDays <= 0)
+                        {
+                            break;
+                        }
+
+                        decimal remainingCreditDays = credit.CreditDays - credit.UsedDays;
+
+                        if (remainingCreditDays <= 0)
+                        {
+                            continue;
+                        }
+
+                        decimal daysToUse = Math.Min(remainingCreditDays, remainingRequiredDays);
+
+                        credit.UsedDays += daysToUse;
+                        credit.UpdatedOn = DateTime.Now;
+
+                        if (credit.UsedDays >= credit.CreditDays)
+                        {
+                            credit.UsedDays = credit.CreditDays;
+                            credit.Status = "Used";
+                        }
+                        else
+                        {
+                            credit.Status = "Available";
+                        }
+
+                        await _compOffCreditRepository.UpdateAsync(credit);
+
+                        await _compOffUsageRepository.AddAsync(
+                            new CompOffUsageModel
+                            {
+                                CompOffCreditId = credit.Id,
+                                LeaveApplicationId = leave.Id,
+                                UsedDays = daysToUse,
+                                UsedOn = DateTime.Now,
+                                IsReversed = false,
+                            }
+                        );
+
+                        remainingRequiredDays -= daysToUse;
+                    }
+
+                    if (remainingRequiredDays > 0)
+                    {
+                        // The outer SyncEmployeeAsync transaction will roll back
+                        // this application and any credit changes.
+                        throw new InvalidOperationException(
+                            $"Insufficient valid Comp Off credit for Attendance ID {att.Id}."
+                        );
+                    }
+
+                    await _compOffCreditRepository.SaveAsync();
+                    await _compOffUsageRepository.SaveAsync();
+                }
+
+                processedSourceIds.Add(att.Id);
+                existingApproved.Add(new { FromDate = attDate, ToDate = attDate });
             }
         }
 
         private async Task<int> SyncLeaveAttendanceRecordsAsync(LeaveApplicationModel leave)
         {
-            var workingDates = await GetLeaveWorkingDatesAsync(leave);
+            var workingDates = await GetActiveLeaveWorkingDatesAsync(leave);
             int synced = 0;
 
             foreach (var date in workingDates)
             {
                 decimal leaveDayValue = leave.IsHalfDay ? 0.5m : 1.0m;
+
+                // Never modify the original manual Attendance source row.
+                if (leave.SourceAttendanceId.HasValue)
+                {
+                    var sourceAttendance =
+                        await _attendanceRepository.Attendances.FirstOrDefaultAsync(a =>
+                            a.Id == leave.SourceAttendanceId.Value
+                            && a.EmployeeId == leave.EmployeeId
+                        );
+
+                    if (
+                        sourceAttendance != null
+                        && sourceAttendance.AttendanceDate.Date == date.Date
+                    )
+                    {
+                        continue;
+                    }
+                }
+
                 var existing = await _attendanceRepository.Attendances.FirstOrDefaultAsync(a =>
                     a.EmployeeId == leave.EmployeeId && a.AttendanceDate.Date == date.Date
                 );
+
+                string leaveTypeCode = leave.LeaveType?.LeaveCode?.Trim() ?? "PL";
+
+                string expectedRemarks = $"Leave: {leave.ApplicationNumber} (";
 
                 if (existing == null)
                 {
@@ -559,10 +862,12 @@ namespace AryamanBMS.Business.Services
                         AttendanceDate = date.Date,
                         Status = "L",
                         AttendanceValue = leaveDayValue,
+                        LeaveTypeCode = leaveTypeCode,
                         Remarks =
                             $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})",
                         CreatedOn = DateTime.Now,
                     };
+
                     await _attendanceRepository.AddAsync(attendance);
                     synced++;
                 }
@@ -571,8 +876,21 @@ namespace AryamanBMS.Business.Services
                     || string.Equals(existing.Status, "Leave", StringComparison.OrdinalIgnoreCase)
                 )
                 {
+                    // Update only Attendance generated by this exact Leave Application.
+                    if (
+                        string.IsNullOrWhiteSpace(existing.Remarks)
+                        || !existing.Remarks.StartsWith(
+                            expectedRemarks,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
                     existing.Status = "L";
                     existing.AttendanceValue = leaveDayValue;
+                    existing.LeaveTypeCode = leaveTypeCode;
                     existing.Remarks =
                         $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})";
 
@@ -612,44 +930,86 @@ namespace AryamanBMS.Business.Services
                 )
                 .ToListAsync();
 
-            if (existingDays.Any())
+            var existingByDate = existingDays
+                .GroupBy(x => x.LeaveDate.Date)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var workingDateSet = workingDates
+                .Select(d => d.Date)
+                .Where(d => d >= rangeStart.Date && d <= rangeEnd.Date)
+                .ToHashSet();
+
+            // Preserve cancellation-requested days and their existing allocation.
+            decimal cancellationRequestedPaidDays = existingDays
+                .Where(x => x.Status == "CancellationRequested")
+                .Sum(x => x.PaidDays);
+
+            decimal remainingPaidDays = Math.Max(
+                0m,
+                paidDaysToAllocate - cancellationRequestedPaidDays
+            );
+
+            // Remove obsolete active records only.
+            var obsoleteDays = existingDays
+                .Where(x => x.Status == "Active" && !workingDateSet.Contains(x.LeaveDate.Date))
+                .ToList();
+
+            if (obsoleteDays.Any())
             {
-                await _leaveApplicationDayRepository.DeleteRangeAsync(existingDays);
+                await _leaveApplicationDayRepository.DeleteRangeAsync(obsoleteDays);
             }
 
-            decimal remainingPaidDays = paidDaysToAllocate;
-            var leaveDays = new List<LeaveApplicationDayModel>();
+            var newDays = new List<LeaveApplicationDayModel>();
 
-            foreach (var date in workingDates)
+            foreach (var date in workingDateSet.OrderBy(d => d))
             {
-                decimal dayValue = leave.IsHalfDay ? 0.5m : 1.0m;
-                decimal paidDays = Math.Min(dayValue, remainingPaidDays);
-                decimal unpaidDays = dayValue - paidDays;
-
-                leaveDays.Add(
-                    new LeaveApplicationDayModel
+                if (existingByDate.TryGetValue(date, out var existing))
+                {
+                    // Never reactivate or overwrite cancellation records.
+                    if (
+                        existing.Status == "Cancelled"
+                        || existing.Status == "CancellationRequested"
+                    )
                     {
-                        LeaveApplicationId = leave.Id,
-                        LeaveDate = date,
-                        DayValue = dayValue,
-                        PaidDays = paidDays,
-                        UnpaidDays = unpaidDays,
-                        Status = "Active",
+                        continue;
                     }
-                );
 
-                remainingPaidDays = Math.Max(0, remainingPaidDays - paidDays);
+                    decimal dayValue = leave.IsHalfDay ? 0.5m : 1.0m;
+                    decimal paidDays = Math.Min(dayValue, remainingPaidDays);
+
+                    existing.DayValue = dayValue;
+                    existing.PaidDays = paidDays;
+                    existing.UnpaidDays = dayValue - paidDays;
+
+                    remainingPaidDays = Math.Max(0m, remainingPaidDays - paidDays);
+                }
+                else
+                {
+                    decimal dayValue = leave.IsHalfDay ? 0.5m : 1.0m;
+                    decimal paidDays = Math.Min(dayValue, remainingPaidDays);
+
+                    newDays.Add(
+                        new LeaveApplicationDayModel
+                        {
+                            LeaveApplicationId = leave.Id,
+                            LeaveDate = date,
+                            DayValue = dayValue,
+                            PaidDays = paidDays,
+                            UnpaidDays = dayValue - paidDays,
+                            Status = "Active",
+                        }
+                    );
+
+                    remainingPaidDays = Math.Max(0m, remainingPaidDays - paidDays);
+                }
             }
 
-            if (leaveDays.Any())
+            if (newDays.Any())
             {
-                await _leaveApplicationDayRepository.AddRangeAsync(leaveDays);
-                await _leaveApplicationDayRepository.SaveAsync();
+                await _leaveApplicationDayRepository.AddRangeAsync(newDays);
             }
-            else if (existingDays.Any())
-            {
-                await _leaveApplicationDayRepository.SaveAsync();
-            }
+
+            await _leaveApplicationDayRepository.SaveAsync();
         }
 
         private async Task<int> SyncSalaryRecordsForFinancialYearAsync(int financialYear)
@@ -970,13 +1330,16 @@ namespace AryamanBMS.Business.Services
                 .ToListAsync();
 
             decimal used = 0m;
+
             foreach (var leave in regularApprovedLeaves)
             {
                 if (leave.LeaveDays != null && leave.LeaveDays.Any())
                 {
                     used += leave
                         .LeaveDays.Where(d =>
-                            d.LeaveDate.Date >= fyStart.Date && d.LeaveDate.Date <= fyEnd.Date
+                            d.LeaveDate.Date >= fyStart.Date
+                            && d.LeaveDate.Date <= fyEnd.Date
+                            && (d.Status == "Active" || d.Status == "CancellationRequested")
                         )
                         .Sum(d => d.PaidDays);
                 }
@@ -1147,6 +1510,41 @@ namespace AryamanBMS.Business.Services
             }
 
             return Math.Min(AnnualPaidLeaveEntitlement, total);
+        }
+
+        private static bool IsWithinBirthdayLeaveWindow(
+            DateTime leaveDate,
+            DateTime? dateOfBirth,
+            DateTime fyStart,
+            DateTime fyEnd
+        )
+        {
+            if (!dateOfBirth.HasValue)
+            {
+                return false;
+            }
+
+            for (int year = fyStart.Year; year <= fyEnd.Year; year++)
+            {
+                DateTime birthday = GetBirthdayForYear(dateOfBirth.Value, year);
+
+                if (birthday.Date >= fyStart.Date && birthday.Date <= fyEnd.Date)
+                {
+                    return leaveDate.Date >= birthday.Date && leaveDate.Date <= fyEnd.Date;
+                }
+            }
+
+            return false;
+        }
+
+        private static DateTime GetBirthdayForYear(DateTime dateOfBirth, int year)
+        {
+            if (dateOfBirth.Month == 2 && dateOfBirth.Day == 29 && !DateTime.IsLeapYear(year))
+            {
+                return new DateTime(year, 2, 28);
+            }
+
+            return new DateTime(year, dateOfBirth.Month, dateOfBirth.Day);
         }
     }
 }
