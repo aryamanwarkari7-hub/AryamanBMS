@@ -1409,371 +1409,377 @@ namespace AryamanBMS.Controllers
             return RedirectToAction(nameof(Register));
         }
 
-        [Authorize(Roles = "Admin,HR,Master")]
-        public async Task<IActionResult> Dashboard(int? day, int? month, int? year)
+        [Authorize(Roles = "Admin,HR")]
+        public IActionResult Dashboard()
         {
-            var today = DateTime.Today;
-
-            int selectedMonth = month ?? today.Month;
-            int selectedYear = year ?? today.Year;
-
-            int totalDays = DateTime.DaysInMonth(selectedYear, selectedMonth);
-
-            DateTime? selectedDate = null;
-
-            if (day.HasValue && day.Value >= 1 && day.Value <= totalDays)
-            {
-                selectedDate = new DateTime(selectedYear, selectedMonth, day.Value);
-            }
-
-            var employees = _employeeRepository
-                .Employees.Where(e => e.IsActive)
-                .OrderBy(e => e.FirstName)
-                .ThenBy(e => e.LastName)
-                .ToList();
-
-            var attendanceRecords = _attendanceRepository
-                .Attendances.Include(a => a.Employee)
-                .Where(a =>
-                    a.AttendanceDate.Month == selectedMonth && a.AttendanceDate.Year == selectedYear
-                )
-                .ToList();
-
-            var attendanceByEmployeeDate = attendanceRecords
-                .GroupBy(a => (a.EmployeeId, Date: a.AttendanceDate.Date))
-                .ToDictionary(
-                    g => g.Key,
-                    g =>
-                        g.OrderByDescending(a => a.CheckInTime.HasValue)
-                            .ThenByDescending(a => a.Id)
-                            .First()
-                );
-
-            var displayAttendanceRecords = new List<AttendanceModel>();
-
-            foreach (var employee in employees)
-            {
-                for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
-                {
-                    var date = new DateTime(selectedYear, selectedMonth, calendarDay);
-
-                    if (
-                        attendanceByEmployeeDate.TryGetValue(
-                            (employee.Id, date.Date),
-                            out var record
-                        )
-                    )
-                    {
-                        displayAttendanceRecords.Add(record);
-                        continue;
-                    }
-
-                    if (!IsEligibleDashboardAttendanceDate(employee, date, today))
-                    {
-                        continue;
-                    }
-
-                    var dayStatus = await _workingDayService.GetDayStatusAsync(date);
-                    string? status = dayStatus switch
-                    {
-                        "Holiday" => "H",
-                        "WeeklyOff" => "WO",
-                        "Working" => "M",
-                        _ => null,
-                    };
-
-                    if (status == null)
-                    {
-                        continue;
-                    }
-
-                    displayAttendanceRecords.Add(
-                        new AttendanceModel
-                        {
-                            EmployeeId = employee.Id,
-                            Employee = employee,
-                            AttendanceDate = date,
-                            Status = status,
-                            AttendanceValue = 0,
-                            Remarks = status switch
-                            {
-                                "H" => "Holiday",
-                                "WO" => "Weekly off",
-                                _ => "Missing attendance",
-                            },
-                        }
-                    );
-                }
-            }
-
-            var monthStart = new DateTime(selectedYear, selectedMonth, 1);
-            var monthEnd = new DateTime(selectedYear, selectedMonth, totalDays);
-            var defaultSummaryDate =
-                monthStart > today ? monthStart
-                : monthEnd > today ? today
-                : monthEnd;
-
-            DateTime summaryDate = selectedDate ?? defaultSummaryDate;
-
-            var summaryRecords = displayAttendanceRecords
-                .Where(a => a.AttendanceDate.Date == summaryDate.Date)
-                .ToList();
-
-            var missingEmployeeIds = summaryRecords
-                .Where(a => a.Status == "M")
-                .Select(a => a.EmployeeId)
-                .Distinct()
-                .ToHashSet();
-
-            var vm = new AttendanceDashboardViewModel
-            {
-                Month = selectedMonth,
-                Year = selectedYear,
-                TotalDays = totalDays,
-                SummaryDate = summaryDate,
-                TotalActiveEmployees = employees.Count,
-            };
-
-            foreach (var employee in employees)
-            {
-                var employeeAttendance = new EmployeeAttendanceViewModel
-                {
-                    EmployeeId = employee.Id,
-                    EmployeeCode = employee.EmployeeCode ?? string.Empty,
-                    EmployeeName = employee.FullName,
-                };
-
-                for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
-                {
-                    var record = displayAttendanceRecords.FirstOrDefault(a =>
-                        a.EmployeeId == employee.Id && a.AttendanceDate.Day == calendarDay
-                    );
-
-                    string status = record?.Status ?? "";
-
-                    employeeAttendance.DailyStatus[calendarDay] = status;
-
-                    switch (status)
-                    {
-                        case "P":
-                            employeeAttendance.PresentCount++;
-                            break;
-
-                        case "A":
-                            employeeAttendance.AbsentCount++;
-                            break;
-
-                        case "M":
-                            employeeAttendance.MissingCount++;
-                            break;
-
-                        case "L":
-                            employeeAttendance.LeaveCount++;
-                            break;
-
-                        case "H":
-                            employeeAttendance.HolidayCount++;
-                            break;
-
-                        case "WO":
-                            employeeAttendance.WeekOffCount++;
-                            break;
-
-                        case "OD":
-                            employeeAttendance.OnDutyCount++;
-                            break;
-                    }
-                }
-
-                vm.Employees.Add(employeeAttendance);
-            }
-
-            vm.PresentToday = summaryRecords.Count(a => a.Status == "P");
-            vm.AbsentToday = summaryRecords.Count(a => a.Status == "A");
-            vm.OnLeaveToday = summaryRecords.Count(a => a.Status == "L");
-            vm.OnDutyToday = summaryRecords.Count(a => a.Status == "OD");
-            vm.NotMarkedToday = missingEmployeeIds.Count;
-
-            vm.MissingCheckoutCount = summaryRecords.Count(a =>
-                a.CheckInTime.HasValue && !a.CheckOutTime.HasValue
-            );
-
-            vm.AttendancePercentage =
-                employees.Count > 0
-                    ? Math.Round((decimal)vm.PresentToday / employees.Count * 100, 2)
-                    : 0;
-
-            vm.StatusBuckets = BuildAttendanceBuckets(
-                new List<AttendanceDashboardBucket>
-                {
-                    new()
-                    {
-                        Label = "Present",
-                        Count = vm.PresentToday,
-                        CssClass = "bucket-success",
-                    },
-                    new()
-                    {
-                        Label = "Absent",
-                        Count = vm.AbsentToday,
-                        CssClass = "bucket-danger",
-                    },
-                    new()
-                    {
-                        Label = "Leave",
-                        Count = vm.OnLeaveToday,
-                        CssClass = "bucket-warning",
-                    },
-                    new()
-                    {
-                        Label = "On Duty",
-                        Count = vm.OnDutyToday,
-                        CssClass = "bucket-info",
-                    },
-                    new()
-                    {
-                        Label = "Missing",
-                        Count = vm.NotMarkedToday,
-                        CssClass = "bucket-danger",
-                    },
-                }
-            );
-
-            vm.MonthlyStatusBuckets = BuildAttendanceBuckets(
-                new List<AttendanceDashboardBucket>
-                {
-                    new()
-                    {
-                        Label = "Present",
-                        Count = vm.Employees.Sum(x => x.PresentCount),
-                        CssClass = "bucket-success",
-                    },
-                    new()
-                    {
-                        Label = "Absent",
-                        Count = vm.Employees.Sum(x => x.AbsentCount),
-                        CssClass = "bucket-danger",
-                    },
-                    new()
-                    {
-                        Label = "Missing",
-                        Count = vm.Employees.Sum(x => x.MissingCount),
-                        CssClass = "bucket-danger",
-                    },
-                    new()
-                    {
-                        Label = "Leave",
-                        Count = vm.Employees.Sum(x => x.LeaveCount),
-                        CssClass = "bucket-warning",
-                    },
-                    new()
-                    {
-                        Label = "Holiday",
-                        Count = vm.Employees.Sum(x => x.HolidayCount),
-                        CssClass = "bucket-info",
-                    },
-                    new()
-                    {
-                        Label = "Week Off",
-                        Count = vm.Employees.Sum(x => x.WeekOffCount),
-                        CssClass = "bucket-neutral",
-                    },
-                    new()
-                    {
-                        Label = "On Duty",
-                        Count = vm.Employees.Sum(x => x.OnDutyCount),
-                        CssClass = "bucket-info",
-                    },
-                }
-            );
-
-            for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
-            {
-                var dayRecords = displayAttendanceRecords
-                    .Where(a => a.AttendanceDate.Day == calendarDay)
-                    .ToList();
-
-                int dayPresent = dayRecords.Count(a => a.Status == "P");
-
-                vm.DayTrends.Add(
-                    new AttendanceDashboardDayTrend
-                    {
-                        Day = calendarDay,
-                        PresentCount = dayPresent,
-                        LeaveCount = dayRecords.Count(a => a.Status == "L"),
-                        AbsentCount = dayRecords.Count(a => a.Status == "A"),
-                        NotMarkedCount = dayRecords.Count(a => a.Status == "M"),
-                        PresentPercent =
-                            employees.Count > 0
-                                ? Math.Round((decimal)dayPresent / employees.Count * 100, 2)
-                                : 0,
-                    }
-                );
-            }
-
-            vm.NotMarkedEmployees = summaryRecords
-                .Where(a => a.Status == "M" && a.Employee != null)
-                .OrderBy(a => a.Employee!.FirstName)
-                .Take(8)
-                .Select(a =>
-                    ToAttendanceDashboardListItem(
-                        a.Employee!,
-                        "Missing",
-                        summaryDate.ToString("dd-MMM-yyyy")
-                    )
-                )
-                .ToList();
-
-            vm.OnLeaveEmployees = summaryRecords
-                .Where(a => a.Status == "L")
-                .OrderBy(a => a.Employee!.FirstName)
-                .Take(8)
-                .Select(a => ToAttendanceDashboardListItem(a.Employee!, "Leave", a.Remarks))
-                .ToList();
-
-            vm.MissingCheckoutEmployees = summaryRecords
-                .Where(a => a.CheckInTime.HasValue && !a.CheckOutTime.HasValue)
-                .OrderBy(a => a.Employee!.FirstName)
-                .Take(8)
-                .Select(a =>
-                    ToAttendanceDashboardListItem(
-                        a.Employee!,
-                        "Missing checkout",
-                        a.CheckInTime?.ToString("hh:mm tt")
-                    )
-                )
-                .ToList();
-
-            ViewBag.SelectedDay = day;
-            ViewBag.SelectedMonth = selectedMonth;
-            ViewBag.SelectedYear = selectedYear;
-            ViewBag.SelectedDate = selectedDate;
-            ViewBag.IsDailyView = selectedDate.HasValue;
-
-            ViewBag.DailyAttendance = selectedDate.HasValue
-                ? summaryRecords
-                    .OrderBy(a => a.Employee!.FirstName)
-                    .ThenBy(a => a.Employee!.LastName)
-                    .ToList()
-                : new List<AttendanceModel>();
-
-            return View(vm);
+            return RedirectToAction("Index", "Dashboard", new { tab = "attendance" });
         }
 
-        private static List<AttendanceDashboardBucket> BuildAttendanceBuckets(
-            List<AttendanceDashboardBucket> buckets
-        )
-        {
-            int total = buckets.Sum(x => x.Count);
+        // [Authorize(Roles = "Admin,HR,Master")]
+        // public async Task<IActionResult> Dashboard(int? day, int? month, int? year)
+        // {
+        //     var today = DateTime.Today;
 
-            foreach (var bucket in buckets)
-            {
-                bucket.Percent =
-                    total == 0 ? 0 : Math.Round((decimal)bucket.Count / total * 100, 2);
-            }
+        //     int selectedMonth = month ?? today.Month;
+        //     int selectedYear = year ?? today.Year;
 
-            return buckets;
-        }
+        //     int totalDays = DateTime.DaysInMonth(selectedYear, selectedMonth);
+
+        //     DateTime? selectedDate = null;
+
+        //     if (day.HasValue && day.Value >= 1 && day.Value <= totalDays)
+        //     {
+        //         selectedDate = new DateTime(selectedYear, selectedMonth, day.Value);
+        //     }
+
+        //     var employees = _employeeRepository
+        //         .Employees.Where(e => e.IsActive)
+        //         .OrderBy(e => e.FirstName)
+        //         .ThenBy(e => e.LastName)
+        //         .ToList();
+
+        //     var attendanceRecords = _attendanceRepository
+        //         .Attendances.Include(a => a.Employee)
+        //         .Where(a =>
+        //             a.AttendanceDate.Month == selectedMonth && a.AttendanceDate.Year == selectedYear
+        //         )
+        //         .ToList();
+
+        //     var attendanceByEmployeeDate = attendanceRecords
+        //         .GroupBy(a => (a.EmployeeId, Date: a.AttendanceDate.Date))
+        //         .ToDictionary(
+        //             g => g.Key,
+        //             g =>
+        //                 g.OrderByDescending(a => a.CheckInTime.HasValue)
+        //                     .ThenByDescending(a => a.Id)
+        //                     .First()
+        //         );
+
+        //     var displayAttendanceRecords = new List<AttendanceModel>();
+
+        //     foreach (var employee in employees)
+        //     {
+        //         for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
+        //         {
+        //             var date = new DateTime(selectedYear, selectedMonth, calendarDay);
+
+        //             if (
+        //                 attendanceByEmployeeDate.TryGetValue(
+        //                     (employee.Id, date.Date),
+        //                     out var record
+        //                 )
+        //             )
+        //             {
+        //                 displayAttendanceRecords.Add(record);
+        //                 continue;
+        //             }
+
+        //             if (!IsEligibleDashboardAttendanceDate(employee, date, today))
+        //             {
+        //                 continue;
+        //             }
+
+        //             var dayStatus = await _workingDayService.GetDayStatusAsync(date);
+        //             string? status = dayStatus switch
+        //             {
+        //                 "Holiday" => "H",
+        //                 "WeeklyOff" => "WO",
+        //                 "Working" => "M",
+        //                 _ => null,
+        //             };
+
+        //             if (status == null)
+        //             {
+        //                 continue;
+        //             }
+
+        //             displayAttendanceRecords.Add(
+        //                 new AttendanceModel
+        //                 {
+        //                     EmployeeId = employee.Id,
+        //                     Employee = employee,
+        //                     AttendanceDate = date,
+        //                     Status = status,
+        //                     AttendanceValue = 0,
+        //                     Remarks = status switch
+        //                     {
+        //                         "H" => "Holiday",
+        //                         "WO" => "Weekly off",
+        //                         _ => "Missing attendance",
+        //                     },
+        //                 }
+        //             );
+        //         }
+        //     }
+
+        //     var monthStart = new DateTime(selectedYear, selectedMonth, 1);
+        //     var monthEnd = new DateTime(selectedYear, selectedMonth, totalDays);
+        //     var defaultSummaryDate =
+        //         monthStart > today ? monthStart
+        //         : monthEnd > today ? today
+        //         : monthEnd;
+
+        //     DateTime summaryDate = selectedDate ?? defaultSummaryDate;
+
+        //     var summaryRecords = displayAttendanceRecords
+        //         .Where(a => a.AttendanceDate.Date == summaryDate.Date)
+        //         .ToList();
+
+        //     var missingEmployeeIds = summaryRecords
+        //         .Where(a => a.Status == "M")
+        //         .Select(a => a.EmployeeId)
+        //         .Distinct()
+        //         .ToHashSet();
+
+        //     var vm = new AttendanceDashboardViewModel
+        //     {
+        //         Month = selectedMonth,
+        //         Year = selectedYear,
+        //         TotalDays = totalDays,
+        //         SummaryDate = summaryDate,
+        //         TotalActiveEmployees = employees.Count,
+        //     };
+
+        //     foreach (var employee in employees)
+        //     {
+        //         var employeeAttendance = new EmployeeAttendanceViewModel
+        //         {
+        //             EmployeeId = employee.Id,
+        //             EmployeeCode = employee.EmployeeCode ?? string.Empty,
+        //             EmployeeName = employee.FullName,
+        //         };
+
+        //         for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
+        //         {
+        //             var record = displayAttendanceRecords.FirstOrDefault(a =>
+        //                 a.EmployeeId == employee.Id && a.AttendanceDate.Day == calendarDay
+        //             );
+
+        //             string status = record?.Status ?? "";
+
+        //             employeeAttendance.DailyStatus[calendarDay] = status;
+
+        //             switch (status)
+        //             {
+        //                 case "P":
+        //                     employeeAttendance.PresentCount++;
+        //                     break;
+
+        //                 case "A":
+        //                     employeeAttendance.AbsentCount++;
+        //                     break;
+
+        //                 case "M":
+        //                     employeeAttendance.MissingCount++;
+        //                     break;
+
+        //                 case "L":
+        //                     employeeAttendance.LeaveCount++;
+        //                     break;
+
+        //                 case "H":
+        //                     employeeAttendance.HolidayCount++;
+        //                     break;
+
+        //                 case "WO":
+        //                     employeeAttendance.WeekOffCount++;
+        //                     break;
+
+        //                 case "OD":
+        //                     employeeAttendance.OnDutyCount++;
+        //                     break;
+        //             }
+        //         }
+
+        //         vm.Employees.Add(employeeAttendance);
+        //     }
+
+        //     vm.PresentToday = summaryRecords.Count(a => a.Status == "P");
+        //     vm.AbsentToday = summaryRecords.Count(a => a.Status == "A");
+        //     vm.OnLeaveToday = summaryRecords.Count(a => a.Status == "L");
+        //     vm.OnDutyToday = summaryRecords.Count(a => a.Status == "OD");
+        //     vm.NotMarkedToday = missingEmployeeIds.Count;
+
+        //     vm.MissingCheckoutCount = summaryRecords.Count(a =>
+        //         a.CheckInTime.HasValue && !a.CheckOutTime.HasValue
+        //     );
+
+        //     vm.AttendancePercentage =
+        //         employees.Count > 0
+        //             ? Math.Round((decimal)vm.PresentToday / employees.Count * 100, 2)
+        //             : 0;
+
+        //     vm.StatusBuckets = BuildAttendanceBuckets(
+        //         new List<AttendanceDashboardBucket>
+        //         {
+        //             new()
+        //             {
+        //                 Label = "Present",
+        //                 Count = vm.PresentToday,
+        //                 CssClass = "bucket-success",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Absent",
+        //                 Count = vm.AbsentToday,
+        //                 CssClass = "bucket-danger",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Leave",
+        //                 Count = vm.OnLeaveToday,
+        //                 CssClass = "bucket-warning",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "On Duty",
+        //                 Count = vm.OnDutyToday,
+        //                 CssClass = "bucket-info",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Missing",
+        //                 Count = vm.NotMarkedToday,
+        //                 CssClass = "bucket-danger",
+        //             },
+        //         }
+        //     );
+
+        //     vm.MonthlyStatusBuckets = BuildAttendanceBuckets(
+        //         new List<AttendanceDashboardBucket>
+        //         {
+        //             new()
+        //             {
+        //                 Label = "Present",
+        //                 Count = vm.Employees.Sum(x => x.PresentCount),
+        //                 CssClass = "bucket-success",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Absent",
+        //                 Count = vm.Employees.Sum(x => x.AbsentCount),
+        //                 CssClass = "bucket-danger",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Missing",
+        //                 Count = vm.Employees.Sum(x => x.MissingCount),
+        //                 CssClass = "bucket-danger",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Leave",
+        //                 Count = vm.Employees.Sum(x => x.LeaveCount),
+        //                 CssClass = "bucket-warning",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Holiday",
+        //                 Count = vm.Employees.Sum(x => x.HolidayCount),
+        //                 CssClass = "bucket-info",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "Week Off",
+        //                 Count = vm.Employees.Sum(x => x.WeekOffCount),
+        //                 CssClass = "bucket-neutral",
+        //             },
+        //             new()
+        //             {
+        //                 Label = "On Duty",
+        //                 Count = vm.Employees.Sum(x => x.OnDutyCount),
+        //                 CssClass = "bucket-info",
+        //             },
+        //         }
+        //     );
+
+        //     for (int calendarDay = 1; calendarDay <= totalDays; calendarDay++)
+        //     {
+        //         var dayRecords = displayAttendanceRecords
+        //             .Where(a => a.AttendanceDate.Day == calendarDay)
+        //             .ToList();
+
+        //         int dayPresent = dayRecords.Count(a => a.Status == "P");
+
+        //         vm.DayTrends.Add(
+        //             new AttendanceDashboardDayTrend
+        //             {
+        //                 Day = calendarDay,
+        //                 PresentCount = dayPresent,
+        //                 LeaveCount = dayRecords.Count(a => a.Status == "L"),
+        //                 AbsentCount = dayRecords.Count(a => a.Status == "A"),
+        //                 NotMarkedCount = dayRecords.Count(a => a.Status == "M"),
+        //                 PresentPercent =
+        //                     employees.Count > 0
+        //                         ? Math.Round((decimal)dayPresent / employees.Count * 100, 2)
+        //                         : 0,
+        //             }
+        //         );
+        //     }
+
+        //     vm.NotMarkedEmployees = summaryRecords
+        //         .Where(a => a.Status == "M" && a.Employee != null)
+        //         .OrderBy(a => a.Employee!.FirstName)
+        //         .Take(8)
+        //         .Select(a =>
+        //             ToAttendanceDashboardListItem(
+        //                 a.Employee!,
+        //                 "Missing",
+        //                 summaryDate.ToString("dd-MMM-yyyy")
+        //             )
+        //         )
+        //         .ToList();
+
+        //     vm.OnLeaveEmployees = summaryRecords
+        //         .Where(a => a.Status == "L")
+        //         .OrderBy(a => a.Employee!.FirstName)
+        //         .Take(8)
+        //         .Select(a => ToAttendanceDashboardListItem(a.Employee!, "Leave", a.Remarks))
+        //         .ToList();
+
+        //     vm.MissingCheckoutEmployees = summaryRecords
+        //         .Where(a => a.CheckInTime.HasValue && !a.CheckOutTime.HasValue)
+        //         .OrderBy(a => a.Employee!.FirstName)
+        //         .Take(8)
+        //         .Select(a =>
+        //             ToAttendanceDashboardListItem(
+        //                 a.Employee!,
+        //                 "Missing checkout",
+        //                 a.CheckInTime?.ToString("hh:mm tt")
+        //             )
+        //         )
+        //         .ToList();
+
+        //     ViewBag.SelectedDay = day;
+        //     ViewBag.SelectedMonth = selectedMonth;
+        //     ViewBag.SelectedYear = selectedYear;
+        //     ViewBag.SelectedDate = selectedDate;
+        //     ViewBag.IsDailyView = selectedDate.HasValue;
+
+        //     ViewBag.DailyAttendance = selectedDate.HasValue
+        //         ? summaryRecords
+        //             .OrderBy(a => a.Employee!.FirstName)
+        //             .ThenBy(a => a.Employee!.LastName)
+        //             .ToList()
+        //         : new List<AttendanceModel>();
+
+        //     return View(vm);
+        // }
+
+        // private static List<AttendanceDashboardBucket> BuildAttendanceBuckets(
+        //     List<AttendanceDashboardBucket> buckets
+        // )
+        // {
+        //     int total = buckets.Sum(x => x.Count);
+
+        //     foreach (var bucket in buckets)
+        //     {
+        //         bucket.Percent =
+        //             total == 0 ? 0 : Math.Round((decimal)bucket.Count / total * 100, 2);
+        //     }
+
+        //     return buckets;
+        // }
 
         private static bool IsEligibleDashboardAttendanceDate(
             EmployeeModel employee,
@@ -1889,21 +1895,21 @@ namespace AryamanBMS.Controllers
             return displayRecords;
         }
 
-        private static AttendanceDashboardListItem ToAttendanceDashboardListItem(
-            EmployeeModel employee,
-            string badge,
-            string? meta
-        )
-        {
-            return new AttendanceDashboardListItem
-            {
-                EmployeeId = employee.Id,
-                EmployeeName = employee.FullName,
-                EmployeeCode = employee.EmployeeCode ?? string.Empty,
-                Badge = badge,
-                Meta = meta,
-            };
-        }
+        // private static AttendanceDashboardListItem ToAttendanceDashboardListItem(
+        //     EmployeeModel employee,
+        //     string badge,
+        //     string? meta
+        // )
+        // {
+        //     return new AttendanceDashboardListItem
+        //     {
+        //         EmployeeId = employee.Id,
+        //         EmployeeName = employee.FullName,
+        //         EmployeeCode = employee.EmployeeCode ?? string.Empty,
+        //         Badge = badge,
+        //         Meta = meta,
+        //     };
+        // }
 
         private static string GetAttendanceStatusText(string? status)
         {

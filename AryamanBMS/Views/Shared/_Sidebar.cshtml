@@ -205,7 +205,7 @@ currentController == "LeaveApplication" ||
     // Controls the Project Management nested menus.
     // ============================================================
     bool isProjectSetupActive =
-    (currentController == "Project" && currentAction != "Overview") ||
+    (currentController == "Project") ||
     currentController == "ProjectMember";
 
     bool isProjectPlanningActive =
@@ -221,7 +221,7 @@ currentController == "LeaveApplication" ||
     currentController == "EmployeeProject";
 
     bool isProjectActive =
-        (currentController == "Project" && currentAction == "Overview") ||
+        (currentController == "Project") ||
         isProjectSetupActive ||
         isProjectPlanningActive ||
         isProjectTrackingActive ||
@@ -470,13 +470,13 @@ currentController == "LeaveApplication" ||
                                         @* ==========================================
                                     EMPLOYEE DASHBOARD
                                 ========================================== *@
-                                        <a asp-controller="Employee" asp-action="Dashboard"
+                                        @* <a asp-controller="Employee" asp-action="Dashboard"
                                            class="submenu-item nested-item @(currentController == "Employee" && currentAction == "Dashboard" ? "active-menu" : "")">
 
                                             <i class="bi bi-speedometer2"></i>
                                             <span>Dashboard</span>
 
-                                        </a>
+                                        </a> *@
 
                                         @* ==========================================
                                     EMPLOYEE REGISTER
@@ -543,13 +543,13 @@ currentController == "LeaveApplication" ||
                                     @* ==========================================
                                     LEAVE DASHBOARD
                                 ========================================== *@
-                                    <a asp-controller="LeaveApplication" asp-action="Dashboard"
+                                    @* <a asp-controller="LeaveApplication" asp-action="Dashboard"
                                        class="submenu-item nested-item @(currentController == "LeaveApplication" && currentAction == "Dashboard" ? "active-menu" : "")">
 
                                         <i class="bi bi-speedometer2"></i>
                                         <span>Dashboard</span>
 
-                                    </a>
+                                    </a> *@
                                 }
 
                                 @* ============================================================
@@ -672,13 +672,13 @@ currentController == "LeaveApplication" ||
                                     @* ==========================================
                                     ATTENDANCE DASHBOARD
                                 ========================================== *@
-                                    <a asp-controller="Attendance" asp-action="Dashboard"
+                                    @* <a asp-controller="Attendance" asp-action="Dashboard"
                                        class="submenu-item nested-item @(currentController == "Attendance" && currentAction == "Dashboard" ? "active-menu" : "")">
 
                                         <i class="bi bi-speedometer2"></i>
                                         <span>Dashboard</span>
 
-                                    </a>
+                                    </a> *@
 
                                     @* ==========================================
                                     ATTENDANCE REGISTER
@@ -743,13 +743,13 @@ currentController == "LeaveApplication" ||
                                         @* ==========================================
                                     SALARY DASHBOARD
                                 ========================================== *@
-                                        <a asp-controller="Salary" asp-action="Dashboard"
+                                        @* <a asp-controller="Salary" asp-action="Dashboard"
                                            class="submenu-item nested-item @(currentController == "Salary" && currentAction == "Dashboard" ? "active-menu" : "")">
 
                                             <i class="bi bi-speedometer2"></i>
                                             <span>Dashboard</span>
 
-                                        </a>
+                                        </a> *@
 
                                         @* ==========================================
                                     SALARY STRUCTURE
@@ -946,11 +946,11 @@ currentController == "LeaveApplication" ||
                             @* ==========================================
                                 PROJECT DASHBOARD
                              ========================================== *@
-                            <a asp-controller="Project" asp-action="Overview"
+                            @* <a asp-controller="Project" asp-action="Overview"
                                class="submenu-item @(currentController == "Project" && currentAction == "Overview" ? "active-menu" : "")">
                                 <i class="bi bi-speedometer2"></i>
                                 <span>Dashboard</span>
-                            </a>
+                            </a> *@
 
                             <div class="submenu-nested">
                                 <button class="submenu-item submenu-toggle @(isProjectSetupActive ? "active-menu" : "")"
@@ -1105,11 +1105,11 @@ currentController == "LeaveApplication" ||
 
                     <div class="submenu" id="financeSubAccordion">
 
-                        <a asp-controller="AccountsFinance" asp-action="Dashboard"
+                        @* <a asp-controller="AccountsFinance" asp-action="Dashboard"
                            class="submenu-item @(currentController == "AccountsFinance" ? "active-menu" : "")">
                             <i class="bi bi-speedometer2"></i>
                             <span>Dashboard</span>
-                        </a>
+                        </a> *@
 
                         <div class="submenu-nested">
                             <button class="submenu-item submenu-toggle @(isComplianceDocumentsActive ? "active-menu" : "")"

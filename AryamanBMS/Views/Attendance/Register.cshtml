@@ -30,12 +30,12 @@
             </a>
         }
 
-        <a asp-action="Dashboard" class="btn-app btn-secondary-app">
+        @* <a asp-action="Dashboard" class="btn-app btn-secondary-app">
 
             <i class="bi bi-grid"></i>
             Dashboard
 
-        </a>
+        </a> *@
 
         <a asp-action="Summary" class="btn-app btn-secondary-app">
 
@@ -113,7 +113,8 @@
                         <option value="AttendanceDate" selected="@(ViewBag.SortBy == "AttendanceDate")">Date</option>
                         <option value="Employee" selected="@(ViewBag.SortBy == "Employee")">Employee</option>
                         <option value="Status" selected="@(ViewBag.SortBy == "Status")">Status</option>
-                        <option value="AttendanceValue" selected="@(ViewBag.SortBy == "AttendanceValue")">Day Value
+                        <option value="AttendanceValue" selected="@(ViewBag.SortBy == "AttendanceValue")">
+                            Day Value
                         </option>
                     </select>
                 </div>
@@ -163,7 +164,8 @@
         }
         <form asp-action="SyncLeaveAttendance" method="post" class="d-inline-flex align-items-center gap-2">
             @Html.AntiForgeryToken()
-            <select name="financialYear" class="app-select app-select-sm" style="width: auto;" aria-label="Financial Year">
+            <select name="financialYear" class="app-select app-select-sm" style="width: auto;"
+                    aria-label="Financial Year">
                 @for (int fy = currentFy + 1; fy >= currentFy - 3; fy--)
                 {
                     <option value="@fy" selected="@(fy == currentFy)">FY @fy-@((fy + 1) % 100)</option>
@@ -307,9 +309,9 @@
                                     <span
                                         title="Check In: @(attendance.CheckInTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckInTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                                : "-") | Check Out: @(attendance.CheckOutTime.HasValue
+                                                                                                                                                                                                                                                                                            : "-") | Check Out: @(attendance.CheckOutTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckOutTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                                : "-")">
+                                                                                                                                                                                                                                                                                            : "-")">
                                         @attendance.WorkingHours.ToString("0.00") hrs
                                     </span>
                                 </td>

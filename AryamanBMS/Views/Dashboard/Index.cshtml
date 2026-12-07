@@ -178,7 +178,7 @@ Model.Finance.AssetBookValue)));
                           title="Absent @Model.Hr.AbsentToday"></span>
                 </div>
                 <div class="dashboard-chip-links">
-                    <a asp-controller="Attendance" asp-action="Dashboard" class="dashboard-mini-chip">
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance" class="dashboard-mini-chip">
                         Present @Model.Hr.PresentToday
                     </a>
                     <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="on-leave-today"
@@ -223,7 +223,8 @@ Model.Finance.AssetBookValue)));
                     <span class="badge-info">@Model.Projects.ActiveProjects active</span>
                 </div>
                 <div class="dashboard-pulse-value">@Model.Projects.OpenTasks Open Tasks</div>
-                <div class="dashboard-pulse-sub">@Model.Projects.OverdueTasks overdue · @Model.Projects.OpenRisks open
+                <div class="dashboard-pulse-sub">
+                    @Model.Projects.OverdueTasks overdue · @Model.Projects.OpenRisks open
                     risks
                 </div>
                 <div class="dashboard-chip-links">
@@ -248,737 +249,747 @@ Model.Finance.AssetBookValue)));
                     <span class="badge-success">@Model.Today.ToString("MMM")</span>
                 </div>
                 <div class="dashboard-pulse-value">₹@Model.Finance.CollectionThisMonth.ToString("N0")</div>
-                <div class="dashboard-pulse-sub">Collected this month ·
+                <div class="dashboard-pulse-sub">
+                    Collected this month ·
                     ₹@Model.Finance.OverdueReceivables.ToString("N0")
-                    overdue</div>
-                    <div class="dashboard-chip-links">
-                        <a asp-controller="Receivables" asp-action="Ageing" class="dashboard-mini-chip">
-                            Overdue Ageing
+                    overdue
+                </div>
+                <div class="dashboard-chip-links">
+                    <a asp-controller="Receivables" asp-action="Ageing" class="dashboard-mini-chip">
+                        Overdue Ageing
+                    </a>
+                    <a asp-controller="Invoice" asp-action="Index" asp-route-invoiceStatus="Draft"
+                       class="dashboard-mini-chip">
+                        Drafts @Model.Finance.DraftInvoices
+                    </a>
+                    @if (!isMaster)
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst" class="dashboard-mini-chip">
+                            GST ₹@Model.Finance.NetGstPayable.ToString("N0")
                         </a>
-                        <a asp-controller="Invoice" asp-action="Index" asp-route-invoiceStatus="Draft"
-                           class="dashboard-mini-chip">
-                            Drafts @Model.Finance.DraftInvoices
-                        </a>
-                        @if (!isMaster)
-                        {
-                            <a asp-controller="Gst" asp-action="Dashboard" class="dashboard-mini-chip">
-                                GST ₹@Model.Finance.NetGstPayable.ToString("N0")
-                            </a>
-                        }
+                    }
+                </div>
+            </article>
+        </section>
+
+        <div class="main-dashboard-layout">
+
+            <!-- Section 1: Workforce, Attendance & Leave -->
+            <section class="app-card dashboard-section-card exec-card-workforce">
+                <div class="card-header">
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
+                            <i class="bi bi-people-fill"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Workforce, Attendance &amp; Leave</h2>
+                            <p class="card-subtitle">People, daily presence, leaves and exits</p>
+                        </div>
                     </div>
-                </article>
-            </section>
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance" class="exec-section-link">
+                        Attendance <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
 
-            <div class="main-dashboard-layout">
+                <div class="card-body">
+                    <div class="dashboard-metric-grid">
+                        <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="All"
+                           class="dashboard-metric">
+                            <span>Total Employees</span>
+                            <strong>@Model.Hr.TotalEmployees</strong>
+                        </a>
 
-                <!-- Section 1: Workforce, Attendance & Leave -->
-                <section class="app-card dashboard-section-card exec-card-workforce">
-                    <div class="card-header">
-                        <div class="exec-section-head">
-                            <span class="exec-section-icon exec-icon-primary" aria-hidden="true">
-                                <i class="bi bi-people-fill"></i>
-                            </span>
-                            <div>
-                                <h2 class="card-title">Workforce, Attendance &amp; Leave</h2>
-                                <p class="card-subtitle">People, daily presence, leaves and exits</p>
+                        <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Active"
+                           class="dashboard-metric metric-success">
+                            <span>Active</span>
+                            <strong>@Model.Hr.ActiveEmployees</strong>
+                        </a>
+
+                        <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="on-leave-today"
+                           class="dashboard-metric @(Model.Hr.OnLeaveToday > 0 ? "metric-warning" : "")">
+                            <span>On Leave Today</span>
+                            <strong>@Model.Hr.OnLeaveToday</strong>
+                        </a>
+
+                        <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-metric @(Model.Hr.PendingLeaveApplications > 0 ? "metric-warning" : "")">
+                            <span>Pending Leaves</span>
+                            <strong>@Model.Hr.PendingLeaveApplications</strong>
+                        </a>
+
+                        <a asp-controller="CompOffCredit" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-metric @(Model.Hr.PendingCompOffRequests > 0 ? "metric-warning" : "")">
+                            <span>Pending Comp Off</span>
+                            <strong>@Model.Hr.PendingCompOffRequests</strong>
+                        </a>
+
+                        <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="upcoming-exits"
+                           class="dashboard-metric @(Model.Hr.UpcomingExits > 0 ? "metric-warning" : "")">
+                            <span>Upcoming Exits</span>
+                            <strong>@Model.Hr.UpcomingExits</strong>
+                        </a>
+                    </div>
+
+                    <div class="dashboard-visual-row">
+                        <div class="dashboard-chart-panel">
+                            <div class="dashboard-list-title">Employee Status</div>
+
+                            <div class="dashboard-donut-wrap">
+                                <div class="dashboard-donut"
+                                     style="--seg-1:@P(activePercent)%; --seg-2:@P(inactivePercent)%; --seg-3:@P(leaveDonutPercent)%;">
+                                    <div>
+                                        <strong>@Model.Hr.ActiveEmployees</strong>
+                                        <span>Active</span>
+                                    </div>
+                                </div>
+
+                                <div class="dashboard-legend">
+                                    <span><i class="legend-dot bucket-info"></i>Active @Model.Hr.ActiveEmployees</span>
+                                    <span>
+                                        <i class="legend-dot bucket-neutral"></i>Inactive
+                                        @Model.Hr.InactiveEmployees
+                                    </span>
+                                    <span>
+                                        <i class="legend-dot bucket-warning"></i>On Leave
+                                        @Model.Hr.OnLeaveToday
+                                    </span>
+                                </div>
                             </div>
                         </div>
-                        <a asp-controller="Attendance" asp-action="Dashboard" class="exec-section-link">
-                            Attendance <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                        </a>
-                    </div>
 
-                    <div class="card-body">
-                        <div class="dashboard-metric-grid">
-                            <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="All"
-                               class="dashboard-metric">
-                                <span>Total Employees</span>
-                                <strong>@Model.Hr.TotalEmployees</strong>
-                            </a>
+                        <div class="dashboard-bars dashboard-chart-panel">
+                            <div class="dashboard-list-title">Department Mix</div>
 
-                            <a asp-controller="Employee" asp-action="Index" asp-route-statusFilter="Active"
-                               class="dashboard-metric metric-success">
-                                <span>Active</span>
-                                <strong>@Model.Hr.ActiveEmployees</strong>
-                            </a>
-
-                            <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="on-leave-today"
-                               class="dashboard-metric @(Model.Hr.OnLeaveToday > 0 ? "metric-warning" : "")">
-                                <span>On Leave Today</span>
-                                <strong>@Model.Hr.OnLeaveToday</strong>
-                            </a>
-
-                            <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="pending"
-                               class="dashboard-metric @(Model.Hr.PendingLeaveApplications > 0 ? "metric-warning" : "")">
-                                <span>Pending Leaves</span>
-                                <strong>@Model.Hr.PendingLeaveApplications</strong>
-                            </a>
-
-                            <a asp-controller="CompOffCredit" asp-action="Index" asp-route-dashboardFilter="pending"
-                               class="dashboard-metric @(Model.Hr.PendingCompOffRequests > 0 ? "metric-warning" : "")">
-                                <span>Pending Comp Off</span>
-                                <strong>@Model.Hr.PendingCompOffRequests</strong>
-                            </a>
-
-                            <a asp-controller="Employee" asp-action="Index" asp-route-dashboardFilter="upcoming-exits"
-                               class="dashboard-metric @(Model.Hr.UpcomingExits > 0 ? "metric-warning" : "")">
-                                <span>Upcoming Exits</span>
-                                <strong>@Model.Hr.UpcomingExits</strong>
-                            </a>
-                        </div>
-
-                        <div class="dashboard-visual-row">
-                            <div class="dashboard-chart-panel">
-                                <div class="dashboard-list-title">Employee Status</div>
-
-                                <div class="dashboard-donut-wrap">
-                                    <div class="dashboard-donut"
-                                         style="--seg-1:@P(activePercent)%; --seg-2:@P(inactivePercent)%; --seg-3:@P(leaveDonutPercent)%;">
-                                        <div>
-                                            <strong>@Model.Hr.ActiveEmployees</strong>
-                                            <span>Active</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="dashboard-legend">
-                                        <span><i class="legend-dot bucket-info"></i>Active @Model.Hr.ActiveEmployees</span>
-                                        <span><i class="legend-dot bucket-neutral"></i>Inactive
-                                            @Model.Hr.InactiveEmployees</span>
-                                            <span><i class="legend-dot bucket-warning"></i>On Leave
-                                                @Model.Hr.OnLeaveToday</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="dashboard-bars dashboard-chart-panel">
-                                        <div class="dashboard-list-title">Department Mix</div>
-
-                                        @{
-                                            string[] deptBarClasses = { "bucket-info", "bucket-success", "bucket-warning",
+                            @{
+                                string[] deptBarClasses = { "bucket-info", "bucket-success", "bucket-warning",
             "bucket-neutral",
                  "bucket-info" };
-                                            int deptIdx = 0;
-                                        }
-                                        @foreach (var bucket in Model.DepartmentEmployeeBuckets)
-                                        {
-                                            string barClass = deptBarClasses[deptIdx % deptBarClasses.Length];
-                                            deptIdx++;
-                                            <div class="dashboard-bar-row">
-                                                <div>
-                                                    <span>@bucket.Label</span>
-                                                    <strong>@bucket.Count <small
-                                                        class="text-muted fw-normal">(@bucket.Percent.ToString("0")%)</small></strong>
-                                                    </div>
-                                                    <div class="dashboard-bar-track">
-                                                        <span class="dashboard-bar-fill @barClass" style="width:@P(bucket.Percent)%">
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            }
-                                        </div>
+                                int deptIdx = 0;
+                            }
+                            @foreach (var bucket in Model.DepartmentEmployeeBuckets)
+                            {
+                                string barClass = deptBarClasses[deptIdx % deptBarClasses.Length];
+                                deptIdx++;
+                                <div class="dashboard-bar-row">
+                                    <div>
+                                        <span>@bucket.Label</span>
+                                        <strong>
+                                            @bucket.Count <small
+                                            class="text-muted fw-normal">(@bucket.Percent.ToString("0")%)</small>
+                                        </strong>
+                                    </div>
+                                    <div class="dashboard-bar-track">
+                                        <span class="dashboard-bar-fill @barClass" style="width:@P(bucket.Percent)%">
+                                        </span>
                                     </div>
                                 </div>
-                            </section>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-                            <!-- Section 2: Payroll, Compliance & Assets -->
-                            <section class="app-card dashboard-section-card exec-card-payroll">
-                                <div class="card-header">
-                                    <div class="exec-section-head">
-                                        <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
-                                            <i class="bi bi-shield-check"></i>
-                                        </span>
-                                        <div>
-                                            <h2 class="card-title">Payroll, Compliance &amp; Assets</h2>
-                                            <p class="card-subtitle">@Model.Payroll.CurrentMonthLabel payroll, GST and office assets</p>
-                                        </div>
-                                    </div>
-                                    @if (!isMaster)
+            <!-- Section 2: Payroll, Compliance & Assets -->
+            <section class="app-card dashboard-section-card exec-card-payroll">
+                <div class="card-header">
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-warning" aria-hidden="true">
+                            <i class="bi bi-shield-check"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Payroll, Compliance &amp; Assets</h2>
+                            <p class="card-subtitle">@Model.Payroll.CurrentMonthLabel payroll, GST and office assets</p>
+                        </div>
+                    </div>
+                    @if (!isMaster)
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="salary" class="exec-section-link">
+                            Payroll <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+
+                <div class="card-body">
+                            
+                    <div class="dashboard-metric-grid">
+                        @if (!isMaster)
+                        {
+                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
+                               asp-route-year="@Model.Payroll.CurrentYear" class="dashboard-metric">
+                                <span>Net Payroll (@Model.Payroll.CurrentMonthLabel)</span>
+                                <strong>₹@Model.Payroll.TotalNetPayroll.ToString("N0")</strong>
+                            </a>
+
+                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
+                               asp-route-year="@Model.Payroll.CurrentYear" class="dashboard-metric">
+                                <span>Paid / Pending</span>
+                                <strong>@Model.Payroll.PayrollPaidCount / @Model.Payroll.PayrollPendingCount</strong>
+                            </a>
+
+                            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst" class="dashboard-metric">
+                                <span>Net GST Payable</span>
+                                <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
+                               asp-route-year="@Model.Payroll.CurrentYear"
+                               class="dashboard-metric @(Model.Payroll.PayrollPendingCount > 0 ? "metric-warning" : (Model.Payroll.PayrollEmployeesCount > 0 ? "metric-success" : ""))">
+                                <span>Paid / Pending</span>
+                                <strong>@Model.Payroll.PayrollPaidCount / @Model.Payroll.PayrollPendingCount</strong>
+                            </a>
+
+                            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst"
+                               class="dashboard-metric @(Model.Finance.NetGstPayable > 0 ? "metric-warning" : "")">
+                                <span>Net GST Payable</span>
+                                <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
+                            </a>
+                        }
+
+                        <a asp-controller="OfficeAsset" asp-action="Index" class="dashboard-metric">
+                            <span>Active Assets</span>
+                            <strong>@Model.Payroll.ActiveAssetsCount</strong>
+                        </a>
+
+                        <a asp-controller="OfficeAsset" asp-action="Index" class="dashboard-metric">
+                            <span>Asset Book Value</span>
+                            <strong>₹@Model.Finance.AssetBookValue.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="AdvanceReceipt" asp-action="Index" class="dashboard-metric">
+                            <span>Advance Balance</span>
+                            <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
+                        </a>
+                    </div>
+
+                    <div class="dashboard-visual-row">
+                        <div class="dashboard-chart-panel text-center">
+                            <div class="dashboard-list-title">Payroll Payout Completion</div>
+                            <div class="dashboard-kpi-ring" style="--value:@P(Model.Payroll.PayrollCompletionPercent);">
+                                <div>
+                                    <strong>@Model.Payroll.PayrollCompletionPercent.ToString("0")%</strong>
+                                    <span>
+                                        @Model.Payroll.PayrollPaidCount of @Model.Payroll.PayrollEmployeesCount
+                                        Paid
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-bars dashboard-chart-panel">
+                            <div class="dashboard-list-title">Treasury &amp; Asset Snapshot</div>
+
+                            <div class="dashboard-bar-row">
+                                <div>
+                                    <span>Advance Receipts</span>
+                                    <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track">
+                                    <span class="dashboard-bar-fill bucket-success" style="width:@P(advancePct)%"></span>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-bar-row">
+                                <div>
+                                    <span>Net GST Payable</span>
+                                    <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track">
+                                    <span class="dashboard-bar-fill bucket-warning" style="width:@P(gstPct)%"></span>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-bar-row">
+                                <div>
+                                    <span>Office Assets WDV</span>
+                                    <strong>₹@Model.Finance.AssetBookValue.ToString("N0")</strong>
+                                </div>
+                                <div class="dashboard-bar-track">
+                                    <span class="dashboard-bar-fill bucket-info" style="width:@P(assetPct)%"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Project Management (Full Width for clean watchlists) -->
+            <section class="app-card dashboard-section-card dashboard-finance-card exec-card-projects">
+                <div class="card-header">
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-info" aria-hidden="true">
+                            <i class="bi bi-kanban-fill"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Project Management</h2>
+                            <p class="card-subtitle">Delivery, tasks, risks and meeting action items</p>
+                        </div>
+                    </div>
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="projects" class="exec-section-link">
+                        Projects <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    <div class="dashboard-metric-grid">
+                        <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="all"
+                           class="dashboard-metric">
+                            <span>Total Projects</span>
+                            <strong>@Model.Projects.TotalProjects</strong>
+                        </a>
+
+                        <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="active"
+                           class="dashboard-metric">
+                            <span>Active Projects</span>
+                            <strong>@Model.Projects.ActiveProjects</strong>
+                        </a>
+
+                        <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="open"
+                           class="dashboard-metric">
+                            <span>Open Tasks</span>
+                            <strong>@Model.Projects.OpenTasks</strong>
+                        </a>
+
+                        <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="overdue"
+                           class="dashboard-metric metric-danger">
+                            <span>Overdue Tasks</span>
+                            <strong>@Model.Projects.OverdueTasks</strong>
+                        </a>
+
+                        <a asp-controller="Risk" asp-action="Index" asp-route-status="Open" class="dashboard-metric">
+                            <span>Open Risks</span>
+                            <strong>@Model.Projects.OpenRisks</strong>
+                        </a>
+
+                        <a asp-controller="MOM" asp-action="Index" asp-route-dashboardFilter="pending-actions"
+                           class="dashboard-metric">
+                            <span>Pending Actions</span>
+                            <strong>@Model.Projects.PendingActionItems</strong>
+                        </a>
+                    </div>
+
+                    <div class="dashboard-visual-row">
+                        <!-- Active Project Progress Matrix -->
+                        <div class="dashboard-chart-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="dashboard-list-title mb-0">Active Project Progress</div>
+                                <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="active"
+                                   class="text-decoration-none small fw-semibold">View all</a>
+                            </div>
+
+                            @if (!Model.ActiveProjectHealth.Any())
+                            {
+                                <div class="dashboard-empty-state">No active projects.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-project-matrix">
+                                    @foreach (var proj in Model.ActiveProjectHealth)
                                     {
-                                        <a asp-controller="Salary" asp-action="Dashboard" class="exec-section-link">
-                                            Payroll <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        <a asp-controller="Project" asp-action="Details" asp-route-id="@proj.ProjectId"
+                                           class="exec-project-row">
+                                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                                <span class="fw-semibold">@proj.ProjectName</span>
+                                                <span
+                                                class="small fw-semibold text-muted flex-shrink-0">@proj.CompletionPercent.ToString("0")%</span>
+                                            </div>
+
+                                            <div>
+                                                <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                                                    <span class="badge-neutral">@proj.CompletedTasks/@proj.TotalTasks</span>
+                                                    @if (proj.OverdueTasks > 0)
+                                                    {
+                                                        <span class="badge-danger">@proj.OverdueTasks overdue</span>
+                                                    }
+                                                    @if (proj.OpenRisks > 0)
+                                                    {
+                                                        <span class="badge-warning">@proj.OpenRisks risk</span>
+                                                    }
+                                                </div>
+                                                <div class="exec-project-track mt-0">
+                                                    <span class="exec-project-fill"
+                                                          style="width:@P(proj.CompletionPercent)%"></span>
+                                                </div>
+                                            </div>
                                         </a>
                                     }
                                 </div>
+                            }
+                        </div>
 
-                                <div class="card-body">
-                            
-                                    <div class="dashboard-metric-grid">
-                                        @if (!isMaster)
-                                        {
-                                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
-                                               asp-route-year="@Model.Payroll.CurrentYear" class="dashboard-metric">
-                                                <span>Net Payroll (@Model.Payroll.CurrentMonthLabel)</span>
-                                                <strong>₹@Model.Payroll.TotalNetPayroll.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
-                                               asp-route-year="@Model.Payroll.CurrentYear" class="dashboard-metric">
-                                                <span>Paid / Pending</span>
-                                                <strong>@Model.Payroll.PayrollPaidCount / @Model.Payroll.PayrollPendingCount</strong>
-                                            </a>
-
-                                            <a asp-controller="Gst" asp-action="Dashboard" class="dashboard-metric">
-                                                <span>Net GST Payable</span>
-                                                <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
-                                            </a>
-                                        }
-                                        else
-                                        {
-                                            <a asp-controller="Salary" asp-action="Index" asp-route-month="@Model.Payroll.CurrentMonth"
-                                               asp-route-year="@Model.Payroll.CurrentYear"
-                                               class="dashboard-metric @(Model.Payroll.PayrollPendingCount > 0 ? "metric-warning" : (Model.Payroll.PayrollEmployeesCount > 0 ? "metric-success" : ""))">
-                                                <span>Paid / Pending</span>
-                                                <strong>@Model.Payroll.PayrollPaidCount / @Model.Payroll.PayrollPendingCount</strong>
-                                            </a>
-
-                                            <a asp-controller="Gst" asp-action="Dashboard"
-                                               class="dashboard-metric @(Model.Finance.NetGstPayable > 0 ? "metric-warning" : "")">
-                                                <span>Net GST Payable</span>
-                                                <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
-                                            </a>
-                                        }
-
-                                        <a asp-controller="OfficeAsset" asp-action="Index" class="dashboard-metric">
-                                            <span>Active Assets</span>
-                                            <strong>@Model.Payroll.ActiveAssetsCount</strong>
-                                        </a>
-
-                                        <a asp-controller="OfficeAsset" asp-action="Index" class="dashboard-metric">
-                                            <span>Asset Book Value</span>
-                                            <strong>₹@Model.Finance.AssetBookValue.ToString("N0")</strong>
-                                        </a>
-
-                                        <a asp-controller="AdvanceReceipt" asp-action="Index" class="dashboard-metric">
-                                            <span>Advance Balance</span>
-                                            <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
-                                        </a>
-                                    </div>
-
-                                    <div class="dashboard-visual-row">
-                                        <div class="dashboard-chart-panel text-center">
-                                            <div class="dashboard-list-title">Payroll Payout Completion</div>
-                                            <div class="dashboard-kpi-ring" style="--value:@P(Model.Payroll.PayrollCompletionPercent);">
-                                                <div>
-                                                    <strong>@Model.Payroll.PayrollCompletionPercent.ToString("0")%</strong>
-                                                    <span>@Model.Payroll.PayrollPaidCount of @Model.Payroll.PayrollEmployeesCount
-                                                        Paid</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="dashboard-bars dashboard-chart-panel">
-                                                <div class="dashboard-list-title">Treasury &amp; Asset Snapshot</div>
-
-                                                <div class="dashboard-bar-row">
-                                                    <div>
-                                                        <span>Advance Receipts</span>
-                                                        <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
-                                                    </div>
-                                                    <div class="dashboard-bar-track">
-                                                        <span class="dashboard-bar-fill bucket-success" style="width:@P(advancePct)%"></span>
-                                                    </div>
-                                                </div>
-
-                                                <div class="dashboard-bar-row">
-                                                    <div>
-                                                        <span>Net GST Payable</span>
-                                                        <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
-                                                    </div>
-                                                    <div class="dashboard-bar-track">
-                                                        <span class="dashboard-bar-fill bucket-warning" style="width:@P(gstPct)%"></span>
-                                                    </div>
-                                                </div>
-
-                                                <div class="dashboard-bar-row">
-                                                    <div>
-                                                        <span>Office Assets WDV</span>
-                                                        <strong>₹@Model.Finance.AssetBookValue.ToString("N0")</strong>
-                                                    </div>
-                                                    <div class="dashboard-bar-track">
-                                                        <span class="dashboard-bar-fill bucket-info" style="width:@P(assetPct)%"></span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
-
-                                <!-- Section 3: Project Management (Full Width for clean watchlists) -->
-                                <section class="app-card dashboard-section-card dashboard-finance-card exec-card-projects">
-                                    <div class="card-header">
-                                        <div class="exec-section-head">
-                                            <span class="exec-section-icon exec-icon-info" aria-hidden="true">
-                                                <i class="bi bi-kanban-fill"></i>
-                                            </span>
-                                            <div>
-                                                <h2 class="card-title">Project Management</h2>
-                                                <p class="card-subtitle">Delivery, tasks, risks and meeting action items</p>
-                                            </div>
-                                        </div>
-                                        <a asp-controller="Project" asp-action="Dashboard" class="exec-section-link">
-                                            Projects <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                                        </a>
-                                    </div>
-
-                                    <div class="card-body">
-                                        <div class="dashboard-metric-grid">
-                                            <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="all"
-                                               class="dashboard-metric">
-                                                <span>Total Projects</span>
-                                                <strong>@Model.Projects.TotalProjects</strong>
-                                            </a>
-
-                                            <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="active"
-                                               class="dashboard-metric">
-                                                <span>Active Projects</span>
-                                                <strong>@Model.Projects.ActiveProjects</strong>
-                                            </a>
-
-                                            <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="open"
-                                               class="dashboard-metric">
-                                                <span>Open Tasks</span>
-                                                <strong>@Model.Projects.OpenTasks</strong>
-                                            </a>
-
-                                            <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="overdue"
-                                               class="dashboard-metric metric-danger">
-                                                <span>Overdue Tasks</span>
-                                                <strong>@Model.Projects.OverdueTasks</strong>
-                                            </a>
-
-                                            <a asp-controller="Risk" asp-action="Index" asp-route-status="Open" class="dashboard-metric">
-                                                <span>Open Risks</span>
-                                                <strong>@Model.Projects.OpenRisks</strong>
-                                            </a>
-
-                                            <a asp-controller="MOM" asp-action="Index" asp-route-dashboardFilter="pending-actions"
-                                               class="dashboard-metric">
-                                                <span>Pending Actions</span>
-                                                <strong>@Model.Projects.PendingActionItems</strong>
-                                            </a>
-                                        </div>
-
-                                        <div class="dashboard-visual-row">
-                                            <!-- Active Project Progress Matrix -->
-                                            <div class="dashboard-chart-panel">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <div class="dashboard-list-title mb-0">Active Project Progress</div>
-                                                    <a asp-controller="Project" asp-action="Index" asp-route-dashboardFilter="active"
-                                                       class="text-decoration-none small fw-semibold">View all</a>
-                                                </div>
-
-                                                @if (!Model.ActiveProjectHealth.Any())
-                                                {
-                                                    <div class="dashboard-empty-state">No active projects.</div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="exec-project-matrix">
-                                                        @foreach (var proj in Model.ActiveProjectHealth)
-                                                        {
-                                                            <a asp-controller="Project" asp-action="Details" asp-route-id="@proj.ProjectId"
-                                                               class="exec-project-row">
-                                                                <div class="d-flex justify-content-between align-items-start gap-2">
-                                                                    <span class="fw-semibold">@proj.ProjectName</span>
-                                                                    <span
-                                                                    class="small fw-semibold text-muted flex-shrink-0">@proj.CompletionPercent.ToString("0")%</span>
-                                                                </div>
-
-                                                                <div>
-                                                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
-                                                                        <span class="badge-neutral">@proj.CompletedTasks/@proj.TotalTasks</span>
-                                                                        @if (proj.OverdueTasks > 0)
-                                                                        {
-                                                                            <span class="badge-danger">@proj.OverdueTasks overdue</span>
-                                                                        }
-                                                                        @if (proj.OpenRisks > 0)
-                                                                        {
-                                                                            <span class="badge-warning">@proj.OpenRisks risk</span>
-                                                                        }
-                                                                    </div>
-                                                                    <div class="exec-project-track mt-0">
-                                                                        <span class="exec-project-fill"
-                                                                              style="width:@P(proj.CompletionPercent)%"></span>
-                                                                    </div>
-                                                                </div>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-
-                                            <!-- Clickable Task Pipeline Bar -->
-                                            <div class="dashboard-chart-panel">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <div class="dashboard-list-title mb-0">Task Delivery Pipeline</div>
-                                                    <span class="badge-neutral">@Model.Projects.OpenTasks open</span>
-                                                </div>
-
-                                                <div class="exec-pipeline-bar" role="img" aria-label="Task delivery breakdown">
-                                                    @foreach (var bucket in Model.TaskHealthBuckets.Where(b => b.Percent > 0))
-                                                    {
-                                                        string segFilter = bucket.Label == "Overdue" ? "overdue" : "";
-                                                        string segStatus = bucket.Label == "Overdue" ? "" : bucket.Label;
-                                                        <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="@segFilter"
-                                                           asp-route-status="@segStatus" class="exec-pipeline-seg @bucket.CssClass"
-                                                           style="width:@P(bucket.Percent)%"
-                                                           title="@bucket.Label: @bucket.Count (@bucket.Percent.ToString("0")%)"></a>
-                                                    }
-                                                </div>
-
-                                                <div class="exec-pipeline-legend">
-                                                    @foreach (var bucket in Model.TaskHealthBuckets)
-                                                    {
-                                                        string filterVal = bucket.Label == "Overdue" ? "overdue" : "";
-                                                        string statusVal = bucket.Label == "Overdue" ? "" : bucket.Label;
-                                                        <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="@filterVal"
-                                                           asp-route-status="@statusVal" class="exec-pipeline-pill">
-                                                            <span class="d-inline-flex align-items-center gap-2">
-                                                                <i class="legend-dot @bucket.CssClass" aria-hidden="true"></i>
-                                                                @bucket.Label
-                                                            </span>
-                                                            <strong>@bucket.Count</strong>
-                                                        </a>
-                                                    }
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Actionable Watchlist: Overdue Tasks + Pending MOM Actions / Open Risks -->
-                                        <!-- Actionable Watchlist: Overdue Tasks + Pending MOM Actions / Open Risks -->
-                                        <div class="dashboard-watchlist-grid">
-                                            <div class="dashboard-list">
-                                                <div class="dashboard-list-title">Overdue Tasks</div>
-
-                                                @if (!Model.OverdueTasks.Any())
-                                                {
-                                                    <div class="dashboard-empty-state">No overdue tasks.</div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="exec-watchlist-cards">
-                                                        @foreach (var item in Model.OverdueTasks)
-                                                        {
-                                                            <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
-                                                               class="dashboard-list-row dashboard-list-link">
-                                                                <div>
-                                                                    <strong>@item.Title</strong>
-                                                                    <span>@item.Subtitle</span>
-                                                                </div>
-                                                                <span class="dashboard-row-meta badge-danger">@item.Meta</span>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-
-                                            <div class="dashboard-list">
-                                                <div class="dashboard-list-title">
-                                                    @(Model.HighRisks.Any() ? "Top Open Risks" : "Pending Meeting Actions")
-                                                </div>
-
-                                                @{
-                                                    var rightList = Model.HighRisks.Any() ? Model.HighRisks : Model.PendingActionItemsList;
-                                                }
-                                                @if (!rightList.Any())
-                                                {
-                                                    <div class="dashboard-empty-state">No open risks or pending actions.</div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="exec-watchlist-cards">
-                                                        @foreach (var item in rightList)
-                                                        {
-                                                            <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
-                                                               class="dashboard-list-row dashboard-list-link">
-                                                                <div>
-                                                                    <strong>@item.Title</strong>
-                                                                    <span>@item.Subtitle</span>
-                                                                </div>
-                                                                <span class="dashboard-row-meta badge-warning">@item.Meta</span>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
-
-                                <!-- Section 4: Accounts & Finance (Full Width) -->
-                                <section class="app-card dashboard-section-card dashboard-finance-card exec-card-finance">
-                                    <div class="card-header">
-                                        <div class="exec-section-head">
-                                            <span class="exec-section-icon exec-icon-success" aria-hidden="true">
-                                                <i class="bi bi-bank2"></i>
-                                            </span>
-                                            <div>
-                                                <h2 class="card-title">Accounts &amp; Finance</h2>
-                                                <p class="card-subtitle">Billing, receivables, expenses, GST and collections</p>
-                                            </div>
-                                        </div>
-                                        <a asp-controller="AccountsFinance" asp-action="Dashboard" class="exec-section-link">
-                                            Finance <i class="bi bi-arrow-right" aria-hidden="true"></i>
-                                        </a>
-                                    </div>
-
-                                    <div class="card-body">
-                                        @{
-                                            decimal sixMonthInvoiced = Model.MonthlyInvoiceCollectionBuckets.Sum(b => b.Amount);
-                                            decimal sixMonthCollected = Model.MonthlyInvoiceCollectionBuckets.Sum(b => b.SecondaryAmount);
-                                            decimal collectionRate = sixMonthInvoiced == 0
-                                                ? 0
-                                                : Math.Round(sixMonthCollected * 100 / sixMonthInvoiced, 1);
-                                        }
-
-                                        <div class="dashboard-metric-grid finance-grid">
-                                            <a asp-controller="Invoice" asp-action="Index" class="dashboard-metric">
-                                                <span>Total Invoiced</span>
-                                                <strong>₹@Model.Finance.TotalInvoiced.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="Receivables" asp-action="Index" class="dashboard-metric metric-warning">
-                                                <span>Outstanding</span>
-                                                <strong>₹@Model.Finance.OutstandingReceivables.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="Receivables" asp-action="Ageing" class="dashboard-metric metric-danger">
-                                                <span>Overdue</span>
-                                                <strong>₹@Model.Finance.OverdueReceivables.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="PaymentReceipt" asp-action="Index" class="dashboard-metric metric-success">
-                                                <span>This Month Collection</span>
-                                                <strong>₹@Model.Finance.CollectionThisMonth.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="Invoice" asp-action="Index" asp-route-invoiceStatus="Draft"
-                                               class="dashboard-metric metric-warning">
-                                                <span>Draft Invoices</span>
-                                                <strong>@Model.Finance.DraftInvoices</strong>
-                                            </a>
-
-                                            <a asp-controller="ExpenseVoucher" asp-action="Index" asp-route-dashboardFilter="pending"
-                                               class="dashboard-metric metric-warning">
-                                                <span>Pending Expenses</span>
-                                                <strong>@Model.Finance.PendingExpenseVouchers</strong>
-                                            </a>
-
-                                            <a asp-controller="AdvanceReceipt" asp-action="Index" class="dashboard-metric">
-                                                <span>Advance Balance</span>
-                                                <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
-                                            </a>
-
-                                            <a asp-controller="Gst" asp-action="Dashboard" class="dashboard-metric">
-                                                <span>Net GST Payable</span>
-                                                <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
-                                            </a>
-                                        </div>
-
-                                        <!-- 6-Month Invoice vs Collection Trend -->
-                                        <div class="dashboard-trend-panel exec-trend-panel">
-                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                                                <div class="dashboard-list-title mb-0">Invoice vs Collection — Last 6 Months</div>
-                                                <div class="exec-trend-summary">
-                                                    <span class="badge-neutral">6M Invoiced ₹@sixMonthInvoiced.ToString("N0")</span>
-                                                    <span class="badge-neutral">6M Collected ₹@sixMonthCollected.ToString("N0")</span>
-                                                    <span class="badge-success">@collectionRate.ToString("0.#")% Collected</span>
-                                                </div>
-                                            </div>
-
-                                            <div class="dashboard-trend-chart">
-                                                @foreach (var bucket in Model.MonthlyInvoiceCollectionBuckets)
-                                                {
-                                                    <div class="trend-month">
-                                                        <div class="trend-bars">
-                                                            <span class="trend-bar trend-invoiced" style="height:@P(bucket.Percent)%"
-                                                                  title='@bucket.Label Invoiced: ₹@bucket.Amount.ToString("N0")'>
-                                                            </span>
-                                                            <span class="trend-bar trend-collected" style="height:@bucket.Count%"
-                                                                  title='@bucket.Label Collected: ₹@bucket.SecondaryAmount.ToString("N0")'>
-                                                            </span>
-                                                        </div>
-                                                        <strong>@bucket.Label</strong>
-                                                    </div>
-                                                }
-                                            </div>
-
-                                            <div class="dashboard-legend dashboard-trend-legend">
-                                                <span><i class="legend-dot bucket-info"></i>Invoiced</span>
-                                                <span><i class="legend-dot bucket-success"></i>Collected</span>
-                                            </div>
-                                        </div>
-
-                                        <!-- Receivables Ageing & Finance Pressure -->
-                                        <div class="dashboard-visual-row">
-                                            <div class="dashboard-chart-panel">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <div class="dashboard-list-title mb-0">Receivables Ageing</div>
-                                                    <a asp-controller="Receivables" asp-action="Ageing"
-                                                       class="text-decoration-none small fw-semibold">Details</a>
-                                                </div>
-
-                                                <div class="dashboard-donut-wrap">
-                                                    <div class="dashboard-donut dashboard-donut-ageing"
-                                                         style="--seg-1:@P(ageingFirst)%; --seg-2:@P(ageingSecond)%; --seg-3:@P(ageingThird)%;">
-                                                        <div>
-                                                            <strong>₹@Model.Finance.OutstandingReceivables.ToString("N0")</strong>
-                                                            <span>Open</span>
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="exec-ageing-legend">
-                                                        @foreach (var bucket in Model.ReceivableBuckets)
-                                                        {
-                                                            <a asp-controller="Receivables" asp-action="Ageing" class="exec-ageing-item">
-                                                                <span class="d-inline-flex align-items-center gap-2">
-                                                                    <i class="legend-dot @bucket.CssClass" aria-hidden="true"></i>
-                                                                    @bucket.Label days
-                                                                </span>
-                                                                <strong>₹@bucket.Amount.ToString("N0")</strong>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="dashboard-chart-panel">
-                                                <div class="dashboard-list-title">Finance Pressure</div>
-
-                                                <div class="exec-pressure-list">
-                                                    @foreach (var bucket in Model.FinancePressureBuckets)
-                                                    {
-                                                        string pressureController = bucket.Label.Contains("Expense",
-                                    StringComparison.OrdinalIgnoreCase)
-                                                            ? "ExpenseVoucher"
-                                                            : bucket.Label.Contains("GST", StringComparison.OrdinalIgnoreCase)
-                                                                ? "Gst"
-                                                                : "Receivables";
-                                                        string pressureAction = pressureController == "Receivables"
-                                                            ? "Ageing"
-                                                            : pressureController == "Gst"
-                                                                ? "Dashboard"
-                                                                : "Index";
-
-                                                        <a asp-controller="@pressureController" asp-action="@pressureAction"
-                                                           class="exec-pressure-card">
-                                                            <div class="d-flex justify-content-between align-items-center gap-2">
-                                                                <span>@bucket.Label</span>
-                                                                <strong>₹@bucket.Amount.ToString("N0")</strong>
-                                                            </div>
-                                                            <div class="dashboard-bar-track mt-2">
-                                                                <span class="dashboard-bar-fill @bucket.CssClass"
-                                                                      style="width:@P(bucket.Percent)%"></span>
-                                                            </div>
-                                                        </a>
-                                                    }
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Actionable Finance Watchlist -->
-                                        <div class="dashboard-watchlist-grid">
-                                            <div class="dashboard-list">
-                                                <div class="dashboard-list-title">Overdue Invoices</div>
-
-                                                @if (!Model.OverdueInvoices.Any())
-                                                {
-                                                    <div class="dashboard-empty-state">No overdue invoices.</div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="exec-watchlist-cards">
-                                                        @foreach (var item in Model.OverdueInvoices)
-                                                        {
-                                                            <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
-                                                               class="dashboard-list-row dashboard-list-link">
-                                                                <div>
-                                                                    <strong>@item.Title</strong>
-                                                                    <span>@item.Subtitle</span>
-                                                                </div>
-                                                                <span class="dashboard-row-meta badge-danger">₹@item.Meta</span>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-
-                                            <div class="dashboard-list">
-                                                <div class="dashboard-list-title">Pending Expenses</div>
-
-                                                @if (!Model.PendingExpenses.Any())
-                                                {
-                                                    <div class="dashboard-empty-state">No pending expenses.</div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="exec-watchlist-cards">
-                                                        @foreach (var item in Model.PendingExpenses)
-                                                        {
-                                                            <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
-                                                               class="dashboard-list-row dashboard-list-link">
-                                                                <div>
-                                                                    <strong>@item.Title</strong>
-                                                                    <span>@item.Subtitle</span>
-                                                                </div>
-                                                                <span class="dashboard-row-meta badge-warning">₹@item.Meta</span>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
-
+                        <!-- Clickable Task Pipeline Bar -->
+                        <div class="dashboard-chart-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="dashboard-list-title mb-0">Task Delivery Pipeline</div>
+                                <span class="badge-neutral">@Model.Projects.OpenTasks open</span>
                             </div>
+
+                            <div class="exec-pipeline-bar" role="img" aria-label="Task delivery breakdown">
+                                @foreach (var bucket in Model.TaskHealthBuckets.Where(b => b.Percent > 0))
+                                {
+                                    string segFilter = bucket.Label == "Overdue" ? "overdue" : "";
+                                    string segStatus = bucket.Label == "Overdue" ? "" : bucket.Label;
+                                    <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="@segFilter"
+                                       asp-route-status="@segStatus" class="exec-pipeline-seg @bucket.CssClass"
+                                       style="width:@P(bucket.Percent)%"
+                                       title="@bucket.Label: @bucket.Count (@bucket.Percent.ToString("0")%)"></a>
+                                }
+                            </div>
+
+                            <div class="exec-pipeline-legend">
+                                @foreach (var bucket in Model.TaskHealthBuckets)
+                                {
+                                    string filterVal = bucket.Label == "Overdue" ? "overdue" : "";
+                                    string statusVal = bucket.Label == "Overdue" ? "" : bucket.Label;
+                                    <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="@filterVal"
+                                       asp-route-status="@statusVal" class="exec-pipeline-pill">
+                                        <span class="d-inline-flex align-items-center gap-2">
+                                            <i class="legend-dot @bucket.CssClass" aria-hidden="true"></i>
+                                            @bucket.Label
+                                        </span>
+                                        <strong>@bucket.Count</strong>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actionable Watchlist: Overdue Tasks + Pending MOM Actions / Open Risks -->
+                    <!-- Actionable Watchlist: Overdue Tasks + Pending MOM Actions / Open Risks -->
+                    <div class="dashboard-watchlist-grid">
+                        <div class="dashboard-list">
+                            <div class="dashboard-list-title">Overdue Tasks</div>
+
+                            @if (!Model.OverdueTasks.Any())
+                            {
+                                <div class="dashboard-empty-state">No overdue tasks.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.OverdueTasks)
+                                    {
+                                        <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.Title</strong>
+                                                <span>@item.Subtitle</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-danger">@item.Meta</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dashboard-list">
+                            <div class="dashboard-list-title">
+                                @(Model.HighRisks.Any() ? "Top Open Risks" : "Pending Meeting Actions")
+                            </div>
+
+                            @{
+                                var rightList = Model.HighRisks.Any() ? Model.HighRisks : Model.PendingActionItemsList;
+                            }
+                            @if (!rightList.Any())
+                            {
+                                <div class="dashboard-empty-state">No open risks or pending actions.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in rightList)
+                                    {
+                                        <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.Title</strong>
+                                                <span>@item.Subtitle</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-warning">@item.Meta</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Accounts & Finance (Full Width) -->
+            <section class="app-card dashboard-section-card dashboard-finance-card exec-card-finance">
+                <div class="card-header">
+                    <div class="exec-section-head">
+                        <span class="exec-section-icon exec-icon-success" aria-hidden="true">
+                            <i class="bi bi-bank2"></i>
+                        </span>
+                        <div>
+                            <h2 class="card-title">Accounts &amp; Finance</h2>
+                            <p class="card-subtitle">Billing, receivables, expenses, GST and collections</p>
+                        </div>
+                    </div>
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="finance" class="exec-section-link">
+                        Finance <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+
+                <div class="card-body">
+                    @{
+                        decimal sixMonthInvoiced = Model.MonthlyInvoiceCollectionBuckets.Sum(b => b.Amount);
+                        decimal sixMonthCollected = Model.MonthlyInvoiceCollectionBuckets.Sum(b => b.SecondaryAmount);
+                        decimal collectionRate = sixMonthInvoiced == 0
+                            ? 0
+                            : Math.Round(sixMonthCollected * 100 / sixMonthInvoiced, 1);
+                    }
+
+                    <div class="dashboard-metric-grid finance-grid">
+                        <a asp-controller="Invoice" asp-action="Index" class="dashboard-metric">
+                            <span>Total Invoiced</span>
+                            <strong>₹@Model.Finance.TotalInvoiced.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="Receivables" asp-action="Index" class="dashboard-metric metric-warning">
+                            <span>Outstanding</span>
+                            <strong>₹@Model.Finance.OutstandingReceivables.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="Receivables" asp-action="Ageing" class="dashboard-metric metric-danger">
+                            <span>Overdue</span>
+                            <strong>₹@Model.Finance.OverdueReceivables.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="PaymentReceipt" asp-action="Index" class="dashboard-metric metric-success">
+                            <span>This Month Collection</span>
+                            <strong>₹@Model.Finance.CollectionThisMonth.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="Invoice" asp-action="Index" asp-route-invoiceStatus="Draft"
+                           class="dashboard-metric metric-warning">
+                            <span>Draft Invoices</span>
+                            <strong>@Model.Finance.DraftInvoices</strong>
+                        </a>
+
+                        <a asp-controller="ExpenseVoucher" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-metric metric-warning">
+                            <span>Pending Expenses</span>
+                            <strong>@Model.Finance.PendingExpenseVouchers</strong>
+                        </a>
+
+                        <a asp-controller="AdvanceReceipt" asp-action="Index" class="dashboard-metric">
+                            <span>Advance Balance</span>
+                            <strong>₹@Model.Finance.AdvanceReceiptBalance.ToString("N0")</strong>
+                        </a>
+
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst" class="dashboard-metric">
+                            <span>Net GST Payable</span>
+                            <strong>₹@Model.Finance.NetGstPayable.ToString("N0")</strong>
+                        </a>
+                    </div>
+
+                    <!-- 6-Month Invoice vs Collection Trend -->
+                    <div class="dashboard-trend-panel exec-trend-panel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div class="dashboard-list-title mb-0">Invoice vs Collection — Last 6 Months</div>
+                            <div class="exec-trend-summary">
+                                <span class="badge-neutral">6M Invoiced ₹@sixMonthInvoiced.ToString("N0")</span>
+                                <span class="badge-neutral">6M Collected ₹@sixMonthCollected.ToString("N0")</span>
+                                <span class="badge-success">@collectionRate.ToString("0.#")% Collected</span>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-trend-chart">
+                            @foreach (var bucket in Model.MonthlyInvoiceCollectionBuckets)
+                            {
+                                <div class="trend-month">
+                                    <div class="trend-bars">
+                                        <span class="trend-bar trend-invoiced" style="height:@P(bucket.Percent)%"
+                                              title='@bucket.Label Invoiced: ₹@bucket.Amount.ToString("N0")'>
+                                        </span>
+                                        <span class="trend-bar trend-collected" style="height:@bucket.Count%"
+                                              title='@bucket.Label Collected: ₹@bucket.SecondaryAmount.ToString("N0")'>
+                                        </span>
+                                    </div>
+                                    <strong>@bucket.Label</strong>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dashboard-legend dashboard-trend-legend">
+                            <span><i class="legend-dot bucket-info"></i>Invoiced</span>
+                            <span><i class="legend-dot bucket-success"></i>Collected</span>
+                        </div>
+                    </div>
+
+                    <!-- Receivables Ageing & Finance Pressure -->
+                    <div class="dashboard-visual-row">
+                        <div class="dashboard-chart-panel">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="dashboard-list-title mb-0">Receivables Ageing</div>
+                                <a asp-controller="Receivables" asp-action="Ageing"
+                                   class="text-decoration-none small fw-semibold">Details</a>
+                            </div>
+
+                            <div class="dashboard-donut-wrap">
+                                <div class="dashboard-donut dashboard-donut-ageing"
+                                     style="--seg-1:@P(ageingFirst)%; --seg-2:@P(ageingSecond)%; --seg-3:@P(ageingThird)%;">
+                                    <div>
+                                        <strong>₹@Model.Finance.OutstandingReceivables.ToString("N0")</strong>
+                                        <span>Open</span>
+                                    </div>
+                                </div>
+
+                                <div class="exec-ageing-legend">
+                                    @foreach (var bucket in Model.ReceivableBuckets)
+                                    {
+                                        <a asp-controller="Receivables" asp-action="Ageing" class="exec-ageing-item">
+                                            <span class="d-inline-flex align-items-center gap-2">
+                                                <i class="legend-dot @bucket.CssClass" aria-hidden="true"></i>
+                                                @bucket.Label days
+                                            </span>
+                                            <strong>₹@bucket.Amount.ToString("N0")</strong>
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-chart-panel">
+                            <div class="dashboard-list-title">Finance Pressure</div>
+
+                            <div class="exec-pressure-list">
+                                @foreach (var bucket in Model.FinancePressureBuckets)
+                                {
+                                    string pressureController = bucket.Label.Contains("Expense",
+                StringComparison.OrdinalIgnoreCase)
+                                        ? "ExpenseVoucher"
+                                        : bucket.Label.Contains("GST", StringComparison.OrdinalIgnoreCase)
+                                            ? "Gst"
+                                            : "Receivables";
+                                    string pressureAction = pressureController == "Receivables"
+                                        ? "Ageing"
+                                        : pressureController == "Gst"
+                                            ? "Dashboard"
+                                            : "Index";
+
+                                    <a asp-controller="@pressureController" asp-action="@pressureAction"
+                                       class="exec-pressure-card">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <span>@bucket.Label</span>
+                                            <strong>₹@bucket.Amount.ToString("N0")</strong>
+                                        </div>
+                                        <div class="dashboard-bar-track mt-2">
+                                            <span class="dashboard-bar-fill @bucket.CssClass"
+                                                  style="width:@P(bucket.Percent)%"></span>
+                                        </div>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actionable Finance Watchlist -->
+                    <div class="dashboard-watchlist-grid">
+                        <div class="dashboard-list">
+                            <div class="dashboard-list-title">Overdue Invoices</div>
+
+                            @if (!Model.OverdueInvoices.Any())
+                            {
+                                <div class="dashboard-empty-state">No overdue invoices.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.OverdueInvoices)
+                                    {
+                                        <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.Title</strong>
+                                                <span>@item.Subtitle</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-danger">₹@item.Meta</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dashboard-list">
+                            <div class="dashboard-list-title">Pending Expenses</div>
+
+                            @if (!Model.PendingExpenses.Any())
+                            {
+                                <div class="dashboard-empty-state">No pending expenses.</div>
+                            }
+                            else
+                            {
+                                <div class="exec-watchlist-cards">
+                                    @foreach (var item in Model.PendingExpenses)
+                                    {
+                                        <a asp-controller="@item.Controller" asp-action="@item.Action" asp-route-id="@item.RouteId"
+                                           class="dashboard-list-row dashboard-list-link">
+                                            <div>
+                                                <strong>@item.Title</strong>
+                                                <span>@item.Subtitle</span>
+                                            </div>
+                                            <span class="dashboard-row-meta badge-warning">₹@item.Meta</span>
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
                     
 
-                        }
-                    else
-                            @switch (activeTab)
-                            {
-                                case "employees":
-                                    if (Model.EmployeeDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_EmployeesDashboard", Model.EmployeeDashboard)
-                                    }
-                                    break;
-                                case "attendance":
-                                    if (Model.AttendanceDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_AttendanceDashboard", Model.AttendanceDashboard)
-                                    }
-                                    break;
-                                case "leaves":
-                                    if (Model.LeaveDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_LeavesDashboard", Model.LeaveDashboard)
-                                    }
-                                    break;
-                                case "salary":
-                                    if (Model.SalaryDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_SalaryDashboard", Model.SalaryDashboard)
-                                    }
-                                    break;
-                                case "projects":
-                                    if (Model.ProjectOverviewDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_ProjectsDashboard", Model.ProjectOverviewDashboard)
-                                    }
-                                    break;
-                                case "finance":
-                                    if (Model.AccountsFinanceDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_FinanceDashboard", Model.AccountsFinanceDashboard)
-                                    }
-                                    break;
-                                case "gst":
-                                    if (Model.GstDashboard != null)
-                                    {
-                                        @await Html.PartialAsync("_GstDashboard", Model.GstDashboard)
-                                    }
-                                    break;
-                            }
-                    </div>
+    }
+    else
+        @switch (activeTab)
+        {
+            case "employees":
+                if (Model.EmployeeDashboard != null)
+                {
+                    @await Html.PartialAsync("_EmployeesDashboard", Model.EmployeeDashboard)
+                }
+                break;
+            case "attendance":
+                if (Model.AttendanceDashboard != null)
+                {
+                    @await Html.PartialAsync("_AttendanceDashboard", Model.AttendanceDashboard)
+                }
+                break;
+            case "leaves":
+                if (Model.LeaveDashboard != null)
+                {
+                    @await Html.PartialAsync("_LeavesDashboard", Model.LeaveDashboard)
+                }
+                break;
+            case "salary":
+                if (Model.SalaryDashboard != null)
+                {
+                    @await Html.PartialAsync("_SalaryDashboard", Model.SalaryDashboard)
+                }
+                break;
+            case "projects":
+                if (Model.ProjectOverviewDashboard != null)
+                {
+                    @await Html.PartialAsync("_ProjectsDashboard", Model.ProjectOverviewDashboard)
+                }
+                break;
+            case "finance":
+                if (Model.AccountsFinanceDashboard != null)
+                {
+                    @await Html.PartialAsync("_FinanceDashboard", Model.AccountsFinanceDashboard)
+                }
+                break;
+            case "gst":
+                if (Model.GstDashboard != null)
+                {
+                    @await Html.PartialAsync("_GstDashboard", Model.GstDashboard)
+                }
+                break;
+        }
+</div>
