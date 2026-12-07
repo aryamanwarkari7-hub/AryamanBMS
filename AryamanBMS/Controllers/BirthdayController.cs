@@ -64,6 +64,14 @@ namespace AryamanBMS.Controllers
                         Month = dob.Month,
                         IsToday = isToday,
                         DaysUntil = daysUntil,
+                        WhatsAppUrl = isToday
+                            ? BuildWhatsAppBirthdayUrl(
+                                string.IsNullOrWhiteSpace(x.MobileNumber)
+                                    ? x.ApplicationUser?.PhoneNumber
+                                    : x.MobileNumber,
+                                x.FullName ?? "Employee"
+                            )
+                            : null,
                     };
                 })
                 .OrderBy(x => x.Month)
@@ -73,6 +81,35 @@ namespace AryamanBMS.Controllers
 
             ViewBag.Month = selectedMonth;
             return View(birthdays);
+        }
+
+        public static string? BuildWhatsAppBirthdayUrl(string? mobileNumber, string employeeName)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNumber))
+            {
+                return null;
+            }
+
+            string digits = new string(mobileNumber.Where(char.IsDigit).ToArray());
+
+            if (digits.Length == 10)
+            {
+                digits = "91" + digits;
+            }
+            else if (digits.Length == 11 && digits.StartsWith('0'))
+            {
+                digits = "91" + digits[1..];
+            }
+
+            if (digits.Length < 10)
+            {
+                return null;
+            }
+
+            string message =
+                $"Happy Birthday, {employeeName}! \U0001F389\U0001F382\n\nWishing you a joyful day, great health, and continued success in the year ahead!";
+
+            return $"https://api.whatsapp.com/send?phone={digits}&text={Uri.EscapeDataString(message)}";
         }
     }
 }

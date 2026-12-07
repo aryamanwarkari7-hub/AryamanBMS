@@ -1788,6 +1788,326 @@ namespace AryamanBMS.Controllers
             return RedirectToAction("Index", "Dashboard", new { tab = "employees" });
         }
 
+        [Authorize(Roles = "Employee,Admin,HR,Master")]
+        [HttpGet]
+        public async Task<IActionResult> MyDashboard()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var employee = await _employeeRepository
+                .Employees.AsNoTracking()
+                .Include(x => x.Department)
+                .Include(x => x.Designation)
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+
+            if (employee == null)
+            {
+                TempData["Error"] = "Employee profile is not linked with this user account.";
+                return RedirectToAction("Profile", "Account");
+            }
+
+            bool isProjectManager = await _context.Projects.AnyAsync(p =>
+                p.ProjectManagerId == employee.Id && p.IsActive
+            );
+
+            var managedProjects = await _context
+                .Projects.AsNoTracking()
+                .Where(p => p.ProjectManagerId == employee.Id && p.IsActive)
+                .OrderBy(p => p.ProjectCode)
+                .ToListAsync();
+
+            var managedProjectIds = managedProjects.Select(x => x.Id).ToList();
+
+            var managedProjectOpenTaskCounts = await _context
+                .ProjectTasks.AsNoTracking()
+                .Where(t =>
+                    t.IsActive && managedProjectIds.Contains(t.ProjectId) && t.Status != "Completed"
+                )
+                .GroupBy(t => t.ProjectId)
+                .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var today = DateTime.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            var nextMonth = monthStart.AddMonths(1);
+            var upcomingEnd = today.AddDays(14);
+
+            var todayAttendance = await _context
+                .Attendances.AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.EmployeeId == employee.Id && x.AttendanceDate.Date == today
+                );
+
+            var latestSalary = await _context
+                .SalaryRecords.AsNoTracking()
+                .Where(x => x.EmployeeId == employee.Id)
+                .OrderByDescending(x => x.Year)
+                .ThenByDescending(x => x.Month)
+                .FirstOrDefaultAsync();
+
+            var projectMemberships = await _context
+                .ProjectMembers.AsNoTracking()
+                .Include(x => x.Project)
+                .Where(x =>
+                    x.EmployeeId == employee.Id
+                    && x.IsActive
+                    && x.Project != null
+                    && x.Project.IsActive
+                )
+                .ToListAsync();
+
+            var projectIds = projectMemberships.Select(x => x.ProjectId).Distinct().ToList();
+
+            var assignedTasks = await _context
+                .ProjectTasks.AsNoTracking()
+                .Include(x => x.Project)
+                .Where(x => x.IsActive && x.AssignedEmployeeId == employee.Id)
+                .OrderBy(x => x.DueDate ?? DateTime.MaxValue)
+                .Take(6)
+                .ToListAsync();
+
+            var upcomingMeetings = await _context
+                .ProjectMeetings.AsNoTracking()
+                .Include(x => x.Project)
+                .Include(x => x.Attendees)
+                .Where(x =>
+                    x.IsActive
+                    && x.MeetingDate.Date >= today
+                    && x.MeetingDate.Date <= upcomingEnd
+                    && !string.Equals(x.MeetingStatus, "Cancelled")
+                    && (
+                        projectIds.Contains(x.ProjectId)
+                        || x.Attendees.Any(a => a.EmployeeId == employee.Id)
+                    )
+                )
+                .OrderBy(x => x.MeetingDate)
+                .ThenBy(x => x.StartTime)
+                .Take(6)
+                .ToListAsync();
+
+            var compOffCredits = await _context
+                .CompOffCredits.AsNoTracking()
+                .Where(x => x.EmployeeId == employee.Id)
+                .ToListAsync();
+
+            DateTime fyStart =
+                today.Month >= 4
+                    ? new DateTime(today.Year, 4, 1)
+                    : new DateTime(today.Year - 1, 4, 1);
+
+            DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
+
+            var leaveBalanceRecord = await _context
+                .LeaveBalances.AsNoTracking()
+                .FirstOrDefaultAsync(b =>
+                    b.EmployeeId == employee.Id && b.LeaveYear == fyStart.Year
+                );
+
+            decimal carryForwardDays = leaveBalanceRecord?.CarryForwardDays ?? 0m;
+            decimal proratedPaidLeaveEntitlement = 0m;
+            decimal accruedToDate = 0m;
+
+            for (int m = 0; m < 12; m++)
+            {
+                DateTime mStart = fyStart.AddMonths(m);
+                DateTime mEnd = mStart.AddMonths(1).AddDays(-1);
+                if (employee.JoiningDate.Date > mEnd)
+                {
+                    continue;
+                }
+
+                decimal credit =
+                    employee.JoiningDate.Date >= mStart && employee.JoiningDate.Date <= mEnd
+                        ? (employee.JoiningDate.Day > 15 ? 1m : 1.5m)
+                        : 1.5m;
+
+                proratedPaidLeaveEntitlement += credit;
+                if (mStart <= today)
+                {
+                    accruedToDate += credit;
+                }
+            }
+
+            proratedPaidLeaveEntitlement = Math.Min(18m, proratedPaidLeaveEntitlement);
+            accruedToDate = Math.Min(18m, accruedToDate);
+
+            decimal paidLeaveUsed = await _context
+                .LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employee.Id
+                    && x.Status == "Approved"
+                    && x.FromDate.Date >= fyStart.Date
+                    && x.FromDate.Date <= fyEnd.Date
+                    && (
+                        x.LeaveType == null
+                        || x.LeaveType.LeaveCode == null
+                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
+                    )
+                )
+                .SumAsync(x => (decimal?)x.PaidDays)
+                ?? 0m;
+
+            decimal pendingPaidLeaveRequested = await _context
+                .LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveType)
+                .Where(x =>
+                    x.EmployeeId == employee.Id
+                    && x.Status == "Pending"
+                    && x.FromDate.Date >= fyStart.Date
+                    && x.FromDate.Date <= fyEnd.Date
+                    && (
+                        x.LeaveType == null
+                        || x.LeaveType.LeaveCode == null
+                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
+                    )
+                )
+                .SumAsync(x => (decimal?)x.NumberOfDays)
+                ?? 0m;
+
+            decimal balanceBeforePending = Math.Max(
+                0,
+                carryForwardDays + proratedPaidLeaveEntitlement - paidLeaveUsed
+            );
+
+            decimal currentBeforePending = Math.Max(
+                0,
+                carryForwardDays + accruedToDate - paidLeaveUsed
+            );
+
+            decimal pendingPaidLeaveReserved = Math.Min(
+                pendingPaidLeaveRequested,
+                balanceBeforePending
+            );
+
+            decimal paidLeaveBalance = Math.Max(0, balanceBeforePending - pendingPaidLeaveReserved);
+            decimal currentPaidLeaveBalance = Math.Max(
+                0,
+                currentBeforePending - pendingPaidLeaveReserved
+            );
+            var model = new EmployeeMyDashboardViewModel
+            {
+                EmployeeId = employee.Id,
+                EmployeeName = employee.FullName,
+                EmployeeCode = employee.EmployeeCode ?? string.Empty,
+                DepartmentName = employee.Department?.DepartmentName,
+                DesignationName = employee.Designation?.DesignationName,
+                EmploymentType = employee.EmploymentType,
+                IsProjectManager = isProjectManager,
+
+                Attendance = new EmployeeTodayAttendanceCard
+                {
+                    IsMarked = todayAttendance != null,
+                    Status = todayAttendance?.Status ?? "Not Marked",
+                    CheckInTime = todayAttendance?.CheckInTime,
+                    CheckOutTime = todayAttendance?.CheckOutTime,
+                    WorkingHours = todayAttendance?.WorkingHours ?? 0,
+                },
+
+                Leave = new EmployeeLeaveCard
+                {
+                    PendingApplications = await _context.LeaveApplications.CountAsync(x =>
+                        x.EmployeeId == employee.Id && x.Status == "Pending"
+                    ),
+
+                    ApprovedThisMonth = await _context.LeaveApplications.CountAsync(x =>
+                        x.EmployeeId == employee.Id
+                        && x.Status == "Approved"
+                        && x.FromDate >= monthStart
+                        && x.FromDate < nextMonth
+                    ),
+
+                    AvailableBalance = paidLeaveBalance,
+                    CurrentBalance = currentPaidLeaveBalance,
+
+                    PendingPaidLeaveReserved = pendingPaidLeaveReserved,
+
+                    PendingCompOff = await _context.CompOffCredits.CountAsync(x =>
+                        x.EmployeeId == employee.Id && x.Status == "Pending"
+                    ),
+
+                    AvailableCompOff = compOffCredits
+                        .Where(x => x.Status == "Approved" && x.ExpiryDate >= today)
+                        .Sum(x => x.CreditDays - x.UsedDays),
+                },
+
+                Salary =
+                    latestSalary == null
+                        ? new EmployeeSalaryCard()
+                        : new EmployeeSalaryCard
+                        {
+                            SalaryRecordId = latestSalary.Id,
+                            Month = latestSalary.Month,
+                            Year = latestSalary.Year,
+                            NetSalary = latestSalary.NetSalary,
+                            PaymentStatus = latestSalary.PaymentStatus,
+                            IsPayslipReleased = latestSalary.IsPayslipReleased,
+                        },
+
+                AssignedTasks = assignedTasks
+                    .Select(x => new EmployeeDashboardTaskItem
+                    {
+                        TaskId = x.Id,
+                        ProjectId = x.ProjectId,
+                        TaskTitle = x.TaskTitle,
+                        ProjectName = x.Project?.ProjectName,
+                        Status = x.Status,
+                        Priority = x.Priority,
+                        DueDate = x.DueDate,
+                        ProgressPercent = x.ProgressPercent,
+                        IsOverdue =
+                            x.DueDate.HasValue
+                            && x.DueDate.Value.Date < today
+                            && x.Status != "Completed",
+                    })
+                    .ToList(),
+
+                UpcomingMeetings = upcomingMeetings
+                    .Select(x => new EmployeeDashboardMeetingItem
+                    {
+                        MeetingId = x.Id,
+                        ProjectId = x.ProjectId,
+                        MeetingTitle = x.MeetingTitle,
+                        ProjectName = x.Project?.ProjectName,
+                        MeetingDate = x.MeetingDate,
+                        StartTime = x.StartTime,
+                        MeetingStatus = x.MeetingStatus,
+                    })
+                    .ToList(),
+
+                MyProjects = projectMemberships
+                    .Select(x => new EmployeeDashboardProjectItem
+                    {
+                        ProjectId = x.ProjectId,
+                        ProjectCode = x.Project?.ProjectCode ?? string.Empty,
+                        ProjectName = x.Project?.ProjectName ?? string.Empty,
+                        RoleInProject = x.RoleInProject,
+                        Status = x.Project?.Status ?? "-",
+                        OpenTaskCount = assignedTasks.Count(t =>
+                            t.ProjectId == x.ProjectId && t.Status != "Completed"
+                        ),
+                    })
+                    .ToList(),
+
+                ManagedProjects = managedProjects
+                    .Select(x => new EmployeeDashboardProjectItem
+                    {
+                        ProjectId = x.Id,
+                        ProjectCode = x.ProjectCode,
+                        ProjectName = x.ProjectName,
+                        RoleInProject = "Project Manager",
+                        Status = x.Status,
+                        OpenTaskCount = managedProjectOpenTaskCounts.GetValueOrDefault(x.Id, 0),
+                    })
+                    .ToList(),
+            };
+
+            return View(model);
+        }
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> Profile()

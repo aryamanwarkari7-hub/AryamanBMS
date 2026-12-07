@@ -21,5 +21,7 @@ namespace AryamanBMS.ViewModels
         public bool IsToday { get; set; }
 
         public int DaysUntil { get; set; }
+
+        public string? WhatsAppUrl { get; set; }
     }
 }
