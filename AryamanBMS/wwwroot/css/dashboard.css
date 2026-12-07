@@ -947,7 +947,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-lg);
-  /* margin: 0 var(--space-xl) var(--space-lg); */
+   margin: 0 var(--space-xl) var(--space-lg); 
 }
 
 .dashboard-pulse-card {

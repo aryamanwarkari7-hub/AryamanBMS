@@ -43,7 +43,8 @@
                 <div class="form-group">
                     <label asp-for="AttendanceDate" class="form-label">Attendance Date</label>
 
-                    <input asp-for="AttendanceDate" type="date" class="app-input" />
+                    <input asp-for="AttendanceDate" type="date" class="app-input"
+                           max="@DateTime.Today.ToString("yyyy-MM-dd")" />
 
                     <span asp-validation-for="AttendanceDate" class="validation-message"></span>
                 </div>

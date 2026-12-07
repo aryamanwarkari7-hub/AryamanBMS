@@ -288,6 +288,14 @@ namespace AryamanBMS.Controllers
                 ? null
                 : model.LeaveTypeCode.Trim().ToUpperInvariant();
 
+            if (model.AttendanceDate.Date > DateTime.Today)
+            {
+                ModelState.AddModelError(
+                    "AttendanceDate",
+                    "Attendance cannot be marked for a future date."
+                );
+            }
+
             model.AttendanceValue = NormalizeAttendanceValue(model.AttendanceValue);
 
             bool alreadyExists = await _attendanceRepository.Attendances.AnyAsync(a =>
@@ -1102,6 +1110,16 @@ namespace AryamanBMS.Controllers
                 : model.LeaveTypeCode.Trim().ToUpperInvariant();
 
             model.AttendanceValue = NormalizeAttendanceValue(model.AttendanceValue);
+
+            if (model.AttendanceDate.Date > DateTime.Today)
+            {
+                ModelState.AddModelError(
+                    "AttendanceDate",
+                    "Attendance cannot be moved to a future date."
+                );
+
+                return View(model);
+            }
 
             if (
                 model.CheckInTime.HasValue
