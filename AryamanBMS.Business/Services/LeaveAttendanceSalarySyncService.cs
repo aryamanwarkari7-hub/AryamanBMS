@@ -586,6 +586,11 @@ namespace AryamanBMS.Business.Services
 
                 var attDate = att.AttendanceDate.Date;
 
+                if (attDate > DateTime.Today)
+                {
+                    continue;
+                }
+
                 bool alreadyCovered = existingApproved.Any(l =>
                     l.FromDate.Date <= attDate && l.ToDate.Date >= attDate
                 );
@@ -888,6 +893,27 @@ namespace AryamanBMS.Business.Services
                         continue;
                     }
 
+                    existing.Status = "L";
+                    existing.AttendanceValue = leaveDayValue;
+                    existing.LeaveTypeCode = leaveTypeCode;
+                    existing.Remarks =
+                        $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})";
+
+                    await _attendanceRepository.UpdateAsync(existing);
+                    synced++;
+                }
+                else if (
+                    leave.IsHalfDay
+                    && (
+                        string.Equals(existing.Status, "P", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(
+                            existing.Status,
+                            "Present",
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+                )
+                {
                     existing.Status = "L";
                     existing.AttendanceValue = leaveDayValue;
                     existing.LeaveTypeCode = leaveTypeCode;

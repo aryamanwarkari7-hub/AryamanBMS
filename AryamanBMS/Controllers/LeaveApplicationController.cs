@@ -1052,6 +1052,7 @@ namespace AryamanBMS.Controllers
                     await _compOffUsageRepository.AddAsync(usage);
                 }
             }
+            string leaveTypeCode = leaveType.LeaveCode?.Trim() ?? "PL";
 
             foreach (var date in leaveDates)
             {
@@ -1070,6 +1071,7 @@ namespace AryamanBMS.Controllers
                         AttendanceDate = date,
                         Status = "L",
                         AttendanceValue = leaveDayValue,
+                        LeaveTypeCode = leaveTypeCode,
                         Remarks = BuildLeaveAttendanceRemarks(leaveApplication),
                         CreatedOn = DateTime.Now,
                     };
