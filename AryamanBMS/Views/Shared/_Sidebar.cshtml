@@ -91,7 +91,8 @@
             currentController == "Attendance" &&
             (currentAction == "Index" || currentAction == "MyMonthly") ||
             currentController == "LeaveApplication" &&
-            (currentAction == "MyPaidLeaveBalance" ||
+            (isEmployeeOnly ||
+             currentAction == "MyPaidLeaveBalance" ||
              Context.Request.Query["mine"] == "true") ||
              (currentController == "DailyWorkReport" && Context.Request.Query["mine"] == "true") ||
             currentController == "CompOffCredit" &&
@@ -279,15 +280,15 @@ currentController == "LeaveApplication" ||
    SIDEBAR
 ==========================================
 *@
-<div class="sidebar">
+<div class="sidebar" id="appSidebar">
 
     <div class="sidebar-header d-flex flex-column align-items-center justify-content-center ">
 
         <div class="brand-logo-wrap">
-            <img src="~/images/aryaman_logo.svg" alt="Aryaman BMS Logo" class="sidebar-brand-logo" />
+            <img src="~/images/aryaman_logo.svg" alt="Aryaman Technologies Logo" class="sidebar-brand-logo" />
         </div>
         <div class="brand-subtitle ">
-            Management System
+            @ProductBrand.Name
         </div>
 
         
@@ -1416,7 +1417,7 @@ currentController == "LeaveApplication" ||
                         <a asp-controller="Employee" asp-action="Profile"
                            class="submenu-item nested-item @(currentController == "Employee" && currentAction == "Profile" ? "active-menu" : "")">
                             <i class="bi bi-person-badge"></i>
-                            <span>Employee Profile</span>
+                            <span>My Employee Profile</span>
                         </a>
 
                         <a asp-controller="Attendance" asp-action="Index"
@@ -1438,7 +1439,7 @@ currentController == "LeaveApplication" ||
                         </a>
 
                         <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
-                           class="submenu-item nested-item @(currentController == "LeaveApplication" && Context.Request.Query["mine"] == "true" ? "active-menu" : "")">
+                           class="submenu-item nested-item @(currentController == "LeaveApplication" && currentAction != "MyPaidLeaveBalance" && (isEmployeeOnly || Context.Request.Query["mine"] == "true") ? "active-menu" : "")">
                             <i class="bi bi-calendar-event"></i>
                             <span>My Leave Applications</span>
                         </a>

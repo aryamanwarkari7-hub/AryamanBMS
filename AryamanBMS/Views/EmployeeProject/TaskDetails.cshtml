@@ -27,7 +27,7 @@
                 Edit Task
             </a>
         }
-        else if (User.IsInRole("Employee"))
+        else if (User.IsInRole("Employee") && Model.Status != "Completed")
         {
             <a asp-action="UpdateProgress"
                asp-route-id="@Model.Id"

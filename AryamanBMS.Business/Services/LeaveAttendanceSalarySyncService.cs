@@ -148,6 +148,7 @@ namespace AryamanBMS.Business.Services
                 result.EmployeesProcessed++;
                 result.LeavesRecalculated += empResult.LeavesRecalculated;
                 result.AttendanceRecordsSynced += empResult.AttendanceRecordsSynced;
+                result.Details.AddRange(empResult.Details);
             }
 
             // Sync existing salary records for all months in this financial year
@@ -160,6 +161,12 @@ namespace AryamanBMS.Business.Services
                 + $"{result.LeavesRecalculated} leave(s) re-allocated, "
                 + $"{result.AttendanceRecordsSynced} attendance date(s) verified, "
                 + $"{result.SalaryRecordsSynced} salary record(s) updated.";
+
+            if (result.Details.Count > 0)
+            {
+                result.Message += $" {result.Details.Count} approved leave / absence conflict(s) need review."
+                    + $" First conflict: {result.Details[0]}";
+            }
 
             return result;
         }
@@ -326,8 +333,7 @@ namespace AryamanBMS.Business.Services
                     await _leaveApplicationRepository.UpdateAsync(leave);
                 }
 
-                int syncedDates = await SyncLeaveAttendanceRecordsAsync(leave);
-                result.AttendanceRecordsSynced += syncedDates;
+                await SyncLeaveAttendanceRecordsAsync(leave, fyStart, fyEnd, result);
                 result.LeavesRecalculated++;
             }
 
@@ -364,8 +370,7 @@ namespace AryamanBMS.Business.Services
                     bdlDays
                 );
 
-                int syncedDates = await SyncLeaveAttendanceRecordsAsync(bdl);
-                result.AttendanceRecordsSynced += syncedDates;
+                await SyncLeaveAttendanceRecordsAsync(bdl, fyStart, fyEnd, result);
                 result.LeavesRecalculated++;
             }
 
@@ -404,8 +409,7 @@ namespace AryamanBMS.Business.Services
                     compDays
                 );
 
-                int syncedDates = await SyncLeaveAttendanceRecordsAsync(comp);
-                result.AttendanceRecordsSynced += syncedDates;
+                await SyncLeaveAttendanceRecordsAsync(comp, fyStart, fyEnd, result);
                 result.LeavesRecalculated++;
             }
 
@@ -461,13 +465,13 @@ namespace AryamanBMS.Business.Services
 
             var approvedLeaves = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
+                .Include(l => l.LeaveDays)
                 .Where(l =>
                     l.EmployeeId == employeeId
                     && l.Status == "Approved"
                     && l.FromDate.Date <= fyEnd.Date
                     && l.ToDate.Date >= fyStart.Date
                 )
-                .Select(l => new { l.FromDate, l.ToDate })
                 .ToListAsync();
 
             var sourceAttendanceIds = await _leaveApplicationRepository
@@ -490,9 +494,7 @@ namespace AryamanBMS.Business.Services
 
                 var attDate = att.AttendanceDate.Date;
 
-                bool isStillApproved = approvedLeaves.Any(l =>
-                    l.FromDate.Date <= attDate && l.ToDate.Date >= attDate
-                );
+                bool isStillApproved = approvedLeaves.Any(l => CoversApprovedDate(l, attDate));
 
                 if (!isStillApproved)
                 {
@@ -539,13 +541,13 @@ namespace AryamanBMS.Business.Services
 
             var existingApproved = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
+                .Include(l => l.LeaveDays)
                 .Where(l =>
                     l.EmployeeId == employeeId
                     && l.Status == "Approved"
                     && l.FromDate.Date <= fyEnd.Date
                     && l.ToDate.Date >= fyStart.Date
                 )
-                .Select(l => new { l.FromDate, l.ToDate })
                 .ToListAsync();
 
             var leaveTypes = await _leaveTypeRepository
@@ -591,9 +593,7 @@ namespace AryamanBMS.Business.Services
                     continue;
                 }
 
-                bool alreadyCovered = existingApproved.Any(l =>
-                    l.FromDate.Date <= attDate && l.ToDate.Date >= attDate
-                );
+                bool alreadyCovered = existingApproved.Any(l => CoversApprovedDate(l, attDate));
 
                 if (alreadyCovered)
                 {
@@ -820,14 +820,15 @@ namespace AryamanBMS.Business.Services
                 }
 
                 processedSourceIds.Add(att.Id);
-                existingApproved.Add(new { FromDate = attDate, ToDate = attDate });
+                existingApproved.Add(leave);
             }
         }
 
-        private async Task<int> SyncLeaveAttendanceRecordsAsync(LeaveApplicationModel leave)
+        private async Task SyncLeaveAttendanceRecordsAsync(
+            LeaveApplicationModel leave, DateTime fyStart, DateTime fyEnd, LeaveSyncResult result
+        )
         {
-            var workingDates = await GetActiveLeaveWorkingDatesAsync(leave);
-            int synced = 0;
+            var workingDates = await GetActiveLeaveWorkingDatesAsync(leave, fyStart, fyEnd);
 
             foreach (var date in workingDates)
             {
@@ -874,7 +875,7 @@ namespace AryamanBMS.Business.Services
                     };
 
                     await _attendanceRepository.AddAsync(attendance);
-                    synced++;
+                    result.AttendanceRecordsSynced++;
                 }
                 else if (
                     string.Equals(existing.Status, "L", StringComparison.OrdinalIgnoreCase)
@@ -900,32 +901,19 @@ namespace AryamanBMS.Business.Services
                         $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})";
 
                     await _attendanceRepository.UpdateAsync(existing);
-                    synced++;
+                    result.AttendanceRecordsSynced++;
                 }
                 else if (
-                    leave.IsHalfDay
-                    && (
-                        string.Equals(existing.Status, "P", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(
-                            existing.Status,
-                            "Present",
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                    )
+                    leaveDayValue >= 1m
+                    && (string.Equals(existing.Status, "A", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(existing.Status, "Absent", StringComparison.OrdinalIgnoreCase))
                 )
                 {
-                    existing.Status = "L";
-                    existing.AttendanceValue = leaveDayValue;
-                    existing.LeaveTypeCode = leaveTypeCode;
-                    existing.Remarks =
-                        $"Leave: {leave.ApplicationNumber} ({leave.LeaveType?.LeaveName ?? "Leave"})";
-
-                    await _attendanceRepository.UpdateAsync(existing);
-                    synced++;
+                    result.Details.Add(
+                        $"{leave.ApplicationNumber}, {date:dd-MMM-yyyy}: approved leave overlaps recorded absence."
+                    );
                 }
             }
-
-            return synced;
         }
 
         private async Task RebuildLeaveApplicationDaysAsync(LeaveApplicationModel leave)
@@ -1124,6 +1112,7 @@ namespace AryamanBMS.Business.Services
                                         {
                                             LeaveDate = d.LeaveDate,
                                             DayValue = d.DayValue,
+                                            Status = d.Status,
                                             PaidDays = d.PaidDays,
                                         })
                                         .ToList(),
@@ -1275,10 +1264,11 @@ namespace AryamanBMS.Business.Services
                     && a.AttendanceDate.Date >= start
                     && a.AttendanceDate.Date <= end
                     && (
-                        a.Status == "OD"
-                        || a.Status == "On Duty"
-                        || a.Status == "OnDuty"
-                        || ((a.Status == "P" || a.Status == "Present") && a.AttendanceValue >= 1m)
+                        ((a.Status == "OD" || a.Status == "On Duty" || a.Status == "OnDuty")
+                            && (!leave.IsHalfDay || a.AttendanceValue >= 1m))
+                        || (!leave.IsHalfDay
+                            && (a.Status == "P" || a.Status == "Present")
+                            && a.AttendanceValue >= 1m)
                     )
                 )
                 .Select(a => a.AttendanceDate.Date)
@@ -1313,6 +1303,15 @@ namespace AryamanBMS.Business.Services
             }
 
             return workingDates;
+        }
+
+        private static bool CoversApprovedDate(LeaveApplicationModel leave, DateTime date)
+        {
+            return leave.LeaveDays.Count > 0
+                ? leave.LeaveDays.Any(d =>
+                    d.LeaveDate.Date == date
+                    && (d.Status == "Active" || d.Status == "CancellationRequested"))
+                : leave.FromDate.Date <= date && leave.ToDate.Date >= date;
         }
 
         private async Task<LeaveTypeModel?> GetDefaultPaidLeaveTypeAsync()

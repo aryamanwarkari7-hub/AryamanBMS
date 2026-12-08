@@ -29,7 +29,8 @@ namespace AryamanBMS.Services
 
         public async Task<List<AttendanceSummaryViewModel>> GetMonthlySummaryAsync(
             int month,
-            int year
+            int year,
+            int? employeeId = null
         )
         {
             int totalDays = DateTime.DaysInMonth(year, month);
@@ -39,7 +40,8 @@ namespace AryamanBMS.Services
 
             var employees = await _employeeRepository
                 .Employees.Where(e =>
-                    e.JoiningDate.Date <= endDate
+                    (!employeeId.HasValue || e.Id == employeeId.Value)
+                    && e.JoiningDate.Date <= endDate
                     && (
                         e.IsActive
                         || (e.LastWorkingDate.HasValue && e.LastWorkingDate.Value.Date >= startDate)
@@ -50,14 +52,19 @@ namespace AryamanBMS.Services
 
             var attendanceRecords = await _attendanceRepository
                 .Attendances.Where(a =>
-                    a.AttendanceDate >= startDate && a.AttendanceDate <= endDate
+                    (!employeeId.HasValue || a.EmployeeId == employeeId.Value)
+                    && a.AttendanceDate >= startDate
+                    && a.AttendanceDate <= endDate
                 )
                 .ToListAsync();
 
             var approvedLeaves = await _leaveApplicationRepository
                 .LeaveApplications.Include(l => l.LeaveDays)
                 .Where(l =>
-                    l.Status == "Approved" && l.FromDate <= endDate && l.ToDate >= startDate
+                    (!employeeId.HasValue || l.EmployeeId == employeeId.Value)
+                    && l.Status == "Approved"
+                    && l.FromDate <= endDate
+                    && l.ToDate >= startDate
                 )
                 .ToListAsync();
 
@@ -100,6 +107,7 @@ namespace AryamanBMS.Services
                                     {
                                         LeaveDate = d.LeaveDate,
                                         DayValue = d.DayValue,
+                                        Status = d.Status,
                                         PaidDays = d.PaidDays,
                                     })
                                     .ToList(),

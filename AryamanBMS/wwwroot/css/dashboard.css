@@ -947,7 +947,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-lg);
-   margin: 0 var(--space-xl) var(--space-lg); 
+  margin: 0 var(--space-md) var(--space-md);
 }
 
 .dashboard-pulse-card {
@@ -956,6 +956,21 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--primary-color);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--card-bg) 0%, var(--page-bg) 100%);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.dashboard-pulse-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-md);
 }
 
 .dashboard-pulse-head {
@@ -965,29 +980,108 @@
   gap: var(--space-sm);
 }
 
+.dashboard-pulse-head > :last-child {
+  flex-shrink: 0;
+}
+
 .dashboard-pulse-label {
+  min-width: 0;
   font-size: var(--font-xs);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--text-secondary);
 }
 
 .dashboard-pulse-value {
-  font-size: var(--font-xl);
+  font-size: clamp(24px, 1.8vw, 30px);
   font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
   line-height: 1.15;
 }
 
 .dashboard-pulse-sub {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   font-size: var(--font-xs);
+  font-weight: var(--fw-medium);
   color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.dashboard-pulse-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dashboard-pulse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  font-size: var(--font-xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dashboard-pulse-pill strong {
+  color: var(--text-primary);
+  font-weight: var(--fw-bold);
+}
+
+.dashboard-pulse-pill.pill-success {
+  background: var(--success-soft);
+  border-color: var(--success-soft-border);
+  color: var(--success-soft-text);
+}
+
+.dashboard-pulse-pill.pill-success strong {
+  color: var(--success-soft-text);
+}
+
+.dashboard-pulse-pill.pill-info {
+  background: var(--info-soft);
+  border-color: var(--info-soft-border);
+  color: var(--info-soft-text);
+}
+
+.dashboard-pulse-pill.pill-info strong {
+  color: var(--info-soft-text);
+}
+
+.dashboard-pulse-pill.pill-warning {
+  background: var(--warning-soft);
+  border-color: var(--warning-soft-border);
+  color: var(--warning-soft-text);
+}
+
+.dashboard-pulse-pill.pill-warning strong {
+  color: var(--warning-soft-text);
+}
+
+.dashboard-pulse-pill.pill-danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-soft-border);
+  color: var(--danger-soft-text);
+}
+
+.dashboard-pulse-pill.pill-danger strong {
+  color: var(--danger-soft-text);
 }
 
 .dashboard-segmented-bar {
   display: flex;
-  height: 10px;
+  height: 8px;
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--table-th-bg);
@@ -1004,29 +1098,32 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-xs);
 }
 
 .dashboard-mini-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: var(--fw-semibold);
   text-decoration: none;
-  background: var(--table-th-bg);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--primary-color);
+  border: 1px solid var(--border-muted);
   transition:
     border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .dashboard-mini-chip:hover {
   border-color: var(--primary-color);
-  background: var(--primary-accent-tint);
-  color: var(--primary-color);
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
 }
 
 .dashboard-watchlist-grid {

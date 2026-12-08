@@ -37,41 +37,83 @@ document.addEventListener("click", function (event) {
 });
 
 document.addEventListener("DOMContentLoaded", function () {
-    const sidebar = document.querySelector(".sidebar");
-    const toggle = document.querySelector("[data-sidebar-toggle]");
+    const sidebar = document.getElementById("appSidebar");
+    const layout = sidebar?.closest(".app-layout");
+    const mobileToggle = document.querySelector("[data-sidebar-toggle]");
+    const desktopToggle = document.querySelector("[data-desktop-sidebar-toggle]");
+    const desktopIcon = desktopToggle?.querySelector("i");
     const backdrop = document.querySelector("[data-sidebar-close]");
 
-    if (!sidebar || !toggle || !backdrop) {
+    if (!layout || !mobileToggle || !desktopIcon || !backdrop) {
         return;
     }
 
-    function openSidebar() {
-        sidebar.classList.add("is-open");
-        backdrop.classList.add("is-open");
-        toggle.setAttribute("aria-expanded", "true");
+    const mobile = window.matchMedia("(max-width: 992px)");
+    const preferenceKey = "desktopSidebarCollapsed";
+
+    try {
+        layout.classList.toggle(
+            "sidebar-collapsed",
+            localStorage.getItem(preferenceKey) === "true"
+        );
+    } catch {
+        // The toggle still works when browser storage is unavailable.
     }
 
-    function closeSidebar() {
-        sidebar.classList.remove("is-open");
-        backdrop.classList.remove("is-open");
-        toggle.setAttribute("aria-expanded", "false");
+    function updateSidebar() {
+        const mobileOpen = sidebar.classList.contains("is-open");
+        const desktopOpen = !layout.classList.contains("sidebar-collapsed");
+
+        mobileToggle.setAttribute("aria-expanded", String(mobileOpen));
+        mobileToggle.setAttribute("aria-label", mobileOpen ? "Hide navigation" : "Show navigation");
+
+        desktopToggle.setAttribute("aria-expanded", String(desktopOpen));
+        desktopToggle.setAttribute("aria-label", desktopOpen ? "Hide navigation" : "Show navigation");
+        desktopIcon.classList.toggle("bi-chevron-left", desktopOpen);
+        desktopIcon.classList.toggle("bi-chevron-right", !desktopOpen);
+
+        sidebar.inert = mobile.matches ? !mobileOpen : !desktopOpen;
     }
 
-    toggle.addEventListener("click", function () {
-        if (sidebar.classList.contains("is-open")) {
-            closeSidebar();
-        } else {
-            openSidebar();
-        }
+    function setMobileSidebar(open) {
+        sidebar.classList.toggle("is-open", open);
+        backdrop.classList.toggle("is-open", open);
+        updateSidebar();
+    }
+
+    mobileToggle.addEventListener("click", function () {
+        setMobileSidebar(!sidebar.classList.contains("is-open"));
     });
 
-    backdrop.addEventListener("click", closeSidebar);
+    desktopToggle.addEventListener("click", function () {
+        const collapsed = layout.classList.toggle("sidebar-collapsed");
+
+        try {
+            localStorage.setItem(preferenceKey, String(collapsed));
+        } catch {
+            // The current page keeps its state.
+        }
+
+        updateSidebar();
+    });
+
+    backdrop.addEventListener("click", function () {
+        setMobileSidebar(false);
+        mobileToggle.focus();
+    });
+
+    mobile.addEventListener("change", function () {
+        setMobileSidebar(false);
+    });
 
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
-            closeSidebar();
+        if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+            setMobileSidebar(false);
+            mobileToggle.focus();
         }
     });
+
+    updateSidebar();
 });
 
 // Keep the main sidebar groups mutually exclusive. Nested menus inside a

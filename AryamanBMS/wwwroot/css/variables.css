@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     /* ==========================================
        COLORS (Modern Tech Slate & Cyan)
     ========================================== */
@@ -29,6 +29,7 @@
     --danger-soft-border: #FECACA;
     --warning-soft: #FEF3C7;
     --warning-soft-text: #92400E;
+    --warning-soft-border: #FDE68A;
     --info-soft: #DBEAFE;
     --info-soft-text: #1D4ED8;
     --info-soft-border: #BFDBFE;

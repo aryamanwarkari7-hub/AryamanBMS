@@ -1,10 +1,10 @@
-# AryamanBMS
+# Aryaman Axis
 
-AryamanBMS is an internal business management system for HR, attendance, leave, payroll, projects, finance operations, documents, assets, and notifications.
+Aryaman Axis is the internal workspace of Aryaman Technologies Private Limited for HR, attendance, leave, payroll, projects, finance operations, documents, assets, and notifications.
 
 ## Project Overview
 
-AryamanBMS centralizes everyday business operations in one role-based workspace. It replaces disconnected spreadsheets and manual follow-ups with controlled workflows for employee administration, attendance, leave approval, payroll preparation, project execution, finance operations, document management, and realtime notifications.
+Aryaman Axis centralizes everyday business operations in one role-based workspace. It replaces disconnected spreadsheets and manual follow-ups with controlled workflows for employee administration, attendance, leave approval, payroll preparation, project execution, finance operations, document management, and realtime notifications.
 
 The system is designed for organizations that need:
 
@@ -185,24 +185,23 @@ Download the relevant blank template, fill it using the existing column structur
 
 ## File Security
 
-Private employee and business documents are stored under `App_Data` and downloaded through authorized controller actions. Public static files are limited to intended assets such as profile photos and templates.
+Private employee and business documents are stored under `App_Data` and downloaded through authorized controller actions. MySQL stores the document records and paths. Back up **both MySQL and the document files** so a restore includes the files those records refer to.
 
 ## IIS Deployment
 
-Publish a Release build:
+The IIS physical path is `C:\AryamanBMS\Publish`. Build on the company desktop from the repository root and extract the release on the server into a separate staging folder.
 
 ```powershell
-dotnet publish AryamanBMS/AryamanBMS.csproj -c Release -o .\Publish
+$releaseFolder = Join-Path $env:TEMP "AryamanBMS-Publish-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+dotnet publish AryamanBMS/AryamanBMS.csproj -c Release -o $releaseFolder
 ```
 
-Before replacing the IIS application files:
+1. **Prepare the staged files.** Exclude `App_Data` and `wwwroot/uploads` from the release copy. Preserve server-specific settings in `appsettings*.json` and any IIS settings stored in `web.config`. Carry over intentional template or configuration changes separately.
+2. **Verify and back up production.** Open an existing uploaded document before deploying. Stop the site's application pool, then back up MySQL and the live `Publish` folder, including `App_Data`, to a separate location. Verify the backup contains the document files and the server configuration.
+3. **Deploy.** Apply any database scripts required by the release. Copy the staged application files into the existing `Publish` folder, leaving the live document folders in place. Start the same application pool.
+4. **Verify the release.** Sign in and open the same existing document again. Upload and download one new document. Keep the backup until both checks pass.
 
-1. Back up the production database and current application folder.
-2. Apply required database scripts and verify the schema.
-3. Configure the production connection string as an environment variable or IIS deployment secret.
-4. Replace the published files.
-5. Restart the IIS application pool.
-6. Test login, roles, attendance, leave, calendar, salary, projects, documents, and notifications.
+If an old link fails while a new upload downloads successfully, check whether the exact file referenced by the old record's `StoragePath` exists under the server's `App_Data`. A fresh publish can restore application files. Recover a missing upload from a verified backup or re-upload its original.
 
 Each account may have only one active login session. If the same account signs in from another browser or device, the previous session is invalidated and must sign in again.
 

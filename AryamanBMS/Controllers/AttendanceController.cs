@@ -176,7 +176,6 @@ namespace AryamanBMS.Controllers
             var visibleAttendanceRecords = attendanceRecords.ToList();
 
             int expectedAttendanceDays = 0;
-            int missingDays = 0;
 
             if (eligibleStart <= eligibleEnd)
             {
@@ -197,7 +196,6 @@ namespace AryamanBMS.Controllers
 
                         if (!markedDates.Contains(date))
                         {
-                            missingDays++;
                             visibleAttendanceRecords.Add(
                                 new AttendanceModel
                                 {
@@ -232,7 +230,13 @@ namespace AryamanBMS.Controllers
             ViewBag.Month = selectedMonth;
             ViewBag.Year = selectedYear;
             ViewBag.ExpectedAttendanceDays = expectedAttendanceDays;
-            ViewBag.MissingDays = missingDays;
+            var monthlySummary = await _salaryAttendanceSummaryService.GetMonthlySummaryAsync(
+                selectedMonth,
+                selectedYear,
+                employee.Id
+            );
+
+            ViewBag.MonthlySummary = monthlySummary.SingleOrDefault();
 
             DateTime balanceReferenceDate = monthEnd.Date;
 
@@ -303,18 +307,9 @@ namespace AryamanBMS.Controllers
                 && a.AttendanceDate.Date == model.AttendanceDate.Date
             );
 
-            bool approvedLeaveExists = await HasApprovedLeaveOnDateAsync(
-                model.EmployeeId,
-                model.AttendanceDate.Date
+            await ValidateApprovedLeaveConflictAsync(
+                model.EmployeeId, model.AttendanceDate, model.Status, model.AttendanceValue
             );
-
-            if (approvedLeaveExists && model.Status != "L")
-            {
-                ModelState.AddModelError(
-                    "",
-                    "Approved leave exists for this date. Only Leave attendance is allowed."
-                );
-            }
 
             if (alreadyExists)
             {
@@ -1199,6 +1194,19 @@ namespace AryamanBMS.Controllers
                 )
                 || attendance.AttendanceValue != model.AttendanceValue;
 
+            if (leaveDetailsChanged)
+            {
+                await ValidateApprovedLeaveConflictAsync(
+                    attendance.EmployeeId, model.AttendanceDate, model.Status, model.AttendanceValue,
+                    attendance.Id
+                );
+
+                if (!ModelState.IsValid)
+                {
+                    return View(model);
+                }
+            }
+
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
@@ -1947,8 +1955,16 @@ namespace AryamanBMS.Controllers
             };
         }
 
-        private async Task<bool> HasApprovedLeaveOnDateAsync(int employeeId, DateTime date)
+        private async Task ValidateApprovedLeaveConflictAsync(
+            int employeeId, DateTime date, string status, decimal attendanceValue,
+            int? sourceAttendanceId = null
+        )
         {
+            if (status == "L")
+            {
+                return;
+            }
+
             var leaveApplications = await _leaveApplicationRepository
                 .LeaveApplications.Include(x => x.LeaveDays)
                 .Where(l =>
@@ -1956,14 +1972,27 @@ namespace AryamanBMS.Controllers
                     && l.Status == "Approved"
                     && l.FromDate.Date <= date.Date
                     && l.ToDate.Date >= date.Date
+                    && (!sourceAttendanceId.HasValue || l.SourceAttendanceId != sourceAttendanceId)
                 )
                 .ToListAsync();
 
-            return leaveApplications.Any(l =>
-                l.LeaveDays.Any()
-                    ? l.LeaveDays.Any(d => d.LeaveDate.Date == date.Date && d.Status != "Cancelled")
-                    : l.FromDate.Date <= date.Date && l.ToDate.Date >= date.Date
+            decimal approvedValue = leaveApplications.Sum(l =>
+                l.LeaveDays.Count > 0
+                    ? l.LeaveDays
+                        .Where(d => d.LeaveDate.Date == date.Date
+                            && (d.Status == "Active" || d.Status == "CancellationRequested"))
+                        .Sum(d => d.DayValue)
+                    : l.NumberOfDays <= 0m ? 0m : l.IsHalfDay ? 0.5m : 1m
             );
+
+            bool canShareDay = (status is "A" or "P" or "OD") && approvedValue + attendanceValue <= 1m;
+            if (approvedValue > 0m && !canShareDay)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Approved leave overlaps this attendance entry. Cancel the overlapping leave dates first, or enter a compatible half day."
+                );
+            }
         }
 
         private static decimal NormalizeAttendanceValue(decimal value)

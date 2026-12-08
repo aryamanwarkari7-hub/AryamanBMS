@@ -5,6 +5,7 @@
     ViewData["Title"] = "Employee Details";
 
     var isMaster = User.IsInRole("Master");
+    var canUploadStatutory = !isMaster && (User.IsInRole("Admin") || User.IsInRole("HR"));
 
     string employeeStatusClass = employee.IsActive ? "badge-success" : "badge-danger";
     string employeeStatusText = employee.IsActive ? "Active" : "Inactive";
@@ -259,10 +260,10 @@
     <div class="app-card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0">Statutory Documents</h5>
-            @if (!isMaster)
+            @if (canUploadStatutory)
             {
                 <button type="button" class="btn-app btn-primary-app btn-sm"
-                        onclick="openUploadModal('Statutory', ['Aadhaar Card', 'PAN Card', 'Passport', 'Driving License', 'Voter ID', 'Other Statutory'])">
+                        data-bs-toggle="modal" data-bs-target="#statutoryUploadModal">
                     <i class="bi bi-upload"></i>
                     Upload Statutory Doc
                 </button>
@@ -693,3 +694,93 @@
     </div>
 
 </div>
+
+@if (canUploadStatutory)
+{
+    <div class="modal fade" id="statutoryUploadModal" tabindex="-1"
+         aria-labelledby="statutoryUploadTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content app-card app-modal-card">
+                <form id="statutoryUploadForm" asp-action="UploadDocumentAjax"
+                      method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="employeeId" value="@employee.Id" />
+                    <input type="hidden" name="category" value="Statutory" />
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="statutoryUploadTitle">Upload Statutory Document</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label class="form-label" for="statutoryDocumentType">Document type</label>
+                            <select class="app-select" id="statutoryDocumentType" name="documentType" required>
+                                <option value="">Select document type</option>
+                                <option>Aadhaar Card</option>
+                                <option>PAN Card</option>
+                                <option>ESIC Document</option>
+                                <option>Passport</option>
+                                <option>Driving License</option>
+                                <option>Voter ID</option>
+                                <option>Other Statutory</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="statutoryDocumentFile">File</label>
+                            <input class="form-control" type="file" id="statutoryDocumentFile" name="file"
+                                   accept=".pdf,.jpg,.jpeg,.png" aria-describedby="statutoryFileHelp" required />
+                            <small class="text-muted" id="statutoryFileHelp">PDF, JPG, or PNG. Maximum 5 MB.</small>
+                        </div>
+
+                        <div class="text-danger mt-2" id="statutoryUploadError" role="alert" hidden></div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn-app btn-secondary-app" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn-app btn-primary-app">Upload</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        const statutoryUploadForm = document.getElementById("statutoryUploadForm");
+
+        statutoryUploadForm?.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const errorMessage = document.getElementById("statutoryUploadError");
+            const submitButton = statutoryUploadForm.querySelector('button[type="submit"]');
+            errorMessage.hidden = true;
+            submitButton.disabled = true;
+
+            try {
+                const response = await fetch(statutoryUploadForm.action, {
+                    method: "POST",
+                    body: new FormData(statutoryUploadForm)
+                });
+
+                if (!response.ok || response.redirected) {
+                    throw new Error(response.redirected
+                        ? "Sign in again, then retry the upload."
+                        : `Upload request failed (HTTP ${response.status}).`);
+                }
+
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.message || "Upload failed.");
+                }
+
+                window.location.reload();
+            } catch (error) {
+                errorMessage.textContent = error instanceof Error ? error.message : "Upload failed.";
+                errorMessage.hidden = false;
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+}

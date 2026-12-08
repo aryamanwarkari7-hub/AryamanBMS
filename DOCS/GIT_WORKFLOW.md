@@ -1,10 +1,8 @@
 # Git Workflow
 
-Use this flow because `bms-system-main` is protected.
+Run these commands from your local repository root. The `bms-system-main` branch is protected.
 
 ```powershell
-cd D:\CODING\ARYAMAN\AryamanBMS\AryamanBMS
-
 git checkout bms-system-main
 git pull origin bms-system-main
 

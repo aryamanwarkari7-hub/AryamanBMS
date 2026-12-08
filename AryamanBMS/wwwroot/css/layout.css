@@ -1,4 +1,4 @@
-﻿/* ==========================================
+/* ==========================================
    APP LAYOUT
 ========================================== */
 
@@ -67,12 +67,54 @@
     margin-bottom: var(--space-2xl);
 }
 
+/* ==========================================
+   UNIFIED WORKSPACE SHELL
+   Aligns headers, KPI grids, cards, and alerts
+   using global spacing tokens.
+   ========================================== */
+
+.workspace-shell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    margin: var(--space-xl);
+    min-width: 0;
+}
+
+.workspace-shell > .module-header,
+.workspace-shell > .dashboard-pulse-grid,
+.workspace-shell > .dashboard-grid,
+.workspace-shell > .main-dashboard-layout,
+.workspace-shell > .detail-page,
+.workspace-shell > .app-card,
+.workspace-shell > .app-alert-info,
+.workspace-shell > .app-alert-warning,
+.workspace-shell > .app-alert-danger,
+.workspace-shell > .app-alert-success {
+    margin: 0;
+}
+
+
+@media (width > 992px) {
+    .app-layout.sidebar-collapsed .sidebar {
+        display: none;
+    }
+
+    .app-layout.sidebar-collapsed .page-content::before {
+        left: 0;
+    }
+}
 
 /* ==========================================
    LAYOUT RESPONSIVENESS
 ========================================== */
 
 @media (max-width: 992px) {
+    .workspace-shell {
+        margin: var(--space-md);
+        gap: var(--space-md);
+    }
+
     .page-content {
         padding: var(--space-lg);
     }

@@ -1,4 +1,4 @@
-﻿/* ==========================================
+/* ==========================================
    TABLE CONTAINER
 ========================================== */
 
@@ -28,28 +28,31 @@
   background:
     linear-gradient(
       180deg,
-      rgba(248, 250, 252, 0.96),
-      rgba(241, 245, 249, 0.96)
-    ),
-    var(--table-th-bg);
+      var(--page-bg) 0%,
+      var(--table-th-bg) 100%
+    );
 }
 
 .app-table th {
-  padding: 14px 16px;
+  padding: 12px 16px;
   text-align: center;
   text-transform: uppercase;
-  font-size: var(--font-sm);
+  font-size: var(--font-xs);
   font-weight: var(--fw-bold);
   color: var(--text-primary);
   border-top: 1px solid var(--border-muted);
-  border-bottom: 1px solid var(--border-muted);
-  border-right: 1px solid var(--border-muted);
+  border-bottom: 2px solid rgba(32, 114, 175, 0.28);
+  border-right: 1px solid var(--border-color);
   white-space: nowrap;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.05em;
 }
 
 .app-table th:first-child {
   border-left: 1px solid var(--border-muted);
+}
+
+.app-table th:last-child {
+  border-right: 1px solid var(--border-muted);
 }
 
 .app-table th.th-group-paid {
@@ -77,35 +80,49 @@
 ========================================== */
 
 .app-table td {
-  padding: 14px 16px;
-  font-size: var(--font-md);
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-muted);
-  border-right: 1px solid var(--border-muted);
+  padding: 13px 16px;
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
   vertical-align: middle;
   background: var(--card-bg);
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .app-table td:first-child {
   border-left: 1px solid var(--border-muted);
 }
 
+.app-table td:last-child {
+  border-right: 1px solid var(--border-muted);
+}
+
 /* ==========================================
    ROW HOVER
 ========================================== */
 
+.app-table:not(.attendance-register) tbody tr:nth-child(even) td {
+  background: var(--page-bg);
+}
+
 .app-table tbody tr {
-  transition:
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .app-table tbody tr:hover td {
-  background: var(--table-row-hover-bg);
+  background: var(--primary-accent-tint);
 }
 
-.app-table tbody tr:hover {
+.app-table tbody tr:hover td:first-child {
   box-shadow: inset 3px 0 0 var(--primary-color);
+}
+
+.app-table tbody tr:last-child td {
+  border-bottom-color: var(--border-muted);
 }
 
 /* ==========================================

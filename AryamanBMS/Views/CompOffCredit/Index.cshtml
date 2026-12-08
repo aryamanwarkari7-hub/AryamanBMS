@@ -1,4 +1,4 @@
-﻿@model IEnumerable<AryamanBMS.Models.CompOffCreditModel>
+@model IEnumerable<AryamanBMS.Models.CompOffCreditModel>
 
 @{
     ViewData["Title"] = "Comp Off Requests";
@@ -6,6 +6,8 @@
     string? dashboardFilterLabel =
         ViewBag.DashboardFilterLabel as string;
 }
+
+<div class="workspace-shell">
 
 <div class="module-header">
 
@@ -64,7 +66,7 @@
         }
         else
         {
-            <div class="table-responsive">
+            <div class="table-responsive-app">
 
                 <table class="app-table">
 
@@ -273,5 +275,7 @@
         }
 
     </div>
+
+</div>
 
 </div>

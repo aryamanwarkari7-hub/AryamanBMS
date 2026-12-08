@@ -398,7 +398,7 @@ namespace AryamanBMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(LeaveApplicationModel leaveApplication)
+        public async Task<IActionResult> Create(LeaveApplicationModel leaveApplication, bool mine = false)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
@@ -531,7 +531,7 @@ namespace AryamanBMS.Controllers
                         TempData["Error"] =
                             "Birthday Leave can only be taken on the employee's birthday or on a later working day within the same financial year.";
 
-                        return RedirectToAction(nameof(Index));
+                        return RedirectToAction(nameof(Index), new { mine = mine ? "true" : null });
                     }
 
                     var birthdayLeaveAlreadyUsed = await _leaveApplicationRepository
@@ -636,7 +636,7 @@ namespace AryamanBMS.Controllers
 
                 TempData["Success"] = "Leave application submitted successfully.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), new { mine = mine ? "true" : null });
             }
 
             await LoadDropdowns();
@@ -1078,26 +1078,16 @@ namespace AryamanBMS.Controllers
 
                     await _attendanceRepository.AddAsync(attendance);
                 }
-                else if (IsAttendanceStatus(existingAttendance.Status, "A", "Absent"))
-                {
-                    existingAttendance.Status = "L";
-                    existingAttendance.AttendanceValue = leaveDayValue;
-                    existingAttendance.LeaveTypeCode = leaveTypeCode;
-                    existingAttendance.Remarks =
-                        $"Absent converted to leave: {BuildLeaveAttendanceRemarks(leaveApplication)}";
-
-                    await _attendanceRepository.UpdateAsync(existingAttendance);
-                }
                 else if (
-                    leaveApplication.IsHalfDay
-                    && IsAttendanceStatus(existingAttendance.Status, "P", "Present")
+                    leaveDayValue >= 1m
+                    && IsAttendanceStatus(existingAttendance.Status, "A", "Absent")
                 )
                 {
                     existingAttendance.Status = "L";
                     existingAttendance.AttendanceValue = leaveDayValue;
                     existingAttendance.LeaveTypeCode = leaveTypeCode;
                     existingAttendance.Remarks =
-                        $"Present converted to half-day leave: {BuildLeaveAttendanceRemarks(leaveApplication)}";
+                        $"Absent converted to leave: {BuildLeaveAttendanceRemarks(leaveApplication)}";
 
                     await _attendanceRepository.UpdateAsync(existingAttendance);
                 }
@@ -1261,7 +1251,8 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> RequestCancellation(
             int id,
             int[]? leaveDayIds,
-            string cancellationReason
+            string cancellationReason,
+            bool requireDaySelection
         )
         {
             var leaveApplication = await _leaveApplicationRepository.GetByIdAsync(id);
@@ -1320,6 +1311,12 @@ namespace AryamanBMS.Controllers
                 TempData["Error"] =
                     "A cancellation request is already pending for this leave application.";
 
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (requireDaySelection && (leaveDayIds == null || leaveDayIds.Length == 0))
+            {
+                TempData["Error"] = "Please select at least one active leave day to cancel.";
                 return RedirectToAction(nameof(Index));
             }
 

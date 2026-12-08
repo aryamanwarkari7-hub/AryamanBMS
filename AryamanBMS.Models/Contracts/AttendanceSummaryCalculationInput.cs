@@ -59,6 +59,7 @@ namespace AryamanBMS.Models
         public DateTime LeaveDate { get; set; }
 
         public decimal DayValue { get; set; }
+        public string Status { get; set; } = "Active";
 
         public decimal PaidDays { get; set; }
     }

@@ -1,4 +1,4 @@
-﻿@model PagedListViewModel<LeaveApplicationModel>
+@model PagedListViewModel<LeaveApplicationModel>
 
 @{
     bool isAdminOrHr = User.IsInRole("Admin") || User.IsInRole("HR");
@@ -24,6 +24,8 @@
     LeaveDashboardSummary? leaveOverview =
         ViewBag.LeaveOverview as LeaveDashboardSummary;
 }
+
+<div class="workspace-shell">
 
 <div class="module-header">
 
@@ -411,18 +413,18 @@
 
                                     <div class="table-actions justify-content-end">
 
-                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn-app btn-primary-app btn-icon"
+                                        <a asp-action="Details" asp-route-id="@item.Id" asp-route-mine="@(isMineView ? "true" : null)" class="btn-app btn-primary-app btn-icon"
                                            title="View details" aria-label="View leave details">
 
                                             <i class="bi bi-eye"></i>
 
                                         </a>
-                                        @if (!isManagementView && item.Status == "Approved" &&
+                                        @if ((!isManagementView || isAdminOrHr) && item.Status == "Approved" &&
                                                               item.CancellationStatus != "Pending" &&
                                                               item.CancellationStatus != "Approved")
                                         {
                                             <button type="button" class="btn-app btn-secondary-app btn-icon"
-                                                    title="Request cancellation" title="Request cancellation"
+                                                    title="Request cancellation"
                                                     aria-label="Request cancellation" data-bs-toggle="modal"
                                                     data-bs-target="#requestCancellationModal-@item.Id">
 
@@ -530,7 +532,7 @@
                         .OrderBy(x => x.LeaveDate)
                         .ToList() ?? new List<LeaveApplicationDayModel>();
 
-                    @if (!isManagementView &&
+                    @if ((!isManagementView || isAdminOrHr) &&
                        item.Status == "Approved" &&
                        item.CancellationStatus != "Pending" &&
                        item.CancellationStatus != "Approved")
@@ -566,6 +568,7 @@
 
                                             @if (activeLeaveDays.Any())
                                             {
+                                                <input type="hidden" name="requireDaySelection" value="true" />
                                                 <label class="form-label">
                                                     Select Leave Days To Cancel
                                                 </label>
@@ -577,7 +580,7 @@
                                                             <label
                                                                 class="app-card app-selectable-card p-3 d-flex align-items-center gap-3 mb-0">
                                                                 <input type="checkbox" name="leaveDayIds" value="@leaveDay.Id"
-                                                                       class="form-check-input mt-0" checked />
+                                                                       class="form-check-input mt-0" />
 
                                                                 <div class="flex-grow-1">
                                                                     <div class="fw-semibold">
@@ -600,7 +603,7 @@
                                             else
                                             {
                                                 <div class="app-alert-info mb-3">
-                                                    Day-wise records will be prepared when this request is submitted.
+                                                    No date breakdown is available. Submitting requests cancellation of all active days.
                                                 </div>
                                             }
 
@@ -850,5 +853,7 @@
         <partial name="_Pagination" model="Model.Pagination" />
 
     </div>
+
+</div>
 
 </div>

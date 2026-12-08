@@ -1,6 +1,7 @@
 @model List<AryamanBMS.Models.AttendanceModel>
 
 @using AryamanBMS.Models
+@using AryamanBMS.ViewModels
 
 @{
     ViewData["Title"] = "My Monthly Attendance";
@@ -17,18 +18,30 @@
             ? year
             : DateTime.Today.Year;
 
-    int totalDays = DateTime.DaysInMonth(selectedYear, selectedMonth);
+    int calendarDays = DateTime.DaysInMonth(selectedYear, selectedMonth);
+    var selectedDate = new DateTime(selectedYear, selectedMonth, 1);
+    var prevMonth = selectedDate.AddMonths(-1);
+    var nextMonth = selectedDate.AddMonths(1);
 
-    int presentCount = Model.Count(a => a.Status == "P");
-    int leaveCount = Model.Count(a => a.Status == "L");
-    int onDutyCount = Model.Count(a => a.Status == "OD");
-    int absentCount = Model.Count(a => a.Status == "A");
-    int holidayCount = Model.Count(a => a.Status == "H");
-    int weekOffCount = Model.Count(a => a.Status == "WO");
+    var summary = ViewBag.MonthlySummary as AttendanceSummaryViewModel;
 
-    int missingCount =
-        ViewBag.MissingDays is int missingDays
-            ? missingDays
+    decimal presentCount = summary?.PresentCount ?? 0m;
+    decimal leaveCount = summary?.LeaveCount ?? 0m;
+    decimal paidLeaveCount = summary?.PaidLeaveCount ?? 0m;
+    decimal unpaidLeaveCount = summary?.UnpaidLeaveCount ?? 0m;
+    decimal onDutyCount = summary?.OnDutyCount ?? 0m;
+    decimal absentCount = summary?.MarkedAbsentCount ?? 0m;
+    decimal holidayCount = summary?.HolidayCount ?? 0m;
+    decimal weekOffCount = summary?.WeekOffCount ?? 0m;
+    decimal missingCount = summary?.MissingDays ?? 0m;
+    decimal payDays = summary?.PayDays ?? 0m;
+    decimal totalUnpaidDays = summary?.TotalUnpaidDays ?? 0m;
+    decimal attendancePct = summary?.AttendancePercentage ?? 0m;
+    decimal totalPeriodDays = summary?.TotalDays > 0m ? summary.TotalDays : calendarDays;
+
+    int expectedDays =
+        ViewBag.ExpectedAttendanceDays is int expDays
+            ? expDays
             : 0;
 
     decimal paidLeaveBalance =
@@ -37,24 +50,15 @@
             : 0m;
 
     double totalWorkingHours = Model.Sum(a => a.WorkingHours);
-
-    int totalMinutes = (int)Math.Round(totalWorkingHours * 60);
-    int totalHours = totalMinutes / 60;
-    int remainingMinutes = totalMinutes % 60;
-
-    string totalWorkingHoursText = totalWorkingHours > 0
-        ? $"{totalHours} hr {remainingMinutes} min"
-        : "-";
-
-    var monthTitle =
-        new DateTime(selectedYear, selectedMonth, 1)
-            .ToString("MMMM yyyy");
+    int workedDaysCount = Model.Count(a => a.WorkingHours > 0);
+    double avgWorkingHours = workedDaysCount > 0 ? totalWorkingHours / workedDaysCount : 0d;
 
     string FormatHours(double hoursValue)
     {
         if (hoursValue <= 0)
         {
             return "-";
+            
         }
 
         var minutes = (int)Math.Round(hoursValue * 60);
@@ -63,232 +67,515 @@
 
         return $"{hrs} hr {mins} min";
     }
+
+    string totalWorkingHoursText = FormatHours(totalWorkingHours);
+    string avgWorkingHoursText = FormatHours(avgWorkingHours);
+    string monthTitle = selectedDate.ToString("MMMM yyyy");
+
+    decimal barDenominator = totalPeriodDays > 0m ? totalPeriodDays : (payDays + totalUnpaidDays);
+    decimal payPctWidth = barDenominator > 0m
+        ? Math.Round(Math.Clamp(payDays / barDenominator * 100m, 0m, 100m), 1)
+        : 0m;
+    decimal unpaidPctWidth = barDenominator > 0m
+        ? Math.Round(Math.Clamp(totalUnpaidDays / barDenominator * 100m, 0m, 100m - payPctWidth), 1)
+        : 0m;
+
+    int allRowCount = Model.Count;
+    int presentRowCount = Model.Count(a => a.Status == "P" || a.Status == "OD");
+    int leaveRowCount = Model.Count(a => a.Status == "L");
+    int offRowCount = Model.Count(a => a.Status == "H" || a.Status == "WO");
+    int issueRowCount = Model.Count(a => a.Status == "A" || a.Status == "M");
+
+    string attendanceBadgeClass = attendancePct >= 90m
+        ? "badge-success"
+        : attendancePct >= 75m
+            ? "badge-info"
+            : "badge-warning";
+
+    string unpaidBadgeClass = totalUnpaidDays <= 0m
+        ? "badge-success"
+        : missingCount > 0m
+            ? "badge-warning"
+            : "badge-danger";
 }
 
-<div class="module-header">
-    <div>
-        <h1 class="module-title">My Monthly Attendance</h1>
-        <p class="module-subtitle">
-            @(employee?.FullName ?? "Employee") - @monthTitle
-        </p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
+}
+
+<div class="monthly-att-shell">
+
+    <!-- Page Header -->
+    <div class="module-header">
+        <div>
+            <h1 class="module-title">My Monthly Attendance</h1>
+            <p class="module-subtitle">
+                @(employee?.FullName ?? "Employee")
+                @if (!string.IsNullOrWhiteSpace(employee?.EmployeeCode))
+                {
+                    <span> · @employee.EmployeeCode</span>
+                }
+                <span> · @monthTitle</span>
+            </p>
+        </div>
+
+        <div class="module-header-actions">
+            <a asp-action="Index"
+               class="btn-app btn-secondary-app">
+                <i class="bi bi-clock"></i>
+                Today
+            </a>
+
+            <a asp-controller="LeaveApplication"
+               asp-action="Create"
+               asp-route-mine="true"
+               class="btn-app btn-secondary-app">
+                <i class="bi bi-calendar-plus"></i>
+                Apply Leave
+            </a>
+
+            <a asp-controller="Employee"
+               asp-action="MyDashboard"
+               class="btn-app btn-primary-app">
+                <i class="bi bi-speedometer2"></i>
+                My Dashboard
+            </a>
+        </div>
     </div>
 
-    <div class="module-header-actions">
-        <a asp-action="Index"
-           class="btn-app btn-secondary-app">
-            <i class="bi bi-clock"></i>
-            Today
-        </a>
+    <!-- Top 4-Card Pulse Summary -->
+    <section class="dashboard-pulse-grid" aria-label="Monthly attendance summary">
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Payable Days</span>
+                <span class="@attendanceBadgeClass">@attendancePct.ToString("0.##")%</span>
+            </div>
+            <div class="dashboard-pulse-value">
+                @payDays.ToString("0.##") <small class="text-muted fw-normal fs-6">/ @totalPeriodDays.ToString("0.##")</small>
+            </div>
+            <div class="dashboard-segmented-bar" aria-hidden="true">
+                <span class="dashboard-segmented-fill bucket-success" style="width: @payPctWidth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                <span class="dashboard-segmented-fill bucket-danger" style="width: @unpaidPctWidth.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+            </div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill pill-success"><strong>@presentCount.ToString("0.##")</strong> Present</span>
+                <span class="dashboard-pulse-pill pill-info"><strong>@onDutyCount.ToString("0.##")</strong> OD</span>
+                <span class="dashboard-pulse-pill"><strong>@holidayCount.ToString("0.##")</strong> Holiday</span>
+                <span class="dashboard-pulse-pill"><strong>@weekOffCount.ToString("0.##")</strong> Week Off</span>
+            </div>
+        </article>
 
-        <a asp-controller="Employee"
-           asp-action="MyDashboard"
-           class="btn-app btn-secondary-app">
-            <i class="bi bi-speedometer2"></i>
-            My Dashboard
-        </a>
-    </div>
-</div>
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Working Hours</span>
+                <span class="badge-neutral">@workedDaysCount logged</span>
+            </div>
+            <div class="dashboard-pulse-value monthly-att-pulse-value-compact">@totalWorkingHoursText</div>
+            <div class="dashboard-pulse-pills">
+                @if (workedDaysCount > 0)
+                {
+                    <span class="dashboard-pulse-pill"><strong>@avgWorkingHoursText</strong> Avg / day</span>
+                }
+                else
+                {
+                    <span class="dashboard-pulse-pill">No check-out hours</span>
+                }
+            </div>
+            <div class="dashboard-chip-links">
+                <a asp-controller="DailyWorkReport"
+                   asp-action="Index"
+                   asp-route-mine="true"
+                   class="dashboard-mini-chip">
+                    <i class="bi bi-journal-text"></i> Work Reports
+                </a>
+            </div>
+        </article>
 
-<div class="app-card mb-3">
-    <div class="card-body">
-        <form method="get">
-            <div class="filter-form-row">
-                <div class="form-group">
-                    <label class="form-label">Month</label>
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">PL Balance (Till Month)</span>
+                <span class="@(leaveCount > 0m ? "badge-warning" : "badge-neutral")">@leaveCount.ToString("0.##") leave</span>
+            </div>
+            <div class="dashboard-pulse-value">@paidLeaveBalance.ToString("0.##")</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill pill-info"><strong>@paidLeaveCount.ToString("0.##")</strong> Paid</span>
+                <span class="dashboard-pulse-pill @(unpaidLeaveCount > 0m ? "pill-danger" : "")"><strong>@unpaidLeaveCount.ToString("0.##")</strong> Unpaid</span>
+            </div>
+            <div class="dashboard-chip-links">
+                <a asp-controller="LeaveApplication"
+                   asp-action="MyPaidLeaveBalance"
+                   class="dashboard-mini-chip">
+                    Passbook
+                </a>
+                <a asp-controller="LeaveApplication"
+                   asp-action="Index"
+                   asp-route-mine="true"
+                   class="dashboard-mini-chip">
+                    My Leaves
+                </a>
+            </div>
+        </article>
 
-                    <select name="month" class="app-select">
-                        @for (int monthNumber = 1; monthNumber <= 12; monthNumber++)
-                        {
-                            var monthName =
-                            new DateTime(2000, monthNumber, 1)
-                            .ToString("MMMM");
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Unpaid &amp; Exceptions</span>
+                <span class="@unpaidBadgeClass">
+                    @(missingCount > 0m ? $"{missingCount:0.##} missing" : totalUnpaidDays > 0m ? "Deducted" : "Clear")
+                </span>
+            </div>
+            <div class="dashboard-pulse-value">@totalUnpaidDays.ToString("0.##")</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill @(absentCount > 0m ? "pill-danger" : "")"><strong>@absentCount.ToString("0.##")</strong> Absent</span>
+                <span class="dashboard-pulse-pill @(missingCount > 0m ? "pill-danger" : "")"><strong>@missingCount.ToString("0.##")</strong> Missing</span>
+                <span class="dashboard-pulse-pill @(unpaidLeaveCount > 0m ? "pill-danger" : "")"><strong>@unpaidLeaveCount.ToString("0.##")</strong> Unpaid Leave</span>
+            </div>
+        </article>
+    </section>
 
-                            if (monthNumber == selectedMonth)
+    <!-- Period Selector & Day Breakdown -->
+    <section class="app-card">
+        <div class="card-body">
+            <form method="get" class="monthly-att-filter-bar">
+                <div class="monthly-att-filter-fields">
+                    <div class="form-group">
+                        <label for="monthSelect" class="form-label">Month</label>
+                        <select id="monthSelect" name="month" class="app-select">
+                            @for (int monthNumber = 1; monthNumber <= 12; monthNumber++)
                             {
-                                <option value="@monthNumber" selected>@monthName</option>
+                                var monthName = new DateTime(2000, monthNumber, 1).ToString("MMMM");
+                                if (monthNumber == selectedMonth)
+                                {
+                                    <option value="@monthNumber" selected>@monthName</option>
+                                }
+                                else
+                                {
+                                    <option value="@monthNumber">@monthName</option>
+                                }
                             }
-                            else
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="yearSelect" class="form-label">Year</label>
+                        <select id="yearSelect" name="year" class="app-select">
+                            @for (int yearValue = DateTime.Today.Year - 5; yearValue <= DateTime.Today.Year + 1; yearValue++)
                             {
-                                <option value="@monthNumber">@monthName</option>
+                                if (yearValue == selectedYear)
+                                {
+                                    <option value="@yearValue" selected>@yearValue</option>
+                                }
+                                else
+                                {
+                                    <option value="@yearValue">@yearValue</option>
+                                }
                             }
-                        }
-                    </select>
+                        </select>
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label">Year</label>
+                <div class="monthly-att-nav-group">
+                    <a asp-action="MyMonthly"
+                       asp-route-month="@prevMonth.Month"
+                       asp-route-year="@prevMonth.Year"
+                       class="btn-app btn-secondary-app btn-sm-app"
+                       title="Previous month (@prevMonth.ToString("MMM yyyy"))">
+                        <i class="bi bi-chevron-left"></i>
+                        @prevMonth.ToString("MMM")
+                    </a>
 
-                    <select name="year" class="app-select">
-                        @for (int yearValue = DateTime.Today.Year - 5;
-                                                yearValue <= DateTime.Today.Year + 1;
-                                                yearValue++)
-                        {
-                            if (yearValue == selectedYear)
-                            {
-                                <option value="@yearValue" selected>@yearValue</option>
-                            }
-                            else
-                            {
-                                <option value="@yearValue">@yearValue</option>
-                            }
-                        }
-                    </select>
-                </div>
+                    <a asp-action="MyMonthly"
+                       asp-route-month="@nextMonth.Month"
+                       asp-route-year="@nextMonth.Year"
+                       class="btn-app btn-secondary-app btn-sm-app"
+                       title="Next month (@nextMonth.ToString("MMM yyyy"))">
+                        @nextMonth.ToString("MMM")
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
 
-                <div class="filter-form-actions">
-                    <button type="submit" class="btn-app btn-primary-app">
+                    <button type="submit" class="btn-app btn-primary-app btn-sm-app">
                         <i class="bi bi-search"></i>
                         Load
                     </button>
                 </div>
+            </form>
+
+            <div class="monthly-att-breakdown-grid" aria-label="Monthly day counts">
+                <div class="monthly-att-metric-tile is-success">
+                    <span>Present</span>
+                    <strong>@presentCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-info">
+                    <span>On Duty</span>
+                    <strong>@onDutyCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-info">
+                    <span>Paid Leave</span>
+                    <strong>@paidLeaveCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-danger">
+                    <span>Unpaid Leave</span>
+                    <strong>@unpaidLeaveCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-danger">
+                    <span>Absent</span>
+                    <strong>@absentCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-neutral">
+                    <span>Week Off</span>
+                    <strong>@weekOffCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-info">
+                    <span>Holidays</span>
+                    <strong>@holidayCount.ToString("0.##")</strong>
+                </div>
+                <div class="monthly-att-metric-tile is-danger">
+                    <span>Missing</span>
+                    <strong>@missingCount.ToString("0.##")</strong>
+                </div>
             </div>
-        </form>
-    </div>
-</div>
 
-<div class="dashboard-grid">
-    <div class="stats-card">
-        <div class="stats-label">Present Days Count</div>
-        <div class="stats-number">@presentCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">On Duty</div>
-        <div class="stats-number">@onDutyCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Leave Days Count</div>
-        <div class="stats-number">@leaveCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Absent Days Count</div>
-        <div class="stats-number">@absentCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Week Off Days Count</div>
-        <div class="stats-number">@weekOffCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Holidays Day Count</div>
-        <div class="stats-number">@holidayCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Missing Days Count</div>
-        <div class="stats-number">@missingCount</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">PL Balance till Month</div>
-        <div class="stats-number">@paidLeaveBalance.ToString("0.##")</div>
-    </div>
-
-    <div class="stats-card">
-        <div class="stats-label">Total Working Hours</div>
-        <div class="stats-number">@totalWorkingHoursText</div>
-    </div>
-</div>
-
-<div class="app-card table-card">
-    <div class="card-header">
-        <h5 class="card-title">Attendance Register - @monthTitle</h5>
-    </div>
-
-    <div class="card-body">
-        @if (!Model.Any())
-        {
-            <div class="empty-state">
-                No attendance found for selected month.
+            <div class="attendance-formula-group monthly-att-formula-row">
+                <div class="attendance-formula-strip">
+                    <i class="bi bi-calculator formula-icon"></i>
+                    <span class="formula-title">Payable:</span>
+                    <span class="formula-body">Present + On Duty + Paid Leave + Holidays + Week Offs</span>
+                </div>
+                <div class="attendance-formula-strip formula-unpaid">
+                    <i class="bi bi-dash-circle formula-icon"></i>
+                    <span class="formula-title">Unpaid:</span>
+                    <span class="formula-body">Absent + Unpaid Leave + Missing</span>
+                </div>
             </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="app-table employee-monthly-attendance-table">
-                    <thead>
-                        <tr>
-                            <th>Dates</th>
-                            <th>Status</th>
-                            <th>Check In</th>
-                            <th>Check Out</th>
-                            <th>Location</th>
-                            <th>Working Hours</th>
-                            <th>Remarks</th>
-                        </tr>
-                    </thead>
+        </div>
+    </section>
 
-                    <tbody>
-                        @foreach (var attendance in Model)
-                        {
+    <!-- Attendance Register Table -->
+    <section class="app-card table-card">
+        <div class="card-header monthly-att-table-header">
+            <div class="card-heading">
+                <h5 class="card-title">Attendance Register - @monthTitle</h5>
+                <span class="card-subtitle">@allRowCount entries · @expectedDays expected working days</span>
+            </div>
+
+            @if (Model.Any())
+            {
+                <div class="monthly-att-status-pills" role="group" aria-label="Filter rows by status">
+                    <button type="button" class="monthly-att-filter-pill is-active" data-status-filter="all">
+                        All <span class="monthly-att-pill-count">@allRowCount</span>
+                    </button>
+                    <button type="button" class="monthly-att-filter-pill" data-status-filter="present">
+                        Present / OD <span class="monthly-att-pill-count">@presentRowCount</span>
+                    </button>
+                    <button type="button" class="monthly-att-filter-pill" data-status-filter="leave">
+                        Leave <span class="monthly-att-pill-count">@leaveRowCount</span>
+                    </button>
+                    <button type="button" class="monthly-att-filter-pill" data-status-filter="off">
+                        Off / Holiday <span class="monthly-att-pill-count">@offRowCount</span>
+                    </button>
+                    <button type="button" class="monthly-att-filter-pill" data-status-filter="issue">
+                        Absent / Missing <span class="monthly-att-pill-count">@issueRowCount</span>
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="card-body">
+            @if (!Model.Any())
+            {
+                <div class="empty-state">
+                    No attendance records found for @monthTitle.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive-app">
+                    <table class="app-table employee-monthly-attendance-table monthly-att-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <strong>
-                                        @attendance.AttendanceDate.ToString("dd-MMM-yyyy")
-                                    </strong>
-                                </td>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Location</th>
+                                <th>Working Hours</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
 
-                                <td>
-                                    @switch (attendance.Status)
-                                    {
-                                        case "P":
-                                            <span class="badge-success">Present</span>
-                                            break;
+                        <tbody id="monthlyAttendanceRows">
+                            @foreach (var attendance in Model)
+                            {
+                                string filterCategory = attendance.Status switch
+                                {
+                                    "P" or "OD" => "present",
+                                    "L" => "leave",
+                                    "H" or "WO" => "off",
+                                    "A" or "M" => "issue",
+                                    _ => "other"
+                                };
 
-                                        case "A":
-                                            <span class="badge-danger">Absent</span>
-                                            break;
+                                string rowAccentClass = attendance.Status switch
+                                {
+                                    "H" or "WO" => "row-off",
+                                    "M" => "row-missing",
+                                    "A" => "row-absent",
+                                    "L" => "row-leave",
+                                    _ => ""
+                                };
 
-                                        case "L":
-                                            <span class="badge-warning">Leave</span>
-                                            break;
+                                bool isHalfDay = attendance.AttendanceValue > 0m && attendance.AttendanceValue < 1m;
+                                string locationIcon = string.Equals(attendance.LocationType, "Site", StringComparison.OrdinalIgnoreCase)
+                                    ? "bi-geo-alt"
+                                    : "bi-building";
 
-                                        case "H":
-                                            <span class="badge-primary">Holiday</span>
-                                            break;
+                                <tr class="@rowAccentClass" data-status-category="@filterCategory">
+                                    <td>
+                                        <div class="monthly-att-date-cell">
+                                            <span class="monthly-att-weekday">@attendance.AttendanceDate.ToString("ddd")</span>
+                                            <strong>@attendance.AttendanceDate.ToString("dd-MMM-yyyy")</strong>
+                                        </div>
+                                    </td>
 
-                                        case "WO":
-                                            <span class="badge-secondary">Week Off</span>
-                                            break;
+                                    <td>
+                                        <div class="monthly-att-status-stack">
+                                            @switch (attendance.Status)
+                                            {
+                                                case "P":
+                                                    <span class="badge-success">Present</span>
+                                                    break;
+                                                case "A":
+                                                    <span class="badge-danger">Absent</span>
+                                                    break;
+                                                case "L":
+                                                    <span class="badge-warning">Leave</span>
+                                                    break;
+                                                case "H":
+                                                    <span class="badge-primary">Holiday</span>
+                                                    break;
+                                                case "WO":
+                                                    <span class="badge-secondary">Week Off</span>
+                                                    break;
+                                                case "OD":
+                                                    <span class="badge-info">On Duty</span>
+                                                    break;
+                                                case "M":
+                                                    <span class="badge-danger">Missing</span>
+                                                    break;
+                                                default:
+                                                    <span class="badge-neutral">@attendance.Status</span>
+                                                    break;
+                                            }
 
-                                        case "OD":
-                                            <span class="badge-info">On Duty</span>
-                                            break;
+                                            @if (isHalfDay)
+                                            {
+                                                <span class="monthly-att-meta-chip is-warning">@attendance.AttendanceValue.ToString("0.#")d</span>
+                                            }
 
-                                        case "M":
-                                            <span class="badge-danger">Missing</span>
-                                            break;
+                                            @if (!string.IsNullOrWhiteSpace(attendance.LeaveTypeCode))
+                                            {
+                                                <span class="monthly-att-meta-chip is-info">@attendance.LeaveTypeCode</span>
+                                            }
 
-                                        default:
-                                            <span>-</span>
-                                            break;
-                                    }
-                            </td>
+                                            @if (attendance.IsOffDayWork)
+                                            {
+                                                <span class="monthly-att-meta-chip is-info">
+                                                    @(string.IsNullOrWhiteSpace(attendance.OffDayType) ? "Off-Day Work" : attendance.OffDayType)
+                                                </span>
+                                            }
+                                        </div>
+                                    </td>
 
-                            <td>@(attendance.CheckInTime?.ToString("hh:mm tt") ?? "-")</td>
-                            <td>@(attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")</td>
+                                    <td class="is-num">@(attendance.CheckInTime?.ToString("hh:mm tt") ?? "-")</td>
 
-                            <td>
-                                @(string.IsNullOrWhiteSpace(attendance.LocationType)
-                                                            ? "-"
-                                                            : attendance.LocationType)
-                                                                                  </td>
-
-                            <td>@FormatHours(attendance.WorkingHours)</td>
-
-                            <td>
-                                @(string.IsNullOrWhiteSpace(attendance.Remarks)
-                                                            ? "-"
-                                                            : attendance.Remarks)
-                        </td>
-                    </tr>
+                                    <td class="is-num">
+                                        @if (attendance.CheckOutTime.HasValue)
+                                        {
+                                            <span>@attendance.CheckOutTime.Value.ToString("hh:mm tt")</span>
                                         }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+
+                                        @if (!string.IsNullOrWhiteSpace(attendance.LateCheckoutRequestStatus))
+                                        {
+                                            string reqChipClass = attendance.LateCheckoutRequestStatus == "Pending"
+                                                ? "is-warning"
+                                                : "is-info";
+                                            <span class="monthly-att-meta-chip @reqChipClass ms-1" title="Late checkout correction status">
+                                                @attendance.LateCheckoutRequestStatus
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(attendance.LocationType))
+                                        {
+                                            <span class="monthly-att-location-pill">
+                                                <i class="bi @locationIcon"></i>
+                                                @attendance.LocationType
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+
+                                    <td class="is-num">@FormatHours(attendance.WorkingHours)</td>
+
+                                    <td class="monthly-att-remarks-cell">
+                                        @(string.IsNullOrWhiteSpace(attendance.Remarks) ? "-" : attendance.Remarks)
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="monthlyAttendanceFilterEmpty" class="empty-state monthly-att-empty-filter" hidden>
+                    No entries match the selected status filter.
+                </div>
+            }
+        </div>
+    </section>
+
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const buttons = document.querySelectorAll('[data-status-filter]');
+            const rows = document.querySelectorAll('#monthlyAttendanceRows tr[data-status-category]');
+            const emptyBox = document.getElementById('monthlyAttendanceFilterEmpty');
+
+            if (!buttons.length || !rows.length) {
+                return;
+            }
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const filter = btn.getAttribute('data-status-filter') || 'all';
+
+                    buttons.forEach(function (b) {
+                        b.classList.toggle('is-active', b === btn);
+                    });
+
+                    let visibleCount = 0;
+                    rows.forEach(function (row) {
+                        const category = row.getAttribute('data-status-category');
+                        const match = filter === 'all' || category === filter;
+                        row.hidden = !match;
+                        if (match) {
+                            visibleCount++;
+                        }
+                    });
+
+                    if (emptyBox) {
+                        emptyBox.hidden = visibleCount > 0;
+                    }
+                });
+            });
+        })();
+    </script>
+}

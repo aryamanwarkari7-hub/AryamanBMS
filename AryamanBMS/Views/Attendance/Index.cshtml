@@ -1,4 +1,4 @@
-﻿@model AryamanBMS.Models.AttendanceModel
+@model AryamanBMS.Models.AttendanceModel
 
 @{
     ViewData["Title"] = "My Attendance";
@@ -67,6 +67,8 @@
         .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
 }
 
+<div class="workspace-shell">
+
 <div class="module-header">
     <div>
         <h1 class="module-title">My Attendance</h1>
@@ -88,29 +90,57 @@
 
 @await Component.InvokeAsync("TodaysBirthdays")
 
-<div class="dashboard-grid">
-    <div class="stats-card">
-        <div class="stats-label">Today Date</div>
-        <div class="stats-number">@today.ToString("dd MMM yyyy")</div>
-    </div>
+<section class="dashboard-pulse-grid" aria-label="Today's attendance summary">
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-head">
+            <span class="dashboard-pulse-label">Today Date</span>
+            <span class="badge-neutral">@today.ToString("ddd")</span>
+        </div>
+        <div class="dashboard-pulse-value">@today.ToString("dd MMM yyyy")</div>
+        <div class="dashboard-pulse-pills">
+            <span class="dashboard-pulse-pill">@today.ToString("MMMM")</span>
+        </div>
+    </article>
 
-    <div class="stats-card">
-        <div class="stats-label">Attendance Status</div>
-        <div class="stats-number">
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-head">
+            <span class="dashboard-pulse-label">Attendance Status</span>
             <span class="@statusBadgeClass">@statusText</span>
         </div>
-    </div>
+        <div class="dashboard-pulse-value">@statusText</div>
+        <div class="dashboard-pulse-pills">
+            <span class="dashboard-pulse-pill @(checkedOut ? "pill-success" : checkedIn ? "pill-info" : "")">
+                @(checkedOut ? "Checked Out" : checkedIn ? "Checked In" : "Not Checked In")
+            </span>
+        </div>
+    </article>
 
-    <div class="stats-card">
-        <div class="stats-label">Check In Time</div>
-        <div class="stats-number">@FormatTime(Model?.CheckInTime)</div>
-    </div>
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-head">
+            <span class="dashboard-pulse-label">Check In Time</span>
+            <span class="badge-neutral">@(string.IsNullOrWhiteSpace(Model?.LocationType) ? "-" : Model!.LocationType)</span>
+        </div>
+        <div class="dashboard-pulse-value">@FormatTime(Model?.CheckInTime)</div>
+        <div class="dashboard-pulse-pills">
+            <span class="dashboard-pulse-pill">
+                Check Out: <strong>@FormatTime(Model?.CheckOutTime)</strong>
+            </span>
+        </div>
+    </article>
 
-    <div class="stats-card">
-        <div class="stats-label">Total Working Hours</div>
-        <div class="stats-number">@FormatWorkingHours(Model?.WorkingHours)</div>
-    </div>
-</div>
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-head">
+            <span class="dashboard-pulse-label">Working Hours</span>
+            <span class="@(dwrDone ? "badge-success" : "badge-warning")">@(dwrDone ? "DWR Done" : "DWR Pending")</span>
+        </div>
+        <div class="dashboard-pulse-value">@FormatWorkingHours(Model?.WorkingHours)</div>
+        <div class="dashboard-pulse-pills">
+            <span class="dashboard-pulse-pill @(dwrDone ? "pill-success" : "pill-warning")">
+                @(dwrDone ? "Report submitted" : "Submit DWR to check out")
+            </span>
+        </div>
+    </article>
+</section>
 
 <div class="main-dashboard-layout attendance-main-layout">
 
@@ -365,6 +395,8 @@
             </div>
         </div>
     </div>
+
+</div>
 
 </div>
 

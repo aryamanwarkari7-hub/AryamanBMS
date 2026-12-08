@@ -1,4 +1,4 @@
-﻿@Html.AntiForgeryToken()
+@Html.AntiForgeryToken()
 @model List<AryamanBMS.Models.HolidayModel>
 
 @{
@@ -169,6 +169,8 @@
         transform: scale(1.03);
     }
 </style>
+
+<div class="workspace-shell">
 
 <div class="module-header">
     <div>
@@ -485,6 +487,8 @@
             <partial name="_Pagination" model="pagination" />
         }
     </div>
+</div>
+
 </div>
 
 <script>

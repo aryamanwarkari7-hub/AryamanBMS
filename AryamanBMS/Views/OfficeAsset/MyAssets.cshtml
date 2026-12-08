@@ -1,8 +1,10 @@
-﻿@model IEnumerable<AryamanBMS.Models.OfficeAssetModel>
+@model IEnumerable<AryamanBMS.Models.OfficeAssetModel>
 
 @{
     ViewData["Title"] = "My Assigned Assets";
 }
+
+<div class="workspace-shell">
 
 <div class="module-header">
 
@@ -31,7 +33,7 @@
         }
         else
         {
-            <div class="table-responsive">
+            <div class="table-responsive-app">
 
                 <table class="app-table">
 
@@ -67,7 +69,17 @@
                                 </td>
                                 <td>@(asset.SerialNumber ?? "-")</td>
                                 <td>
-                                    <span class="status-badge">
+                                    @{
+                                        string assetBadgeClass = asset.Status switch
+                                        {
+                                            "Assigned" => "badge-info",
+                                            "Available" => "badge-success",
+                                            "Under Maintenance" => "badge-warning",
+                                            "Retired" or "Disposed" => "badge-danger",
+                                            _ => "badge-neutral"
+                                        };
+                                    }
+                                    <span class="@assetBadgeClass">
                                         @asset.Status
                                     </span>
                                 </td>
@@ -90,5 +102,7 @@
         }
 
     </div>
+
+</div>
 
 </div>

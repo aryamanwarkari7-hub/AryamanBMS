@@ -6,6 +6,8 @@ namespace AryamanBMS.Services.Interface
     {
         Task<List<AttendanceSummaryViewModel>> GetMonthlySummaryAsync(
             int month,
-            int year);
+            int year,
+            int? employeeId = null
+        );
     }
 }

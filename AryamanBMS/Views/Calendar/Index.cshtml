@@ -1,9 +1,11 @@
-﻿@{
+@{
     bool isMyCalendar = Context.Request.Query["mine"] == "true";
     ViewData["Title"] = isMyCalendar ? "My Calendar" : "Calendar";
 }
 
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet" />
+
+<div class="workspace-shell">
 
 <div class="module-header">
     <div>
@@ -88,6 +90,8 @@
                  data-personal-only="@(ViewBag.PersonalOnly == true ? "true" : "false")"></div>
         </div>
     </div>
+</div>
+
 </div>
 
 @if (User.IsInRole("Admin") || User.IsInRole("HR") || User.IsInRole("Master"))

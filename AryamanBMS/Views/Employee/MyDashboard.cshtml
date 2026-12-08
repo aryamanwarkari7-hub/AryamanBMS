@@ -1,4 +1,4 @@
-﻿@model AryamanBMS.ViewModels.EmployeeMyDashboardViewModel
+@model AryamanBMS.ViewModels.EmployeeMyDashboardViewModel
 
 @{
     ViewData["Title"] = "My Dashboard";
@@ -63,8 +63,8 @@
             <div class="dashboard-pulse-value">
                 @(Model.Attendance.CheckInTime?.ToString("hh:mm tt") ?? "Not Checked In")
             </div>
-            <div class="dashboard-pulse-sub">
-                Check Out: @(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill">Check Out: <strong>@(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")</strong></span>
             </div>
             <div class="dashboard-chip-links">
                 <a asp-controller="Attendance" asp-action="Index" class="dashboard-mini-chip">Attendance</a>
@@ -77,7 +77,9 @@
                 <span class="badge-neutral">Today</span>
             </div>
             <div class="dashboard-pulse-value">@workingHoursText</div>
-            <div class="dashboard-pulse-sub">Logged shift duration</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill">Logged shift duration</span>
+            </div>
             <div class="dashboard-chip-links">
                 <a asp-controller="DailyWorkReport" asp-action="Index" asp-route-mine="true"
                    class="dashboard-mini-chip">Work Reports</a>
@@ -93,8 +95,13 @@
                 @(isPermanent ? Model.Leave.CurrentBalance.ToString("0.##") :
                 Model.Leave.AvailableCompOff.ToString("0.##"))
             </div>
-            <div class="dashboard-pulse-sub">
-                @Model.Leave.PendingApplications pending · @Model.Leave.ApprovedThisMonth approved this month
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill @(Model.Leave.PendingApplications > 0 ? "pill-warning" : "")">
+                    <strong>@Model.Leave.PendingApplications</strong> pending
+                </span>
+                <span class="dashboard-pulse-pill pill-success">
+                    <strong>@Model.Leave.ApprovedThisMonth</strong> approved
+                </span>
             </div>
             <div class="dashboard-chip-links">
                 @if (isPermanent)
@@ -102,7 +109,7 @@
                     <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance"
                        class="dashboard-mini-chip">Passbook</a>
                 }
-                <a asp-controller="LeaveApplication" asp-action="Apply" class="dashboard-mini-chip">Apply Leave</a>
+                <a asp-controller="LeaveApplication" asp-action="Create" asp-route-mine="true" class="dashboard-mini-chip">Apply Leave</a>
             </div>
         </article>
 
@@ -119,9 +126,13 @@
                 }
             </div>
             <div class="dashboard-pulse-value">@openTasksCount</div>
-            <div class="dashboard-pulse-sub">
-                @Model.AssignedTasks.Count total assigned · @Model.UpcomingMeetings.Count
-                meetings
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill">
+                    <strong>@Model.AssignedTasks.Count</strong> assigned
+                </span>
+                <span class="dashboard-pulse-pill pill-info">
+                    <strong>@Model.UpcomingMeetings.Count</strong> meetings
+                </span>
             </div>
             <div class="dashboard-chip-links">
                 <a asp-controller="EmployeeProject" asp-action="MyTasks" class="dashboard-mini-chip">My Tasks</a>
@@ -177,7 +188,7 @@
                         <p class="card-subtitle">Balances, pending approvals and comp-off credits</p>
                     </div>
                 </div>
-                <a asp-controller="LeaveApplication" asp-action="Apply" class="btn-app btn-primary-app btn-sm-app">
+                <a asp-controller="LeaveApplication" asp-action="Create" asp-route-mine="true" class="btn-app btn-primary-app btn-sm-app">
                     <i class="bi bi-plus-lg"></i> Apply Leave
                 </a>
             </div>

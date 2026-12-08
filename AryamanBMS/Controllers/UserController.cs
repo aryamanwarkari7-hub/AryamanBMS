@@ -253,7 +253,7 @@ namespace AryamanBMS.Controllers
                 await NotifyUserAsync(
                     user.Id,
                     "Account Created",
-                    "Your Aryaman BMS account has been created.",
+                    $"Your {ProductBrand.Name} account has been created.",
                     "UserCreated",
                     "User",
                     0,

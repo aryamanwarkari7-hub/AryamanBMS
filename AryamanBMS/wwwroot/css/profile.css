@@ -55,7 +55,7 @@
     }
 
     .profile-photo.profile-photo-initials {
-        display: grid !important;
+        display: grid;
         place-items: center;
         line-height: 1;
         text-align: center;

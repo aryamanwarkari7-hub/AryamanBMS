@@ -1,0 +1,323 @@
+@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
+
+<div class="dashboard-grid">
+
+    <div class="stats-card">
+        <div class="stats-label">Employees</div>
+        <div class="stats-number">@Model.Count</div>
+    </div>
+
+    <div class="stats-card">
+        <div class="stats-label">Present</div>
+        <div class="stats-number">@Model.Sum(x => x.PresentCount).ToString("0.##")</div>
+    </div>
+
+    <div class="stats-card">
+        <div class="stats-label">Payable Days</div>
+        <div class="stats-number">@Model.Sum(x => x.PayDays).ToString("0.##")</div>
+    </div>
+
+    <div class="stats-card">
+        <div class="stats-label">Absent</div>
+        <div class="stats-number">@Model.Sum(x => x.AbsentCount).ToString("0.##")</div>
+    </div>
+
+    <div class="stats-card">
+        <div class="stats-label">Missing</div>
+        <div class="stats-number">@Model.Sum(x => x.MissingDays).ToString("0.##")</div>
+    </div>
+
+    <div class="stats-card">
+        <div class="stats-label">Unpaid Days</div>
+        <div class="stats-number">@Model.Sum(x => x.TotalUnpaidDays).ToString("0.##")</div>
+    </div>
+
+</div>
+
+<div class="app-card mb-3">
+
+    <div class="card-header">
+        <h5 class="card-title">
+            Summary Filter
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <form method="get">
+
+            <div class="filter-form-row">
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Month
+                    </label>
+
+                    <select name="month" class="app-select">
+
+                        @for (int month = 1; month <= 12; month++)
+                        {
+                            var monthName =
+                            new DateTime(2000, month, 1)
+                            .ToString("MMMM");
+
+                            if (month == ViewBag.Month)
+                            {
+                                <option value="@month" selected>
+                                    @monthName
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@month">
+                                    @monthName
+                                </option>
+                            }
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Year
+                    </label>
+
+                    <select name="year" class="app-select">
+
+                        @for (int year = DateTime.Today.Year - 2;
+                                                year <= DateTime.Today.Year + 2;
+                                                year++)
+                        {
+                            if (year == ViewBag.Year)
+                            {
+                                <option value="@year" selected>
+                                    @year
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@year">
+                                    @year
+                                </option>
+                            }
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="filter-form-actions">
+
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-search"></i>
+                        Load
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<div class="app-card table-card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            Attendance Summary · @ViewBag.Month/@ViewBag.Year
+        </h5>
+    </div>
+
+    <div class="card-body">
+        <details class="attendance-summary-help mb-3">
+            <summary>How days are counted</summary>
+            <div class="attendance-summary-guide">
+                <div class="attendance-summary-rule attendance-summary-rule-payable">
+                    <strong>Payable days</strong>
+                    <span>Present + on duty + paid leave + holidays + weekly offs</span>
+                </div>
+                <div class="attendance-summary-rule attendance-summary-rule-unpaid">
+                    <strong>Unpaid days</strong>
+                    <span>Unpaid leave + absent + missing attendance</span>
+                </div>
+                <div class="attendance-summary-rule">
+                    <strong>Half-day leave</strong>
+                    <span>The remaining half can count as present, absent, or on duty.</span>
+                </div>
+            </div>
+        </details>
+
+        @if (Model.Count == 0)
+        {
+            <p class="mb-0">No attendance summary is available for the selected month.</p>
+        }
+        else
+        {
+            <div class="table-responsive-app">
+                <table class="app-table attendance-summary-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-start">Employee</th>
+                            <th scope="col" class="text-end th-group-paid">Present</th>
+                            <th scope="col" class="text-end th-group-paid">On Duty</th>
+                            <th scope="col" class="text-end th-group-paid">Paid Leave</th>
+                            <th scope="col" class="text-end th-group-unpaid">Absent</th>
+                            <th scope="col" class="text-end attendance-summary-th-missing">Missing</th>
+                            <th scope="col" class="text-end th-group-summary">Payable Days</th>
+                            <th scope="col" class="text-end th-group-unpaid">Unpaid Days</th>
+                            <th scope="col" class="text-end">Breakdown</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var employee in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@employee.EmployeeName</strong>
+                                    <small class="d-block text-muted">@employee.EmployeeCode</small>
+                                </td>
+
+                                <td class="text-end">
+                                    <span class="@(employee.PresentCount > 0 ? "badge-success" : "text-muted")">
+                                        @employee.PresentCount.ToString("0.##")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="@(employee.OnDutyCount > 0 ? "badge-success" : "text-muted")">
+                                        @employee.OnDutyCount.ToString("0.##")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="@(employee.PaidLeaveCount > 0 ? "badge-success" : "text-muted")">
+                                        @employee.PaidLeaveCount.ToString("0.##")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="@(employee.MarkedAbsentCount > 0 ? "badge-danger" : "text-muted")">
+                                        @employee.MarkedAbsentCount.ToString("0.##")
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    @if (employee.MissingDays > 0)
+                                    {
+                                        <span class="badge-warning">@employee.MissingDays.ToString("0.##")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>0</span>
+                                    }
+                                </td>
+
+                                <td class="text-end">
+                                    <strong class="badge-info">@employee.PayDays.ToString("0.##")</strong>
+                                </td>
+
+                                <td class="text-end">
+                                    @if (employee.TotalUnpaidDays > 0)
+                                    {
+                                        <span class="badge-danger">@employee.TotalUnpaidDays.ToString("0.##")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>0</span>
+                                    }
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn-app btn-secondary-app" data-bs-toggle="modal"
+                                            data-bs-target="#attendanceDays-@employee.EmployeeId"
+                                            aria-label="View breakdown for @employee.EmployeeName">
+                                        View breakdown
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @foreach (var employee in Model)
+{
+    <div class="modal fade"
+         id="attendanceDays-@employee.EmployeeId"
+         tabindex="-1"
+         aria-labelledby="attendanceDaysTitle-@employee.EmployeeId"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content attendance-days-dialog">
+    <div class="modal-header attendance-days-header">
+        <div>
+            <h5 class="modal-title" id="attendanceDaysTitle-@employee.EmployeeId">
+                @employee.EmployeeName
+            </h5>
+            <p class="attendance-days-meta mb-0">
+                @employee.EmployeeCode · @ViewBag.Month/@ViewBag.Year
+            </p>
+        </div>
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close"></button>
+    </div>
+
+    <div class="modal-body attendance-days-body">
+        <dl class="attendance-days-totals">
+            <div class="attendance-days-total">
+                <dt>Payable days</dt>
+                <dd>@employee.PayDays.ToString("0.##")</dd>
+            </div>
+            <div class="attendance-days-total">
+                <dt>Unpaid days</dt>
+                <dd>@employee.TotalUnpaidDays.ToString("0.##")</dd>
+            </div>
+            <div class="attendance-days-total">
+                <dt>Missing</dt>
+                <dd>@employee.MissingDays.ToString("0.##")</dd>
+            </div>
+        </dl>
+
+        <div class="attendance-days-breakdowns">
+    <section class="attendance-days-card">
+        <h6>Payable breakdown</h6>
+
+        <dl class="attendance-days-metrics">
+            <div><dt>Present</dt><dd>@employee.PresentCount.ToString("0.##")</dd></div>
+            <div><dt>On duty</dt><dd>@employee.OnDutyCount.ToString("0.##")</dd></div>
+            <div><dt>Paid leave</dt><dd>@employee.PaidLeaveCount.ToString("0.##")</dd></div>
+            <div><dt>Holidays</dt><dd>@employee.HolidayCount.ToString("0.##")</dd></div>
+            <div><dt>Weekly offs</dt><dd>@employee.WeekOffCount.ToString("0.##")</dd></div>
+        </dl>
+    </section>
+
+    <section class="attendance-days-card">
+        <h6>Unpaid breakdown</h6>
+
+        <dl class="attendance-days-metrics">
+            <div><dt>Unpaid leave</dt><dd>@employee.UnpaidLeaveCount.ToString("0.##")</dd></div>
+            <div><dt>Absent</dt><dd>@employee.MarkedAbsentCount.ToString("0.##")</dd></div>
+            <div class="@(employee.MissingDays > 0 ? "attendance-days-metric-warning" : "")">
+                <dt>Missing</dt>
+                <dd>@employee.MissingDays.ToString("0.##")</dd>
+            </div>
+        </dl>
+    </section>
+</div>
+
+        <div class="attendance-days-footer">
+            <span>Calendar days in period <strong>@employee.TotalDays.ToString("0.##")</strong></span>
+            <span>Working-day attendance <strong>@(employee.AttendancePercentage.ToString("0.##"))%</strong></span>
+        </div>
+    </div>
+</div>
+        </div>
+    </div>
+}
+        }
+    </div>
+</div>

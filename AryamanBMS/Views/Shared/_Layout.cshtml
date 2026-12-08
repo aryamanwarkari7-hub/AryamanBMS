@@ -14,7 +14,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-    <title>@ViewData["Title"] - AryamanBMS</title>
+    <title>@ViewData["Title"] - @ProductBrand.Name</title>
     @*Bootsrap*@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     @*Bootsrap Icons*@
@@ -66,6 +66,14 @@
         <partial name="_Sidebar" />
         <div class="sidebar-backdrop" data-sidebar-close></div>
 
+        <button class="desktop-sidebar-toggle"
+        type="button"
+        aria-controls="appSidebar"
+        aria-expanded="true"
+        aria-label="Hide navigation"
+        data-desktop-sidebar-toggle>
+    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+</button>
 
         <div class="main-content">
 

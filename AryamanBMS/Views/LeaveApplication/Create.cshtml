@@ -212,7 +212,7 @@
                 </div>
 
                 <div class="card-body">
-                    <form asp-action="Create" method="post">
+                    <form asp-action="Create" asp-route-mine="@(Context.Request.Query["mine"] == "true" ? "true" : null)" method="post">
 
                         @Html.AntiForgeryToken()
 

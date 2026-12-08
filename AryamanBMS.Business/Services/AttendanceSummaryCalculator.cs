@@ -105,70 +105,42 @@ namespace AryamanBMS.Business.Services
                         continue;
                     }
 
-                    // 3. On Duty
-                    if (IsStatus(attendance?.Status, "OD", "On Duty", "OnDuty"))
+                    var approvedLeave = employee.ApprovedLeaves
+                        .Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
+                        .Select(l => GetApprovedLeaveForDate(l, date))
+                        .ToList();
+                    decimal approvedDayValue = Math.Min(1m, approvedLeave.Sum(l => l.DayValue));
+                    bool isOnDuty = IsStatus(attendance?.Status, "OD", "On Duty", "OnDuty");
+                    bool isPresent = IsStatus(attendance?.Status, "P", "Present");
+
+                    if (isOnDuty && (attendanceValue >= 1m || approvedDayValue >= 1m))
                     {
                         onDutyCount += attendanceValue;
+                        markedAbsentCount += 1m - attendanceValue;
                         continue;
                     }
+                    bool isAbsent = IsStatus(attendance?.Status, "A", "Absent");
 
-                    // 3b. Full-day Present in Attendance overrides overlapping Leave
-                    if (IsStatus(attendance?.Status, "P", "Present") && attendanceValue >= 1m)
+                    // A full Present record can override a full leave day, while half leave
+                    // still uses the documented half-present/half-leave split.
+                    if (isPresent && attendanceValue >= 1m && approvedDayValue >= 1m)
                     {
                         presentCount += 1m;
                         continue;
                     }
 
-                    // 4. Approved Leaves & Leave Status
-                    var dateApprovedLeaves = employee
-                        .ApprovedLeaves.Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
-                        .ToList();
-
-                    bool hasApprovedLeave =
-                        dateApprovedLeaves.Any() || IsStatus(attendance?.Status, "L", "Leave");
-
-                    if (hasApprovedLeave)
+                    if (approvedDayValue > 0m || IsStatus(attendance?.Status, "L", "Leave"))
                     {
-                        decimal leaveDayValue = dateApprovedLeaves.Any()
-                            ? Math.Min(1m, dateApprovedLeaves.Sum(l => GetLeaveDayValue(l, date)))
+                        decimal leaveDayValue = approvedDayValue > 0m
+                            ? approvedDayValue
                             : attendanceValue;
-
                         leaveCount += leaveDayValue;
 
-                        if (dateApprovedLeaves.Any())
+                        if (approvedDayValue > 0m)
                         {
-                            decimal paidLeaveValue = dateApprovedLeaves.Sum(l =>
-                            {
-                                decimal dateLeaveValue = GetLeaveDayValue(l, date);
-
-                                var matchedDays = l
-                                    .LeaveDays.Where(d => d.LeaveDate.Date == date)
-                                    .ToList();
-
-                                if (matchedDays.Any())
-                                {
-                                    return Math.Min(
-                                        dateLeaveValue,
-                                        matchedDays.Sum(d => d.PaidDays)
-                                    );
-                                }
-
-                                if (l.PaidDays <= 0)
-                                {
-                                    return 0m;
-                                }
-
-                                decimal paidRatio =
-                                    l.NumberOfDays <= 0 ? 0m : l.PaidDays / l.NumberOfDays;
-
-                                return Math.Min(
-                                    dateLeaveValue,
-                                    Math.Round(dateLeaveValue * paidRatio, 2)
-                                );
-                            });
-
-                            paidLeaveValue = Math.Min(paidLeaveValue, leaveDayValue);
-
+                            decimal paidLeaveValue = Math.Min(
+                                leaveDayValue, approvedLeave.Sum(l => l.PaidDays)
+                            );
                             paidLeaveCount += paidLeaveValue;
                             unpaidLeaveCount += leaveDayValue - paidLeaveValue;
                         }
@@ -182,9 +154,13 @@ namespace AryamanBMS.Business.Services
                         if (leaveDayValue < 1m)
                         {
                             decimal remainingHalf = 1m - leaveDayValue;
-                            if (IsStatus(attendance?.Status, "A", "Absent"))
+                            if (isAbsent)
                             {
                                 markedAbsentCount += remainingHalf;
+                            }
+                            else if (isOnDuty)
+                            {
+                                onDutyCount += remainingHalf;
                             }
                             else
                             {
@@ -195,8 +171,15 @@ namespace AryamanBMS.Business.Services
                         continue;
                     }
 
+                    if (isOnDuty)
+                    {
+                        onDutyCount += attendanceValue;
+                        markedAbsentCount += 1m - attendanceValue;
+                        continue;
+                    }
+
                     // 5. Present
-                    if (IsStatus(attendance?.Status, "P", "Present"))
+                    if (isPresent)
                     {
                         presentCount += attendanceValue;
                         if (attendanceValue < 1m)
@@ -208,7 +191,7 @@ namespace AryamanBMS.Business.Services
                     }
 
                     // 6. Marked Absent
-                    if (IsStatus(attendance?.Status, "A", "Absent"))
+                    if (isAbsent)
                     {
                         markedAbsentCount += attendanceValue;
 
@@ -289,17 +272,30 @@ namespace AryamanBMS.Business.Services
             return summaries;
         }
 
-        private static decimal GetLeaveDayValue(
-            AttendanceSummaryLeaveInput leaveApplication,
+        private static (decimal DayValue, decimal PaidDays) GetApprovedLeaveForDate(
+            AttendanceSummaryLeaveInput leave,
             DateTime date
         )
         {
-            if (leaveApplication.IsHalfDay && leaveApplication.FromDate.Date == date.Date)
+            if (leave.LeaveDays.Count > 0)
             {
-                return 0.5m;
+                var days = leave.LeaveDays.Where(d =>
+                    d.LeaveDate.Date == date
+                    && (d.Status == "Active" || d.Status == "CancellationRequested")
+                ).ToList();
+
+                decimal dayValue = days.Sum(d => d.DayValue);
+                return (dayValue, Math.Min(dayValue, days.Sum(d => d.PaidDays)));
             }
 
-            return 1m;
+            if (leave.NumberOfDays <= 0m)
+            {
+                return (0m, 0m);
+            }
+
+            decimal legacyDayValue = leave.IsHalfDay ? 0.5m : 1m;
+            decimal paidRatio = Math.Clamp(leave.PaidDays / leave.NumberOfDays, 0m, 1m);
+            return (legacyDayValue, Math.Round(legacyDayValue * paidRatio, 2));
         }
 
         private static decimal NormalizeDayValue(decimal value)

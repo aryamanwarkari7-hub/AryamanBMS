@@ -4,6 +4,7 @@
     ViewData["Title"] = "Daily Work Reports";
     bool isAdminOrManager = ViewBag.IsAdminOrManager == true;
     bool isMine = ViewBag.IsMine == true;
+
     bool IsRealIssue(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
@@ -15,270 +16,467 @@
             && !t.Equals("Nil", StringComparison.OrdinalIgnoreCase)
             && !t.Equals("No", StringComparison.OrdinalIgnoreCase);
     }
+
+    var reportList = Model ?? new List<DailyWorkReportModel>();
+    int totalReports = reportList.Count;
+    decimal totalPlannedHours = reportList.Sum(r => r.TotalPlannedHours);
+    decimal totalActualHours = reportList.Sum(r => r.TotalActualHours);
+    decimal hoursVariance = totalActualHours - totalPlannedHours;
+
+    int totalIssues = reportList.Sum(r =>
+        (r.WorkDetails ?? new List<DailyWorkReportDetailModel>()).Count(d => IsRealIssue(d.Issues)));
+    int reportsWithIssues = reportList.Count(r =>
+        (r.WorkDetails ?? new List<DailyWorkReportDetailModel>()).Any(d => IsRealIssue(d.Issues)));
+    int distinctProjectCount = reportList
+        .SelectMany(r => r.WorkDetails ?? new List<DailyWorkReportDetailModel>())
+        .Select(d => d.ProjectName)
+        .Where(p => !string.IsNullOrWhiteSpace(p))
+        .Distinct()
+        .Count();
+    int totalNextDayTasks = reportList.Sum(r => r.NextDayPlans?.Count ?? 0);
+
+    var today = DateTime.Today;
+    int diffToMonday = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+    var weekStart = today.AddDays(-diffToMonday);
+    var monthStart = new DateTime(today.Year, today.Month, 1);
+
+    bool hasTodayReport = reportList.Any(r => r.ReportDate.Date == today);
+    bool canCheckOutToday = ViewBag.CanCheckOutToday == true;
 }
 
-<div class="module-header">
-    <div>
-        <h1 class="module-title">DAILY WORK REPORTS</h1>
-        <p class="module-subtitle">Track daily activity logs, hours logged, and upcoming planning.</p>
+<div class="workspace-shell">
+
+    <div class="module-header">
+        <div>
+            <h1 class="module-title">@(isMine ? "My Daily Work Reports" : "Daily Work Reports")</h1>
+            <p class="module-subtitle">Track daily activity logs, hours logged, and upcoming planning.</p>
+        </div>
+        <div class="module-header-actions">
+            <a asp-action="ExportExcel"
+               asp-route-fromDate="@ViewBag.FromDate"
+               asp-route-toDate="@ViewBag.ToDate"
+               asp-route-employeeId="@ViewBag.SelectedEmployeeId"
+               asp-route-projectId="@ViewBag.SelectedProjectId"
+               class="btn-app btn-success-app">
+                <i class="bi bi-file-earmark-excel"></i> Export to Excel
+            </a>
+
+            <a asp-action="Create"
+               asp-route-mine="@(isMine ? "true" : null)"
+               class="btn-app btn-primary-app">
+                <i class="bi bi-plus-circle"></i> New Daily Report
+            </a>
+        </div>
     </div>
-    <div class="module-header-actions">
-        <a asp-action="ExportExcel" asp-route-fromDate="@ViewBag.FromDate" asp-route-toDate="@ViewBag.ToDate"
-           asp-route-employeeId="@ViewBag.SelectedEmployeeId" asp-route-projectId="@ViewBag.SelectedProjectId"
-           class="btn-app btn-success-app">
-            <i class="bi bi-file-earmark-excel"></i> Export to Excel
-        </a>
 
-        <a asp-action="Create" asp-route-mine="@(isMine ? "true" : null)" class="btn-app btn-primary-app">
-            <i class="bi bi-plus-circle"></i> New Daily Report
-        </a>
-    </div>
-</div>
-
-<!-- Filters -->
-<div class="app-card mb-3">
-    <div class="card-body p-3">
-        <form method="get" class="filter-row">
-            @if (isMine)
-            {
-                <input type="hidden" name="mine" value="true" />
-            }
-
-            <div class="form-group filter-field">
-                <label class="form-label">From Date</label>
-                <input type="date" name="fromDate" value="@ViewBag.FromDate" class="app-input" />
+    <!-- Top 4-Card Pulse Summary -->
+    <section class="dashboard-pulse-grid" aria-label="Daily work report summary">
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Reports Logged</span>
+                <span class="badge-info">@distinctProjectCount projects</span>
             </div>
-
-            <div class="form-group filter-field">
-                <label class="form-label">To Date</label>
-                <input type="date" name="toDate" value="@ViewBag.ToDate" class="app-input" />
+            <div class="dashboard-pulse-value">@totalReports</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill"><strong>@totalNextDayTasks</strong> Next-day tasks</span>
             </div>
+        </article>
 
-            @if (isAdminOrManager && ViewBag.Employees != null)
-            {
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Actual Hours</span>
+                <span class="@(hoursVariance >= 0 ? "badge-success" : "badge-warning")">
+                    @(hoursVariance >= 0 ? "+" : "")@hoursVariance.ToString("0.##") hrs
+                </span>
+            </div>
+            <div class="dashboard-pulse-value">@totalActualHours.ToString("0.##") <small class="text-muted fw-normal fs-6">hrs</small></div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill pill-info"><strong>@totalPlannedHours.ToString("0.##")</strong> Planned hrs</span>
+            </div>
+        </article>
+
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Issues / Blockers</span>
+                <span class="@(totalIssues > 0 ? "badge-danger" : "badge-success")">
+                    @(totalIssues > 0 ? $"{totalIssues} flagged" : "Clear")
+                </span>
+            </div>
+            <div class="dashboard-pulse-value">@totalIssues</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill @(reportsWithIssues > 0 ? "pill-danger" : "")">
+                    <strong>@reportsWithIssues</strong> Reports with issues
+                </span>
+            </div>
+        </article>
+
+        <article class="app-card dashboard-pulse-card">
+            <div class="dashboard-pulse-head">
+                <span class="dashboard-pulse-label">Today's Status</span>
+                <span class="@(hasTodayReport || canCheckOutToday ? "badge-success" : "badge-warning")">
+                    @(hasTodayReport || canCheckOutToday ? "Submitted" : "Pending")
+                </span>
+            </div>
+            <div class="dashboard-pulse-value">@today.ToString("dd MMM")</div>
+            <div class="dashboard-pulse-pills">
+                <span class="dashboard-pulse-pill @(canCheckOutToday ? "pill-success" : "")">
+                    @(canCheckOutToday ? "Check-out unlocked" : hasTodayReport ? "Logged today" : "Not logged yet")
+                </span>
+            </div>
+        </article>
+    </section>
+
+    <!-- Filters -->
+    <div class="app-card">
+        <div class="card-body">
+            <form method="get" class="filter-row">
+                @if (isMine)
+                {
+                    <input type="hidden" name="mine" value="true" />
+                }
+
                 <div class="form-group filter-field">
-                    <label class="form-label">Employee</label>
-                    <select name="employeeId" class="app-select">
-                        <option value="">All Employees</option>
-                        @foreach (var emp in ViewBag.Employees)
-                        {
-                            <option value="@emp.Id" selected="@(ViewBag.SelectedEmployeeId == emp.Id)">@emp.Name</option>
-                        }
-                    </select>
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="fromDate" value="@ViewBag.FromDate" class="app-input" />
                 </div>
-            }
 
-            @if (ViewBag.Projects != null)
-            {
                 <div class="form-group filter-field">
-                    <label class="form-label">Project</label>
-                    <select name="projectId" class="app-select">
-                        <option value="">All Projects</option>
-                        @foreach (var p in ViewBag.Projects)
-                        {
-                            <option value="@p.Id" selected="@(ViewBag.SelectedProjectId == p.Id)">@p.ProjectName</option>
-                        }
-                    </select>
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="toDate" value="@ViewBag.ToDate" class="app-input" />
                 </div>
-            }
 
-            <div class="filter-actions d-flex gap-2">
-                <button type="submit" class="btn-app btn-primary-app">
-                    <i class="bi bi-filter"></i> Apply Filter
-                </button>
-                <a asp-action="Index" asp-route-mine="@(isMine ? "true" : null)" class="btn-app btn-secondary-app"
-                   title="Reset all filters">
-                    <i class="bi bi-arrow-clockwise"></i> Reset
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Unified Register Table (Matches Photo 1 Exactly) -->
-<div class="app-card table-card">
-    <div class="card-header">
-        <h5 class="card-title">Daily Work Report Register</h5>
-
-        @if (ViewBag.CanCheckOutToday == true)
-        {
-            <form asp-controller="Attendance" asp-action="CheckOut" method="post" class="d-inline"
-                  onsubmit="return confirm('Are you sure you want to check out now? Your checkout time will be recorded as the current time.');">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn-app btn-danger-app">
-                    <i class="bi bi-box-arrow-right"></i> Check Out Now
-                </button>
-            </form>
-        }
-    </div>
-
-    <div class="card-body">
-        @if (Model == null || !Model.Any())
-        {
-            <div class="empty-state py-5 text-center">
-                <i class="bi bi-calendar-x fs-1 text-muted d-block mb-3"></i>
-                <p class="mb-0 text-muted">No daily work reports found for selected criteria.</p>
-            </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="app-table">
-                    <thead>
-                        <tr>
-                            <th class="dwr-col-date">Date</th>
-                            @if (isAdminOrManager)
+                @if (isAdminOrManager && ViewBag.Employees != null)
+                {
+                    <div class="form-group filter-field">
+                        <label class="form-label">Employee</label>
+                        <select name="employeeId" class="app-select">
+                            <option value="">All Employees</option>
+                            @foreach (var emp in ViewBag.Employees)
                             {
-                                <th class="dwr-col-emp">Employee</th>
+                                <option value="@emp.Id" selected="@(ViewBag.SelectedEmployeeId == emp.Id)">@emp.Name</option>
                             }
-                            <th class="dwr-col-project">Projects</th>
-                            <th>Activities Logged</th>
-                            <th class="dwr-col-hours text-center">Planned Hours</th>
-                            <th class="dwr-col-hours text-center">Actual Hours</th>
-                            <th class="dwr-col-priority text-center">Tomorrow's Plan</th>
-                            <th class="dwr-col-issues text-center">Issues / Blockers</th>
-                            <th class="dwr-col-hours text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var report in Model.OrderByDescending(r => r.ReportDate))
-                        {
-                            var details = report.WorkDetails ?? new List<DailyWorkReportDetailModel>();
-                            var distinctProjects = details
-                                .Select(d => d.ProjectName)
-                                .Where(p => !string.IsNullOrWhiteSpace(p))
-                                .Distinct()
-                                .ToList();
+                        </select>
+                    </div>
+                }
 
-                            var hasIssues = details.Any(d => IsRealIssue(d.Issues));
-                            var issueCount = details.Count(d => IsRealIssue(d.Issues));
+                @if (ViewBag.Projects != null)
+                {
+                    <div class="form-group filter-field">
+                        <label class="form-label">Project</label>
+                        <select name="projectId" class="app-select">
+                            <option value="">All Projects</option>
+                            @foreach (var p in ViewBag.Projects)
+                            {
+                                <option value="@p.Id" selected="@(ViewBag.SelectedProjectId == p.Id)">@p.ProjectName</option>
+                            }
+                        </select>
+                    </div>
+                }
 
+                <div class="filter-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-filter"></i> Apply Filter
+                    </button>
+                    <a asp-action="Index"
+                       asp-route-mine="@(isMine ? "true" : null)"
+                       class="btn-app btn-secondary-app"
+                       title="Reset all filters">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </a>
+                </div>
+            </form>
+
+            <div class="dashboard-chip-links mt-3 pt-2 border-top">
+                <a asp-action="Index"
+                   asp-route-mine="@(isMine ? "true" : null)"
+                   asp-route-fromDate="@today.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@today.ToString("yyyy-MM-dd")"
+                   asp-route-employeeId="@ViewBag.SelectedEmployeeId"
+                   asp-route-projectId="@ViewBag.SelectedProjectId"
+                   class="dashboard-mini-chip">Today</a>
+                <a asp-action="Index"
+                   asp-route-mine="@(isMine ? "true" : null)"
+                   asp-route-fromDate="@weekStart.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@today.ToString("yyyy-MM-dd")"
+                   asp-route-employeeId="@ViewBag.SelectedEmployeeId"
+                   asp-route-projectId="@ViewBag.SelectedProjectId"
+                   class="dashboard-mini-chip">This Week</a>
+                <a asp-action="Index"
+                   asp-route-mine="@(isMine ? "true" : null)"
+                   asp-route-fromDate="@monthStart.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@today.ToString("yyyy-MM-dd")"
+                   asp-route-employeeId="@ViewBag.SelectedEmployeeId"
+                   asp-route-projectId="@ViewBag.SelectedProjectId"
+                   class="dashboard-mini-chip">This Month</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Table -->
+    <div class="app-card table-card">
+        <div class="card-header">
+            <div class="card-heading">
+                <h5 class="card-title">Daily Work Report Register</h5>
+                <span class="card-subtitle">@totalReports report(s) · @totalActualHours.ToString("0.##") actual hrs</span>
+            </div>
+
+            <div class="card-actions">
+                @if (reportList.Any())
+                {
+                    <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter reports">
+                        <button type="button" class="badge-primary border-0" data-dwr-filter="all" style="cursor:pointer;">
+                            All (@totalReports)
+                        </button>
+                        <button type="button" class="badge-neutral border-0" data-dwr-filter="issues" style="cursor:pointer;">
+                            Issues (@reportsWithIssues)
+                        </button>
+                    </div>
+                }
+
+                @if (canCheckOutToday)
+                {
+                    <form asp-controller="Attendance"
+                          asp-action="CheckOut"
+                          method="post"
+                          class="d-inline"
+                          onsubmit="return confirm('Are you sure you want to check out now? Your checkout time will be recorded as the current time.');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-app btn-danger-app btn-sm-app">
+                            <i class="bi bi-box-arrow-right"></i> Check Out Now
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="card-body">
+            @if (!reportList.Any())
+            {
+                <div class="empty-state">
+                    No daily work reports found for selected criteria.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive-app">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <strong>@report.ReportDate.ToString("dd-MMM-yyyy")</strong>
-                                </td>
-
+                                <th class="dwr-col-date text-start">Date</th>
                                 @if (isAdminOrManager)
                                 {
-                                    <td>
-                                        <strong>@(report.Employee != null ? $"{report.Employee.FirstName}                                {report.Employee.LastName}" : "Employee")</strong>
-                                    </td>
+                                    <th class="dwr-col-emp text-start">Employee</th>
                                 }
+                                <th class="dwr-col-project text-start">Projects</th>
+                                <th class="text-start">Activities Logged</th>
+                                <th class="dwr-col-hours">Planned</th>
+                                <th class="dwr-col-hours">Actual</th>
+                                <th class="dwr-col-priority">Tomorrow's Plan</th>
+                                <th class="dwr-col-issues">Issues / Blockers</th>
+                                <th class="dwr-col-hours text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dwrRegisterRows">
+                            @foreach (var report in reportList.OrderByDescending(r => r.ReportDate))
+                            {
+                                var details = report.WorkDetails ?? new List<DailyWorkReportDetailModel>();
+                                var distinctProjects = details
+                                    .Select(d => d.ProjectName)
+                                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                                    .Distinct()
+                                    .ToList();
 
-                                <td>
-                                    @if (distinctProjects.Any())
-                                    {
-                                        foreach (var proj in distinctProjects)
-                                        {
-                                            <span class="badge-neutral mb-1">@proj</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">-</span>
-                                    }
-                                </td>
+                                var hasIssues = details.Any(d => IsRealIssue(d.Issues));
+                                var issueCount = details.Count(d => IsRealIssue(d.Issues));
+                                decimal rowVariance = report.TotalActualHours - report.TotalPlannedHours;
+                                bool canModify = isAdminOrManager || report.ReportDate.Date >= DateTime.Today;
 
-                                <td>
-                                    @if (report.WorkDetails != null && report.WorkDetails.Any())
-                                    {
-                                        <div class="d-flex flex-column gap-1">
-                                            @foreach (var detail in report.WorkDetails.Take(2))
-                                            {
-                                                <div>
-                                                    <strong class="text-dark">@detail.Activity</strong>
-                                                    @if (!string.IsNullOrWhiteSpace(detail.Description))
-                                                    {
-                                                        <small
-                                                        class="text-muted d-block text-truncate dwr-desc-truncate">@detail.Description</small>
-                                                    }
-                                                </div>
-                                            }
-                                            @if (report.WorkDetails.Count > 2)
-                                            {
-                                                <small class="text-primary fw-semibold">+@(report.WorkDetails.Count - 2) more...</small>
-                                            }
+                                <tr data-has-issues="@(hasIssues ? "true" : "false")">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge-neutral">@report.ReportDate.ToString("ddd")</span>
+                                            <strong>@report.ReportDate.ToString("dd-MMM-yyyy")</strong>
                                         </div>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">-</span>
-                                    }
-                                </td>
+                                    </td>
 
-                                <td class="text-center text-muted">
-                                    @report.TotalPlannedHours.ToString("N2") hrs
-                                </td>
-
-                                <td class="text-center">
-                                    <strong class="text-success">@report.TotalActualHours.ToString("N2") hrs</strong>
-                                </td>
-
-                                <td class="text-center">
-                                    @if (report.NextDayPlans != null && report.NextDayPlans.Any())
+                                    @if (isAdminOrManager)
                                     {
-                                        <span class="badge-info">@report.NextDayPlans.Count Tasks</span>
+                                        <td>
+                                            <strong>@(report.Employee != null ? $"{report.Employee.FirstName} {report.Employee.LastName}" : "Employee")</strong>
+                                        </td>
                                     }
-                                    else
-                                    {
-                                        <span class="text-muted">-</span>
-                                    }
-                                </td>
 
-                                <td class="text-center">
-                                    @if (hasIssues)
-                                    {
-                                        <span class="badge-danger">
-                                            <i class="bi bi-exclamation-triangle me-1"></i> @issueCount Issue(s)
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">-</span>
-                                    }
-                                </td>
-
-                                <td class="text-end">
-                                    @{
-                                        bool canModify = isAdminOrManager || report.ReportDate.Date >= DateTime.Today;
-                                    }
-                                    <div class="table-actions">
-                                        <a asp-action="Details" asp-route-id="@report.DailyWorkReportId"
-                                           asp-route-mine="@(isMine ? "true" : null)" class="btn-app btn-icon btn-primary-app"
-                                           title="View Details">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        @if (canModify)
+                                    <td>
+                                        @if (distinctProjects.Any())
                                         {
-                                            <a asp-action="Edit" asp-route-id="@report.DailyWorkReportId"
-                                               asp-route-mine="@(isMine ? "true" : null)"
-                                               class="btn-app btn-icon btn-secondary-app" title="Edit">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <form asp-action="Delete" asp-route-id="@report.DailyWorkReportId"
-                                                  asp-route-mine="@(isMine ? "true" : null)" method="post"
-                                                  onsubmit="return confirm('Delete this daily report?');" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn-app btn-icon btn-danger-app" title="Delete">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach (var proj in distinctProjects)
+                                                {
+                                                    <span class="badge-neutral">@proj</span>
+                                                }
+                                            </div>
                                         }
                                         else
                                         {
-                                            <span class="btn-app btn-icon btn-secondary-app disabled"
-                                                  title="Locked — Contact Admin to edit"
-                                                  aria-label="Locked — Contact Admin to edit">
-                                                <i class="bi bi-lock"></i>
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (details.Any())
+                                        {
+                                            <div class="d-flex flex-column gap-1">
+                                                @foreach (var detail in details.Take(2))
+                                                {
+                                                    <div>
+                                                        <strong>@detail.Activity</strong>
+                                                        @if (!string.IsNullOrWhiteSpace(detail.Description))
+                                                        {
+                                                            <small class="text-muted d-block text-truncate dwr-desc-truncate">@detail.Description</small>
+                                                        }
+                                                    </div>
+                                                }
+                                                @if (details.Count > 2)
+                                                {
+                                                    <small class="text-primary fw-semibold">+@(details.Count - 2) more...</small>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center text-muted">
+                                        @report.TotalPlannedHours.ToString("N2") hrs
+                                    </td>
+
+                                    <td class="text-center">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <span class="badge-success">@report.TotalActualHours.ToString("N2") hrs</span>
+                                            @if (rowVariance != 0m)
+                                            {
+                                                <small class="@(rowVariance > 0m ? "text-success" : "text-warning") fw-semibold">
+                                                    (@(rowVariance > 0m ? "+" : "")@rowVariance.ToString("0.#")h)
+                                                </small>
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <td class="text-center">
+                                        @if (report.NextDayPlans != null && report.NextDayPlans.Any())
+                                        {
+                                            <span class="badge-info">@report.NextDayPlans.Count Tasks</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-center">
+                                        @if (hasIssues)
+                                        {
+                                            <span class="badge-danger">
+                                                <i class="bi bi-exclamation-triangle me-1"></i> @issueCount Issue(s)
                                             </span>
                                         }
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end">
+                                        <div class="table-actions">
+                                            <a asp-action="Details"
+                                               asp-route-id="@report.DailyWorkReportId"
+                                               asp-route-mine="@(isMine ? "true" : null)"
+                                               class="btn-app btn-icon btn-primary-app"
+                                               title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (canModify)
+                                            {
+                                                <a asp-action="Edit"
+                                                   asp-route-id="@report.DailyWorkReportId"
+                                                   asp-route-mine="@(isMine ? "true" : null)"
+                                                   class="btn-app btn-icon btn-secondary-app"
+                                                   title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <form asp-action="Delete"
+                                                      asp-route-id="@report.DailyWorkReportId"
+                                                      asp-route-mine="@(isMine ? "true" : null)"
+                                                      method="post"
+                                                      onsubmit="return confirm('Delete this daily report?');"
+                                                      class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn-app btn-icon btn-danger-app" title="Delete">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="btn-app btn-icon btn-secondary-app disabled"
+                                                      title="Locked — Contact Admin to edit"
+                                                      aria-label="Locked — Contact Admin to edit">
+                                                    <i class="bi bi-lock"></i>
+                                                </span>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="dwrFilterEmpty" class="empty-state mt-3" hidden>
+                    No reports with flagged issues in this period.
+                </div>
+            }
+        </div>
     </div>
+
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const buttons = document.querySelectorAll('[data-dwr-filter]');
+            const rows = document.querySelectorAll('#dwrRegisterRows tr[data-has-issues]');
+            const emptyBox = document.getElementById('dwrFilterEmpty');
+
+            if (!buttons.length || !rows.length) {
+                return;
+            }
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const mode = btn.getAttribute('data-dwr-filter');
+
+                    buttons.forEach(function (b) {
+                        const active = b === btn;
+                        b.classList.toggle('badge-primary', active);
+                        b.classList.toggle('badge-neutral', !active);
+                    });
+
+                    let visible = 0;
+                    rows.forEach(function (row) {
+                        const hasIssues = row.getAttribute('data-has-issues') === 'true';
+                        const show = mode === 'all' || hasIssues;
+                        row.hidden = !show;
+                        if (show) visible++;
+                    });
+
+                    if (emptyBox) {
+                        emptyBox.hidden = visible > 0;
+                    }
+                });
+            });
+        })();
+    </script>
+}
