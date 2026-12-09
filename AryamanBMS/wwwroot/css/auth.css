@@ -41,6 +41,8 @@
         transform: translate(-50%, -50%);
     }
 
+
+
 .login-brand-content {
     position: relative;
     z-index: 1;
@@ -764,4 +766,93 @@
 
 .login-device-id {
     max-width: 120px;
+}
+
+
+.login-brand-panel-signin::after {
+    content: none;
+}
+
+.login-brand-panel-signin .login-brand-content {
+    display: grid;
+    width: 100%;
+    gap: clamp(24px, 4vh, 44px);
+    padding-top: 0;
+    transform: none;
+}
+
+.signin-brand-logo {
+    display: block;
+    width: min(100%, 560px);
+    height: auto;
+}
+
+.login-brand-panel-signin .login-brand-text h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2vw, 1.75rem);
+    line-height: 1.2;
+    display:flex;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.signin-brand-card {
+    display: grid;
+    gap: clamp(1rem, 3vh, 1.75rem);
+    padding: clamp(1rem, 2.6vw, 2.25rem);
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: var(--radius-lg);
+    background: rgb(255 255 255 / 3%);
+}
+
+.signin-brand-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.signin-brand-features li {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
+    padding: clamp(0.75rem, 1.4vw, 1.125rem);
+    border: 1px solid rgb(255 255 255 / 13%);
+    border-radius: var(--radius-md);
+    background: #1d293a;
+}
+
+@media (hover: hover) {
+    .signin-brand-features li:hover {
+        background-color: #243347;
+        border-color: rgb(242 139 36 / 45%);
+        box-shadow: 0 4px 12px rgb(8 15 29 / 18%);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .signin-brand-features li {
+        transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+}
+
+.signin-brand-features i {
+    margin-bottom: 0.25rem;
+    color: #f28b24;
+    font-size: 1.375rem;
+    line-height: 1;
+}
+
+.signin-brand-features strong {
+    color: #fff;
+    font-size: 0.875rem;
+    line-height: 1.35;
+}
+
+.signin-brand-features span {
+    color: #cbd5e1;
+    font-size: 0.8125rem;
+    line-height: 1.45;
 }

@@ -7,48 +7,37 @@
 
 <div class="auth-page corporate-login">
 
-    <section class="login-brand-panel" aria-label="Enterprise Branding">
+    <section class="login-brand-panel login-brand-panel-signin" aria-label="Product branding">
         <div class="login-brand-content">
+            <img src="~/images/aryaman_combined_dark.svg"
+                 asp-append-version="true"
+                 alt="Aryaman Technologies"
+                 class="signin-brand-logo" />
 
-            <div class="login-logo-wrap">
-                <img src="~/images/aryaman_logo.svg"
-                     asp-append-version="true"
-                     alt="Aryaman Technologies Logo"
-                     class="login-logo" />
-            </div>
-
-            <div class="login-brand-text">
-                <p class="login-eyebrow">
-                    @ProductBrand.CompanyName
-                </p>
-                <h1>
-                    @ProductBrand.Name
-                </h1>
-                <p class="login-copy">
-                    Secure unified access for HR workflows, payroll cycles, attendance tracking, master employee matrices, projects, and automated operations.
-                </p>
-            </div>
-
-            <div class="login-highlights">
-                <div>
-                    <i class="bi bi-shield-check" aria-hidden="true"></i>
-                    <span>Role-based access</span>
+            <div class="signin-brand-card">
+                <div class="login-brand-text">
+                    <h1>Company Workspace</h1>
                 </div>
-                <div>
-                    <i class="bi bi-people" aria-hidden="true"></i>
-                    <span>Employee lifecycle</span>
-                </div>
-                <div>
-                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-                    <span>Operational visibility</span>
-                </div>
-            </div>
 
+                <ul class="signin-brand-features">
+                    <li>
+                        <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                        <strong>Attendance &amp; Leave</strong>
+                        <span>Check your hours and request leave.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-wallet2" aria-hidden="true"></i>
+                        <strong>Payroll</strong>
+                        <span>View your payslips and salary history.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-kanban" aria-hidden="true"></i>
+                        <strong>Projects</strong>
+                        <span>See your assignments and update tasks.</span>
+                    </li>
+                </ul>
+            </div>
         </div>
-        <a href="#loginPanel" class="mobile-scroll-cue" aria-label="Continue to sign in">
-    <span>Continue to sign in</span>
-    <i class="bi bi-arrow-down-short"></i>
-</a>
     </section>
 
     <main class="login-form-panel" id="loginPanel">
