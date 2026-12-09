@@ -5,9 +5,10 @@
 ========================================== */
 
 .exec-dashboard-shell {
+  --exec-dashboard-gutter: var(--space-xl);
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-xl);
   min-width: 0;
   max-width: 100%;
 }
@@ -93,8 +94,14 @@
 }
 
 /* Executive Pulse Strip */
+.exec-dashboard-shell > .dashboard-pulse-grid {
+  gap: var(--space-lg);
+  margin: 0 var(--exec-dashboard-gutter);
+}
+
 .exec-dashboard-shell .dashboard-pulse-card {
   position: relative;
+  margin: 0;
   transition:
     transform var(--transition-fast),
     border-color var(--transition-fast);
@@ -512,6 +519,14 @@
   color: var(--text-primary);
 }
 
+.exec-dashboard-shell > .main-dashboard-layout {
+  margin-inline: var(--exec-dashboard-gutter);
+}
+
+.exec-dashboard-shell > .main-dashboard-layout > .app-card {
+  margin: 0;
+}
+
 /* 2-column section row & compact bar-card grid */
 .exec-two-col-row {
   display: grid;
@@ -538,7 +553,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-inline: var(--space-xl);
+  margin-inline: var(--exec-dashboard-gutter);
 }
 
 .exec-hub-back {
@@ -710,8 +725,8 @@
 }
 
 @media (max-width: 992px) {
-  .exec-hub-bar {
-    margin-inline: var(--space-md);
+  .exec-dashboard-shell {
+    --exec-dashboard-gutter: var(--space-md);
   }
 
   .exec-dashboard-shell .dashboard-finance-card .dashboard-visual-row,

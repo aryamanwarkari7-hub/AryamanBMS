@@ -52,93 +52,94 @@
     @await Component.InvokeAsync("TodaysBirthdays")
 
     <!-- Top 4-Card Pulse Strip -->
-    <section class="dashboard-pulse-grid" aria-label="My daily summary">
-        <article class="app-card dashboard-pulse-card">
-            <div class="dashboard-pulse-head">
-                <span class="dashboard-pulse-label">Today's Attendance</span>
-                <span class="@(isPresent ? "badge-success" : "badge-warning")">
-                    @(isPresent ? "Present" : Model.Attendance.Status)
+   <section class="dashboard-pulse-grid" aria-label="My daily summary">
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-label">Today's Attendance</div>
+        <div class="dashboard-pulse-value">
+            @if (Model.Attendance.CheckInTime.HasValue)
+            {
+                <span>@Model.Attendance.CheckInTime.Value.ToString("hh:mm tt")</span>
+            }
+            else if (string.IsNullOrWhiteSpace(Model.Attendance.Status) ||
+                     string.Equals(Model.Attendance.Status, "Not Marked", StringComparison.OrdinalIgnoreCase))
+            {
+                <span>Not checked in</span>
+            }
+            else
+            {
+                <span>@(isPresent ? "Present" : Model.Attendance.Status)</span>
+            }
+        </div>
+
+        <div class="dashboard-pulse-pills">
+            @if (Model.Attendance.CheckOutTime.HasValue)
+            {
+                <span class="dashboard-pulse-pill">
+                    Checked out <strong>@Model.Attendance.CheckOutTime.Value.ToString("hh:mm tt")</strong>
                 </span>
-            </div>
-            <div class="dashboard-pulse-value">
-                @(Model.Attendance.CheckInTime?.ToString("hh:mm tt") ?? "Not Checked In")
-            </div>
-            <div class="dashboard-pulse-pills">
-                <span class="dashboard-pulse-pill">Check Out: <strong>@(Model.Attendance.CheckOutTime?.ToString("hh:mm tt") ?? "-")</strong></span>
-            </div>
-            <div class="dashboard-chip-links">
-                <a asp-controller="Attendance" asp-action="Index" class="dashboard-mini-chip">Attendance</a>
-            </div>
-        </article>
+            }
 
-        <article class="app-card dashboard-pulse-card">
-            <div class="dashboard-pulse-head">
-                <span class="dashboard-pulse-label">Working Hours</span>
-                <span class="badge-neutral">Today</span>
-            </div>
-            <div class="dashboard-pulse-value">@workingHoursText</div>
-            <div class="dashboard-pulse-pills">
-                <span class="dashboard-pulse-pill">Logged shift duration</span>
-            </div>
-            <div class="dashboard-chip-links">
-                <a asp-controller="DailyWorkReport" asp-action="Index" asp-route-mine="true"
-                   class="dashboard-mini-chip">Work Reports</a>
-            </div>
-        </article>
+            <a asp-controller="Attendance"
+               asp-action="Index"
+               class="dashboard-mini-chip">View attendance</a>
+        </div>
+    </article>
 
-        <article class="app-card dashboard-pulse-card">
-            <div class="dashboard-pulse-head">
-                <span class="dashboard-pulse-label">@(isPermanent ? "Paid Leave Balance" : "Available Comp Off")</span>
-                <span class="badge-info">@(isPermanent ? "Earned" : "Credits")</span>
-            </div>
-            <div class="dashboard-pulse-value">
-                @(isPermanent ? Model.Leave.CurrentBalance.ToString("0.##") :
-                Model.Leave.AvailableCompOff.ToString("0.##"))
-            </div>
-            <div class="dashboard-pulse-pills">
-                <span class="dashboard-pulse-pill @(Model.Leave.PendingApplications > 0 ? "pill-warning" : "")">
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-label">Working Hours Today</div>
+        <div class="dashboard-pulse-value">
+            @(Model.Attendance.WorkingHours > 0 ? workingHoursText : "No hours logged")
+        </div>
+
+        <div class="dashboard-pulse-pills">
+            <a asp-controller="DailyWorkReport"
+               asp-action="Index"
+               asp-route-mine="true"
+               class="dashboard-mini-chip">Work reports</a>
+        </div>
+    </article>
+
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-label">
+            @(isPermanent ? "Paid Leave Balance (Till Date)" : "Available Comp Off")
+        </div>
+        <div class="dashboard-pulse-value">
+            @((isPermanent ? Model.Leave.CurrentBalance : Model.Leave.AvailableCompOff).ToString("0.##")) days
+        </div>
+
+        <div class="dashboard-pulse-pills">
+            @if (Model.Leave.PendingApplications > 0)
+            {
+                <span class="dashboard-pulse-pill pill-warning">
                     <strong>@Model.Leave.PendingApplications</strong> pending
                 </span>
-                <span class="dashboard-pulse-pill pill-success">
-                    <strong>@Model.Leave.ApprovedThisMonth</strong> approved
-                </span>
-            </div>
-            <div class="dashboard-chip-links">
-                @if (isPermanent)
-                {
-                    <a asp-controller="LeaveApplication" asp-action="MyPaidLeaveBalance"
-                       class="dashboard-mini-chip">Passbook</a>
-                }
-                <a asp-controller="LeaveApplication" asp-action="Create" asp-route-mine="true" class="dashboard-mini-chip">Apply Leave</a>
-            </div>
-        </article>
+            }
 
-        <article class="app-card dashboard-pulse-card">
-            <div class="dashboard-pulse-head">
-                <span class="dashboard-pulse-label">Open Tasks</span>
-                @if (overdueTasksCount > 0)
-                {
-                    <span class="badge-danger">@overdueTasksCount overdue</span>
-                }
-                else
-                {
-                    <span class="badge-success">On track</span>
-                }
-            </div>
-            <div class="dashboard-pulse-value">@openTasksCount</div>
-            <div class="dashboard-pulse-pills">
-                <span class="dashboard-pulse-pill">
-                    <strong>@Model.AssignedTasks.Count</strong> assigned
+            <a asp-controller="LeaveApplication"
+               asp-action="Create"
+               asp-route-mine="true"
+               class="dashboard-mini-chip">Apply leave</a>
+        </div>
+    </article>
+
+    <article class="app-card dashboard-pulse-card">
+        <div class="dashboard-pulse-label">Open Tasks</div>
+        <div class="dashboard-pulse-value">@openTasksCount</div>
+
+        <div class="dashboard-pulse-pills">
+            @if (overdueTasksCount > 0)
+            {
+                <span class="dashboard-pulse-pill pill-danger">
+                    <strong>@overdueTasksCount</strong> overdue
                 </span>
-                <span class="dashboard-pulse-pill pill-info">
-                    <strong>@Model.UpcomingMeetings.Count</strong> meetings
-                </span>
-            </div>
-            <div class="dashboard-chip-links">
-                <a asp-controller="EmployeeProject" asp-action="MyTasks" class="dashboard-mini-chip">My Tasks</a>
-            </div>
-        </article>
-    </section>
+            }
+
+            <a asp-controller="EmployeeProject"
+               asp-action="MyTasks"
+               class="dashboard-mini-chip">My tasks</a>
+        </div>
+    </article>
+</section>
 
     <!-- Row 1: Today + Leave & Comp Off -->
     <div class="exec-two-col-row">
