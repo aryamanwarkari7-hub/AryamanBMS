@@ -17,240 +17,119 @@
 <div class="module-header">
     <div>
         <h1 class="module-title">@employee.FullName</h1>
-        <p class="module-subtitle">
-            Employee profile, employment information and documents
-        </p>
+
+        <div class="module-subtitle d-flex flex-wrap align-items-center gap-2">
+            @if (!string.IsNullOrWhiteSpace(employee.EmployeeCode))
+            {
+                <span class="badge-neutral">
+                    <strong> @employee.EmployeeCode</strong>
+                </span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(employee.Designation?.DesignationName))
+            {
+                <span class="badge-info">@employee.Designation.DesignationName</span>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(employee.Department?.DepartmentName))
+            {
+                <span class="badge-neutral">@employee.Department.DepartmentName</span>
+            }
+
+            <span class="@employeeStatusClass">@employeeStatusText</span>
+        </div>
     </div>
 
     <div class="module-header-actions">
         <a asp-action="MyDashboard" class="btn-app btn-secondary-app">
-            <i class="bi bi-speedometer2"></i>
-            My Dashboard
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Back to Dashboard
         </a>
     </div>
 </div>
 
 <div class="detail-page">
 
-    <div class="detail-summary-grid">
-        <div class="detail-summary-item">
-            <div class="detail-summary-label">Employee Code</div>
-            <div class="detail-summary-value">@employee.EmployeeCode</div>
-        </div>
+    @{
+        (string Title, string EmptyMessage, (string Label, string? Value)[] Fields)[] profileCards =
+        [
+            ("Personal Information", "No personal details on file.",
+        [
+            ("Gender", employee.Gender),
+            ("Date of Birth", employee.DateOfBirth?.ToString("dd-MMM-yyyy"))
+        ]),
+        ("Employment Information", "No employment details on file.",
+        [
+            ("Joining Date", employee.JoiningDate.ToString("dd-MMM-yyyy")),
+            ("Employment Type", employee.EmploymentType)
+        ]),
+        ("Contact Information", "No contact details on file.",
+        [
+            ("Mobile Number", employee.MobileNumber),
+            ("Personal Email", employee.PersonalEmail),
+            ("Official Email", employee.OfficialEmail)
+        ]),
+        ("Emergency Contact", "No emergency contact on file.",
+        [
+            ("Contact Name", employee.EmergencyContact),
+            ("Contact Number", employee.EmergencyPhone)
+        ]),
+        ("Addresses", "No addresses on file.",
+        [
+            ("Permanent Address", FullAddress(
+                employee.PermanentAddress, employee.City, employee.State, employee.PinCode)),
+            ("Local Address", FullAddress(
+                employee.LocalAddress, employee.LocalCity, employee.LocalState, employee.LocalPinCode))
+        ]),
+        ("Statutory Information", "No statutory details on file.",
+        [
+            ("Aadhaar Number", employee.AadhaarNo),
+            ("PAN Number", employee.PanNo),
+            ("UAN Number", employee.UanNo),
+            ("ESIC Number", employee.EsicNo)
+        ])
+        ];
+    }
 
-        <div class="detail-summary-item">
-            <div class="detail-summary-label">Department</div>
-            <div class="detail-summary-value">
-                @(employee.Department?.DepartmentName ?? "-")
-            </div>
-        </div>
+    <div class="detail-grid-2 detail-grid-balanced align-items-start">
+        @foreach (var card in profileCards)
+        {
+            var visibleFields = card.Fields
+                .Where(field => !string.IsNullOrWhiteSpace(field.Value) && field.Value.Trim() != "-")
+                .ToList();
 
-        <div class="detail-summary-item">
-            <div class="detail-summary-label">Designation</div>
-            <div class="detail-summary-value">
-                @(employee.Designation?.DesignationName ?? "-")
-            </div>
-        </div>
-
-        <div class="detail-summary-item">
-            <div class="detail-summary-label">Status</div>
-            <div class="detail-summary-value">
-                <span class="@employeeStatusClass">@employeeStatusText</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="detail-grid-2 detail-grid-balanced">
-
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Basic Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Employee Name</span>
-                        <strong class="detail-info-value">@employee.FullName</strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Gender</span>
-                        <strong class="detail-info-value">@(employee.Gender ?? "-")</strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Date Of Birth</span>
-                        <strong class="detail-info-value">
-                            @(employee.DateOfBirth?.ToString("dd-MMM-yyyy") ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">System User</span>
-                        <strong class="detail-info-value">
-                            @(employee.ApplicationUser?.UserName ?? "-")
-                        </strong>
-                    </div>
+            <section class="app-card">
+                <div class="card-header">
+                    <h5 class="card-title">@card.Title</h5>
                 </div>
-            </div>
-        </div>
 
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Employment Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Department</span>
-                        <strong class="detail-info-value">
-                            @(employee.Department?.DepartmentName ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Designation</span>
-                        <strong class="detail-info-value">
-                            @(employee.Designation?.DesignationName ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Joining Date</span>
-                        <strong class="detail-info-value">
-                            @employee.JoiningDate.ToString("dd-MMM-yyyy")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Employment Type</span>
-                        <strong class="detail-info-value">
-                            @(employee.EmploymentType ?? "-")
-                        </strong>
-                    </div>
+                <div class="card-body">
+                    @if (visibleFields.Count == 0)
+                    {
+                        <p class="text-muted mb-0">@card.EmptyMessage</p>
+                    }
+                    else
+                    {
+                        <div class="detail-info-list">
+                            @foreach (var field in visibleFields)
+                            {
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">@field.Label</span>
+                                    <strong class="detail-info-value">@field.Value</strong>
+                                </div>
+                            }
+                        </div>
+                    }
                 </div>
-            </div>
-        </div>
-
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Contact Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Mobile Number</span>
-                        <strong class="detail-info-value">
-                            @(employee.MobileNumber ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Personal Email</span>
-                        <strong class="detail-info-value">
-                            @(employee.PersonalEmail ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Official Email</span>
-                        <strong class="detail-info-value">
-                            @(employee.OfficialEmail ?? "-")
-                        </strong>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Emergency Contact</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Contact Name</span>
-                        <strong class="detail-info-value">
-                            @(employee.EmergencyContact ?? "-")
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Contact Number</span>
-                        <strong class="detail-info-value">
-                            @(employee.EmergencyPhone ?? "-")
-                        </strong>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Address Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Permanent Address</span>
-                        <strong class="detail-info-value">
-                            @FullAddress(employee.PermanentAddress, employee.City, employee.State, employee.PinCode)
-                        </strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Local Address</span>
-                        <strong class="detail-info-value">
-                            @FullAddress(employee.LocalAddress, employee.LocalCity, employee.LocalState,
-                            employee.LocalPinCode)
-                        </strong>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="app-card">
-            <div class="card-header">
-                <h5 class="card-title">Statutory Information</h5>
-            </div>
-
-            <div class="card-body">
-                <div class="detail-info-list">
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">Aadhaar Number</span>
-                        <strong class="detail-info-value">@(employee.AadhaarNo ?? "-")</strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">PAN Number</span>
-                        <strong class="detail-info-value">@(employee.PanNo ?? "-")</strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">UAN Number</span>
-                        <strong class="detail-info-value">@(employee.UanNo ?? "-")</strong>
-                    </div>
-
-                    <div class="detail-info-row">
-                        <span class="detail-info-label">ESIC Number</span>
-                        <strong class="detail-info-value">@(employee.EsicNo ?? "-")</strong>
-                    </div>
-                </div>
-            </div>
-        </div>
-
+            </section>
+        }
     </div>
 
     <!-- Statutory Documents -->
-    <div class="app-card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Statutory Documents</h5>
-        </div>
+    <details class="app-card" open>
+        <summary class="card-header">
+            <span class="card-title">Statutory Documents</span>
+        </summary>
 
         <div class="card-body">
             @if (!Model.StatutoryDocuments.Any())
@@ -259,55 +138,35 @@
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="app-table">
-                        <thead>
-                            <tr>
-                                <th>Document</th>
-                                <th>File</th>
-                                <th class="text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var group in Model.StatutoryDocuments.GroupBy(x => x.DocumentType))
-                            {
-                                <tr>
-                                    <td>@group.Key</td>
-                                    <td>
-                                        <div class="d-flex flex-column gap-2">
-                                            @foreach (var document in group)
-                                            {
-                                                <div>@document.OriginalFileName</div>
-                                            }
-                                        </div>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="d-flex flex-column align-items-center gap-2">
-                                            @foreach (var document in group)
-                                            {
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <a asp-action="DownloadDocument" asp-route-id="@document.Id"
-                                                       class="btn-app btn-primary-app btn-icon"
-                                                       title="Download @document.OriginalFileName">
-                                                        <i class="bi bi-download"></i>
-                                                    </a>
-                                                </div>
-                                            }
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                <div class="row g-3">
+                    @foreach (var document in Model.StatutoryDocuments)
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <article class="border rounded-3 p-3 h-100 d-flex align-items-center justify-content-between gap-3">
+                                <div class="text-break">
+                                    <h3 class="h6 fw-bold mb-1">@document.DocumentType</h3>
+                                    <p class="text-muted small mb-0">@document.OriginalFileName</p>
+                                </div>
+
+                                <a asp-action="DownloadDocument" asp-route-id="@document.Id"
+                                   class="btn-app btn-primary-app btn-icon flex-shrink-0"
+                                   aria-label="Download @document.OriginalFileName">
+                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                </a>
+                            </article>
+                        </div>
+                    }
                 </div>
             }
         </div>
-    </div>
+    </details>
 
     <!-- Joining Documents -->
-    <div class="app-card">
+    <section class="app-card" aria-labelledby="joining-documents-title">
         <div class="card-header">
-            <h5 class="card-title mb-0">Joining Documents</h5>
+            <h5 class="card-title mb-0" id="joining-documents-title">
+                Joining Documents
+            </h5>
         </div>
 
         <div class="card-body">
@@ -317,55 +176,35 @@
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="app-table">
-                        <thead>
-                            <tr>
-                                <th>Document</th>
-                                <th>File</th>
-                                <th class="text-center">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var group in Model.JoiningDocuments.GroupBy(x => x.DocumentType))
-                            {
-                                <tr>
-                                    <td>@group.Key</td>
-                                    <td>
-                                        <div class="d-flex flex-column gap-2">
-                                            @foreach (var document in group)
-                                            {
-                                                <div>@document.OriginalFileName</div>
-                                            }
-                                        </div>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="d-flex flex-column align-items-center gap-2">
-                                            @foreach (var document in group)
-                                            {
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <a asp-action="DownloadDocument" asp-route-id="@document.Id"
-                                                       class="btn-app btn-primary-app btn-icon"
-                                                       title="Download @document.OriginalFileName">
-                                                        <i class="bi bi-download"></i>
-                                                    </a>
-                                                </div>
-                                            }
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                <div class="row g-3">
+                    @foreach (var document in Model.JoiningDocuments)
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <article class="border rounded-3 p-3 h-100 d-flex align-items-center justify-content-between gap-3">
+                                <div class="text-break">
+                                    <h3 class="h6 fw-bold mb-1">@document.DocumentType</h3>
+                                    <p class="text-muted small mb-0">@document.OriginalFileName</p>
+                                </div>
+
+                                <a asp-action="DownloadDocument" asp-route-id="@document.Id"
+                                   class="btn-app btn-primary-app btn-icon flex-shrink-0"
+                                   aria-label="Download @document.OriginalFileName">
+                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                </a>
+                            </article>
+                        </div>
+                    }
                 </div>
             }
         </div>
-    </div>
+    </section>
 
     <!-- Previous Employment -->
-    <div class="app-card">
+    <section class="app-card" aria-labelledby="previous-employment-title">
         <div class="card-header">
-            <h5 class="card-title mb-0">Previous Employment</h5>
+            <h5 class="card-title mb-0" id="previous-employment-title">
+                Previous Employment
+            </h5>
         </div>
 
         <div class="card-body">
@@ -375,220 +214,185 @@
             }
             else
             {
-                @for (int i = 0; i < Model.PreviousEmployments.Count; i++)
-                {
-                    var employment = Model.PreviousEmployments[i];
-
-                    @if (i > 0)
+                <div class="d-grid gap-3">
+                    @foreach (var employment in Model.PreviousEmployments)
                     {
-                        <hr class="my-4" />
-                    }
+                        var hasDocuments = employment.Documents.Any();
+                        var hrContact = FullAddress(
+                            employment.HRContactName,
+                            employment.HRContactEmail,
+                            employment.HRContactNumber);
 
-                    <div class="detail-info-list">
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Company Name</span>
-                            <strong class="detail-info-value">@employment.CompanyName</strong>
-                        </div>
+                        <article class="border rounded-3 p-3 p-lg-4">
+                            <h3 class="h5 fw-bold mb-3">@employment.CompanyName</h3>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Designation</span>
-                            <strong class="detail-info-value">@(employment.Designation ?? "-")</strong>
-                        </div>
+                            <div class="row g-4 align-items-start">
+                                <div class="@(hasDocuments ? "col-12 col-lg-7" : "col-12")">
+                                    <div class="detail-info-list">
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Designation</span>
+                                            <strong class="detail-info-value">@(employment.Designation ?? "Not recorded")</strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Department</span>
-                            <strong class="detail-info-value">@(employment.Department ?? "-")</strong>
-                        </div>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Department</span>
+                                            <strong class="detail-info-value">@(employment.Department ?? "Not recorded")</strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Employment Type</span>
-                            <strong class="detail-info-value">@(employment.EmploymentType ?? "-")</strong>
-                        </div>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Employment Type</span>
+                                            <strong class="detail-info-value">@(employment.EmploymentType ?? "Not recorded")</strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Period</span>
-                            <strong class="detail-info-value">
-                                @employment.StartDate.ToString("dd-MMM-yyyy") to @employment.EndDate.ToString("dd-MMM-yyyy")
-                            </strong>
-                        </div>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Employment Period</span>
+                                            <strong class="detail-info-value">
+                                                @employment.StartDate.ToString("dd MMM yyyy") to
+                                                @employment.EndDate.ToString("dd MMM yyyy")
+                                            </strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Last Salary</span>
-                            <strong class="detail-info-value">
-                                @(employment.LastSalary.HasValue ? $"₹{employment.LastSalary.Value:N2}" : "-")
-                            </strong>
-                        </div>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Last Salary</span>
+                                            <strong class="detail-info-value">
+                                                @(employment.LastSalary.HasValue
+                                                    ? $"₹{employment.LastSalary.Value:N2}"
+                                                    : "Not recorded")
+                                            </strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">Reason For Leaving</span>
-                            <strong class="detail-info-value">@(employment.ReasonForLeaving ?? "-")</strong>
-                        </div>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">Reason for Leaving</span>
+                                            <strong class="detail-info-value">@(employment.ReasonForLeaving ?? "Not recorded")</strong>
+                                        </div>
 
-                        <div class="detail-info-row">
-                            <span class="detail-info-label">HR Contact</span>
-                            <strong class="detail-info-value">
-                                @FullAddress(employment.HRContactName, employment.HRContactEmail, employment.HRContactNumber)
-                            </strong>
-                        </div>
-
-                        @if (employment.Documents.Any())
-                        {
-                            <div class="detail-info-row">
-                                <span class="detail-info-label">Documents</span>
-                                <div class="detail-info-value w-100">
-                                    <div class="table-responsive">
-                                        <table class="app-table mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th>Document</th>
-                                                    <th>File</th>
-                                                    <th class="text-center">Action</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach (var doc in employment.Documents)
-                                                {
-                                                    <tr>
-                                                        <td>@doc.DocumentType</td>
-                                                        <td>@doc.OriginalFileName</td>
-                                                        <td class="text-center">
-                                                            <div class="d-flex align-items-center justify-content-center gap-1">
-                                                                <a asp-action="DownloadDocument" asp-route-id="@doc.Id"
-                                                                   class="btn-app btn-primary-app btn-icon"
-                                                                   title="Download @doc.OriginalFileName">
-                                                                    <i class="bi bi-download"></i>
-                                                                </a>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">HR Contact</span>
+                                            <strong class="detail-info-value text-break">
+                                                @(hrContact == "-" ? "Not recorded" : hrContact)
+                                            </strong>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        }
-                    </div>
-                }
-            }
-        </div>
-    </div>
 
-    <!-- Academic Information -->
-    <div class="app-card academic-details-card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Academic Information</h5>
-        </div>
-
-        <div class="card-body">
-            @if (!Model.Academics.Any())
-            {
-                <div class="empty-state">No academic records found.</div>
-            }
-            else
-            {
-                var academicRecords = Model.Academics.OrderByDescending(x => x.PassingYear).ToList();
-
-                <div class="academic-desktop-view">
-                    <div class="table-responsive">
-                        <table class="app-table">
-                            <thead>
-                                <tr>
-                                    <th>Qualification</th>
-                                    <th>Course</th>
-                                    <th>Institute</th>
-                                    <th>University</th>
-                                    <th>Year</th>
-                                    <th>Result</th>
-                                    <th>Highest</th>
-                                    <th>File</th>
-                                    <th class="text-center">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var academic in academicRecords)
+                                @if (hasDocuments)
                                 {
-                                    <tr>
-                                        <td><strong>@academic.QualificationLevel</strong></td>
-                                        <td>
-                                            @(academic.CourseName ?? "-")
-                                            @if (!string.IsNullOrWhiteSpace(academic.Specialization))
+                                    <div class="col-12 col-lg-5">
+                                        <h4 class="h6 fw-bold mb-2">Employment Documents</h4>
+
+                                        <div class="d-grid gap-2">
+                                            @foreach (var document in employment.Documents)
                                             {
-                                                <br /><small class="text-muted">@academic.Specialization</small>
-                                            }
-                                        </td>
-                                        <td>@(academic.InstituteName ?? "-")</td>
-                                        <td>@(academic.BoardOrUniversity ?? "-")</td>
-                                        <td>@(academic.PassingYear?.ToString() ?? "-")</td>
-                                        <td>
-                                            @if (academic.ResultType == "Grade")
-                                            {
-                                                @(academic.Grade ?? "-")
-                                            }
-                                            else if (academic.Score.HasValue)
-                                            {
-                                                @academic.Score
-                                                <span>@academic.ResultType</span>
-                                            }
-                                            else
-                                            {
-                                                <span>-</span>
-                                            }
-                                        </td>
-                                        <td>
-                                            @if (academic.IsHighestQualification)
-                                            {
-                                                <span class="badge-success">Yes</span>
-                                            }
-                                            else
-                                            {
-                                                <span>-</span>
-                                            }
-                                        </td>
-                                        <td>
-                                            @if (academic.Documents.Any())
-                                            {
-                                                <div class="d-flex flex-column gap-1">
-                                                    @foreach (var document in academic.Documents)
-                                                    {
-                                                        <div>@document.OriginalFileName</div>
-                                                    }
+                                                <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between gap-3">
+                                                    <div class="text-break">
+                                                        <div class="fw-bold">@document.DocumentType</div>
+                                                        <div class="small text-muted">@document.OriginalFileName</div>
+                                                    </div>
+
+                                                    <a asp-action="DownloadDocument" asp-route-id="@document.Id"
+                                                       class="btn-app btn-primary-app btn-icon flex-shrink-0"
+                                                       aria-label="Download @document.OriginalFileName">
+                                                        <i class="bi bi-download" aria-hidden="true"></i>
+                                                    </a>
                                                 </div>
                                             }
-                                            else
-                                            {
-                                                <span class="text-muted">-</span>
-                                            }
-                                        </td>
-                                        <td class="text-center">
-                                            @if (academic.Documents.Any())
-                                            {
-                                                <div class="d-flex flex-column align-items-center gap-1">
-                                                    @foreach (var document in academic.Documents)
-                                                    {
-                                                        <div class="d-flex align-items-center justify-content-center gap-1">
-                                                            <a asp-action="DownloadDocument" asp-route-id="@document.Id"
-                                                               class="btn-app btn-primary-app btn-icon"
-                                                               title="Download @document.OriginalFileName">
-                                                                <i class="bi bi-download"></i>
-                                                            </a>
-                                                        </div>
-                                                    }
-                                                </div>
-                                            }
-                                            else
-                                            {
-                                                <span>-</span>
-                                            }
-                                        </td>
-                                    </tr>
+                                        </div>
+                                    </div>
                                 }
-                            </tbody>
-                        </table>
-                    </div>
+                            </div>
+                        </article>
+                    }
                 </div>
             }
         </div>
+    </section>
+
+
+    <!-- Academic Information -->
+    <section class="app-card" aria-labelledby="academic-information-title">
+    <div class="card-header">
+        <h5 class="card-title mb-0" id="academic-information-title">
+            Academic Information
+        </h5>
     </div>
+
+    <div class="card-body">
+        @if (!Model.Academics.Any())
+        {
+            <div class="empty-state">No academic records found.</div>
+        }
+        else
+        {
+            <div class="d-grid gap-3">
+                @foreach (var academic in Model.Academics.OrderByDescending(x => x.PassingYear))
+                {
+                    var hasDocuments = academic.Documents.Any();
+                    var result = academic.ResultType == "Grade"
+                        ? academic.Grade
+                        : academic.Score.HasValue
+                            ? $"{academic.Score.Value:0.##} {academic.ResultType}".Trim()
+                            : null;
+
+                    (string Label, string? Value)[] fields =
+                    [
+                        ("Course", academic.CourseName),
+                        ("Specialization", academic.Specialization),
+                        ("Institute", academic.InstituteName),
+                        ("University / Board", academic.BoardOrUniversity),
+                        ("Passing Year", academic.PassingYear.ToString()),
+                        ("Result", result),
+                        ("Highest Qualification", academic.IsHighestQualification ? "Yes" : "No")
+                    ];
+
+                    <article class="border rounded-3 p-3 p-lg-4">
+                        <h3 class="h5 fw-bold mb-3">@academic.QualificationLevel</h3>
+
+                        <div class="row g-4 align-items-start">
+                            <div class="@(hasDocuments ? "col-12 col-lg-7" : "col-12")">
+                                <div class="detail-info-list">
+                                    @foreach (var field in fields)
+                                    {
+                                        <div class="detail-info-row">
+                                            <span class="detail-info-label">@field.Label</span>
+                                            <strong class="detail-info-value text-break">
+                                                @(string.IsNullOrWhiteSpace(field.Value) ? "Not recorded" : field.Value)
+                                            </strong>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (hasDocuments)
+                            {
+                                <div class="col-12 col-lg-5">
+                                    <h4 class="h6 fw-bold mb-2">Academic Documents</h4>
+
+                                    <div class="d-grid gap-2">
+                                        @foreach (var document in academic.Documents)
+                                        {
+                                            <div class="border rounded-3 p-3 d-flex align-items-center justify-content-between gap-3">
+                                                <div class="text-break">
+                                                    <div class="fw-bold">@document.DocumentType</div>
+                                                    <div class="small text-muted">@document.OriginalFileName</div>
+                                                </div>
+
+                                                <a asp-action="DownloadDocument"
+                                                   asp-route-id="@document.Id"
+                                                   class="btn-app btn-primary-app btn-icon flex-shrink-0"
+                                                   aria-label="Download @document.OriginalFileName">
+                                                    <i class="bi bi-download" aria-hidden="true"></i>
+                                                </a>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
+</section>
 
 </div>
