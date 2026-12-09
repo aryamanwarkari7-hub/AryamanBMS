@@ -39,16 +39,26 @@
         </p>
     </div>
 
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ms-auto">
     @if (!isMaster || isMineView)
     {
-        <a asp-action="Create" asp-route-mine="@(Context.Request.Query["mine"] == "true" ? "true" : null)"
+        <a asp-action="Create"
+           asp-route-mine="@(isMineView ? "true" : null)"
            class="btn-app btn-primary-app">
-
-            <i class="bi bi-plus-lg"></i>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
             Apply Leave
-
         </a>
     }
+
+    @if (isManagementView && User.IsInRole("Admin"))
+    {
+        <a asp-action="CreateForEmployee" class="btn-app btn-secondary-app">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>
+            Apply Leave for Employee
+        </a>
+    }
+</div>
+
 
 </div>
 

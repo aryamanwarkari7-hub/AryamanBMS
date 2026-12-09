@@ -6,6 +6,7 @@ using AryamanBMS.Repositories.Implementations;
 using AryamanBMS.Repositories.Interfaces;
 using AryamanBMS.Services.Interface;
 using AryamanBMS.Services.Interfaces;
+using AryamanBMS.Business.Services;
 using AryamanBMS.ViewModels;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
@@ -952,10 +953,12 @@ namespace AryamanBMS.Controllers
                 today
             );
 
-            if (statusFilter != null)
-            {
-                displayRecords = displayRecords.Where(a => a.Status == statusFilter).ToList();
-            }
+            var halfDayRemainders = await GetHalfDayRemaindersAsync(displayRecords);
+            ViewBag.HalfDayRemainders = halfDayRemainders;
+
+            displayRecords = displayRecords
+           .Where(a => MatchesRegisterStatus(a, statusFilter, halfDayRemainders))
+           .ToList();
 
             var sortedRecords = sortBy switch
             {
@@ -1086,11 +1089,6 @@ namespace AryamanBMS.Controllers
             string? lateCheckoutResolutionNote
         )
         {
-            if (!ModelState.IsValid)
-            {
-                return View(model);
-            }
-
             var attendance = await _attendanceRepository.GetByIdAsync(model.Id);
 
             if (attendance == null)
@@ -1098,6 +1096,12 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
+            model.Employee = attendance.Employee;
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
             model.Status = (model.Status ?? "P").Trim().ToUpperInvariant();
 
             model.LeaveTypeCode = string.IsNullOrWhiteSpace(model.LeaveTypeCode)
@@ -1212,14 +1216,15 @@ namespace AryamanBMS.Controllers
             try
             {
                 // Find only the SYNC application linked to this exact Attendance row.
-                var linkedLeave =
-                    await _leaveApplicationRepository.LeaveApplications.FirstOrDefaultAsync(x =>
-                        x.SourceAttendanceId == attendance.Id
-                        && x.EmployeeId == attendance.EmployeeId
-                    );
+                var linkedLeave = await _leaveApplicationRepository.LeaveApplications
+    .FirstOrDefaultAsync(x =>
+        x.SourceAttendanceId == attendance.Id
+        && x.EmployeeId == attendance.EmployeeId
+        && x.Status == "Approved"
+    );
 
                 // A cancelled application is never recreated or reactivated.
-                if (leaveDetailsChanged && linkedLeave != null && linkedLeave.Status == "Approved")
+                if (leaveDetailsChanged && linkedLeave != null)
                 {
                     var linkedLeaveType = await _context.LeaveTypes.FirstOrDefaultAsync(x =>
                         x.Id == linkedLeave.LeaveTypeId
@@ -1816,6 +1821,85 @@ namespace AryamanBMS.Controllers
             return true;
         }
 
+        private async Task<Dictionary<int, (decimal PaidLeave, decimal UnpaidLeave, decimal Absent)>>
+         GetHalfDayRemaindersAsync(IEnumerable<AttendanceModel> displayRecords)
+        {
+            var halfDayRows = displayRecords
+                   .Where(a => a.Id > 0 && a.Status == "P" && a.AttendanceValue == 0.5m)
+                   .ToList();
+
+            var leaveByEmployee = new Dictionary<int, List<AttendanceSummaryLeaveInput>>();
+            var halfDayRemainders = new Dictionary<int,
+                (decimal PaidLeave, decimal UnpaidLeave, decimal Absent)>();
+
+            if (halfDayRows.Count > 0)
+            {
+                var halfDayEmployeeIds = halfDayRows
+                .Select(a => a.EmployeeId)
+                .Distinct()
+                .ToList();
+                var firstDate = halfDayRows.Min(a => a.AttendanceDate.Date);
+                var endExclusive = halfDayRows.Max(a => a.AttendanceDate.Date).AddDays(1);
+
+                var approvedLeaves = await _leaveApplicationRepository.LeaveApplications
+                    .AsNoTracking()
+                    .Include(l => l.LeaveDays)
+                    .Where(l => l.Status == "Approved"
+                && halfDayEmployeeIds.Contains(l.EmployeeId)
+                && l.FromDate < endExclusive
+                && l.ToDate >= firstDate)
+                    .ToListAsync();
+
+                leaveByEmployee = approvedLeaves
+                    .GroupBy(l => l.EmployeeId)
+                    .ToDictionary(g => g.Key, g => g.Select(l => new AttendanceSummaryLeaveInput
+                    {
+                        FromDate = l.FromDate,
+                        ToDate = l.ToDate,
+                        NumberOfDays = l.NumberOfDays,
+                        PaidDays = l.PaidDays,
+                        IsHalfDay = l.IsHalfDay,
+                        LeaveDays = l.LeaveDays.Select(d => new AttendanceSummaryLeaveDayInput
+                        {
+                            LeaveDate = d.LeaveDate,
+                            DayValue = d.DayValue,
+                            PaidDays = d.PaidDays,
+                            Status = d.Status,
+                        }).ToList(),
+                    }).ToList());
+
+                foreach (var row in halfDayRows)
+                {
+                    var date = row.AttendanceDate.Date;
+                    var leaveForDate = leaveByEmployee.TryGetValue(row.EmployeeId, out var leaves)
+                        ? leaves.Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
+                            .Select(l => AttendanceSummaryCalculator.GetApprovedLeaveForDate(l, date))
+                            .ToList()
+                        : new List<(decimal DayValue, decimal PaidDays)>();
+
+                    var leaveValue = Math.Min(0.5m, leaveForDate.Sum(l => l.DayValue));
+                    var paidValue = Math.Min(leaveValue, leaveForDate.Sum(l => l.PaidDays));
+
+                    halfDayRemainders[row.Id] = (paidValue, leaveValue - paidValue, 0.5m - leaveValue);
+                }
+            }
+
+            return halfDayRemainders;
+        }
+
+        private static bool MatchesRegisterStatus(
+    AttendanceModel attendance,
+    string? statusFilter,
+    IReadOnlyDictionary<int, (decimal PaidLeave, decimal UnpaidLeave, decimal Absent)> halfDayRemainders
+)
+        {
+            return statusFilter == null
+                || attendance.Status == statusFilter
+                || (halfDayRemainders.TryGetValue(attendance.Id, out var remainder)
+                    && ((statusFilter == "A" && remainder.Absent > 0m)
+                        || (statusFilter == "L" && remainder.PaidLeave + remainder.UnpaidLeave > 0m)));
+        }
+
         private async Task<List<AttendanceModel>> BuildDisplayAttendanceRecordsAsync(
             IReadOnlyCollection<EmployeeModel> employees,
             IReadOnlyCollection<AttendanceModel> attendanceRecords,
@@ -2107,16 +2191,18 @@ namespace AryamanBMS.Controllers
                 )
                 .ToListAsync();
 
-            var attendanceList = (
-                await BuildDisplayAttendanceRecordsAsync(
-                    employees,
-                    attendanceRecords,
-                    effectiveFromDate,
-                    effectiveToDate,
-                    today
-                )
-            )
-                .Where(a => statusFilter == null || a.Status == statusFilter)
+            var displayRecords = await BuildDisplayAttendanceRecordsAsync(
+     employees,
+     attendanceRecords,
+     effectiveFromDate,
+     effectiveToDate,
+     today
+ );
+
+            var halfDayRemainders = await GetHalfDayRemaindersAsync(displayRecords);
+
+            var attendanceList = displayRecords
+                .Where(a => MatchesRegisterStatus(a, statusFilter, halfDayRemainders))
                 .OrderByDescending(a => a.AttendanceDate)
                 .ThenBy(a => a.Employee?.FirstName)
                 .ThenBy(a => a.Employee?.LastName)
@@ -2132,7 +2218,7 @@ namespace AryamanBMS.Controllers
             worksheet.Cell(1, 4).Value = "Designation";
             worksheet.Cell(1, 5).Value = "Date";
             worksheet.Cell(1, 6).Value = "Status";
-            worksheet.Cell(1, 7).Value = "Day Value";
+            worksheet.Cell(1, 7).Value = "Recorded  Day Value";
             worksheet.Cell(1, 8).Value = "Remarks";
             worksheet.Cell(1, 9).Value = "Created On";
 
@@ -2156,7 +2242,31 @@ namespace AryamanBMS.Controllers
 
                 worksheet.Cell(row, 5).Value = attendance.AttendanceDate;
 
-                worksheet.Cell(row, 6).Value = GetAttendanceStatusText(attendance.Status);
+                var statusText = GetAttendanceStatusText(attendance.Status);
+
+                if (halfDayRemainders.TryGetValue(attendance.Id, out var remainder))
+                {
+                    var portions = new List<string> { "0.5 Present" };
+
+                    if (remainder.PaidLeave > 0m)
+                    {
+                        portions.Add($"{remainder.PaidLeave:0.##} Paid Leave");
+                    }
+
+                    if (remainder.UnpaidLeave > 0m)
+                    {
+                        portions.Add($"{remainder.UnpaidLeave:0.##} Unpaid Leave");
+                    }
+
+                    if (remainder.Absent > 0m)
+                    {
+                        portions.Add($"{remainder.Absent:0.##} Absent");
+                    }
+
+                    statusText = string.Join(" + ", portions);
+                }
+
+                worksheet.Cell(row, 6).Value = statusText;
 
                 worksheet.Cell(row, 7).Value = attendance.AttendanceValue;
 

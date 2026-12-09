@@ -531,13 +531,32 @@ namespace AryamanBMS.Business.Services
                 return;
             }
 
-            var existingSourceIds = await _leaveApplicationRepository
-                .LeaveApplications.AsNoTracking()
+            const string attendanceEditCancellationRemark =
+     "Cancelled automatically because the source Attendance record was edited.";
+
+            var sourceApplications = await _leaveApplicationRepository.LeaveApplications
+                .AsNoTracking()
                 .Where(l => l.EmployeeId == employeeId && l.SourceAttendanceId != null)
-                .Select(l => l.SourceAttendanceId!.Value)
+                .Select(l => new
+                {
+                    l.Id,
+                    SourceId = l.SourceAttendanceId!.Value,
+                    l.Status,
+                    l.CancellationRemarks,
+                })
                 .ToListAsync();
 
-            var processedSourceIds = existingSourceIds.ToHashSet();
+            var processedSourceIds = sourceApplications
+                .Where(l => l.Status != "Cancelled"
+                    || l.CancellationRemarks != attendanceEditCancellationRemark)
+                .Select(l => l.SourceId)
+                .ToHashSet();
+
+            var previousCorrectionIds = sourceApplications
+                .Where(l => l.Status == "Cancelled"
+                    && l.CancellationRemarks == attendanceEditCancellationRemark)
+                .GroupBy(l => l.SourceId)
+                .ToDictionary(g => g.Key, g => g.Max(l => l.Id));
 
             var existingApproved = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
@@ -579,8 +598,7 @@ namespace AryamanBMS.Business.Services
 
             foreach (var att in manualLeaveAttendances)
             {
-                // A source attendance row can generate only one application,
-                // even if its previous application was subsequently cancelled.
+                // Existing applications block recreation unless they were cancelled by an attendance edit.
                 if (processedSourceIds.Contains(att.Id))
                 {
                     continue;
@@ -719,9 +737,16 @@ namespace AryamanBMS.Business.Services
                     continue;
                 }
 
+                var applicationNumber = $"SYNC-{employeeId}-{attDate:yyyyMMdd}-{att.Id}";
+
+
+                if (previousCorrectionIds.TryGetValue(att.Id, out var previousCorrectionId))
+                {
+                    applicationNumber += $"-R{previousCorrectionId}";
+                }
                 var leave = new LeaveApplicationModel
                 {
-                    ApplicationNumber = $"SYNC-{employeeId}-{attDate:yyyyMMdd}-{att.Id}",
+                    ApplicationNumber = applicationNumber,
                     EmployeeId = employeeId,
                     LeaveTypeId = selectedLeaveType.Id,
                     SourceAttendanceId = att.Id,
@@ -731,6 +756,7 @@ namespace AryamanBMS.Business.Services
                     PaidDays = isCompOff || isBirthdayLeave ? days : 0m,
                     UnpaidDays = 0m,
                     IsHalfDay = isHalfDay,
+
                     Reason = string.IsNullOrWhiteSpace(att.Remarks)
                         ? "Synced from manual Attendance (L) entry"
                         : att.Remarks,
@@ -1354,27 +1380,9 @@ namespace AryamanBMS.Business.Services
                 )
                 .ToListAsync();
 
-            decimal used = 0m;
-
-            foreach (var leave in regularApprovedLeaves)
-            {
-                if (leave.LeaveDays != null && leave.LeaveDays.Any())
-                {
-                    used += leave
-                        .LeaveDays.Where(d =>
-                            d.LeaveDate.Date >= fyStart.Date
-                            && d.LeaveDate.Date <= fyEnd.Date
-                            && (d.Status == "Active" || d.Status == "CancellationRequested")
-                        )
-                        .Sum(d => d.PaidDays);
-                }
-                else
-                {
-                    used += leave.PaidDays;
-                }
-            }
-
-            return used;
+            return regularApprovedLeaves.Sum(
+    leave => LeaveUsageCalculator.GetUsage(leave, fyStart, fyEnd).PaidDays
+);
         }
 
         private async Task<decimal> CalculatePreviousFyUnusedPaidLeaveAsync(

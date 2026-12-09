@@ -191,6 +191,14 @@
                         <strong class="detail-info-value">@Model.AppliedOn.ToString("dd-MMM-yyyy hh:mm tt")</strong>
                     </div>
 
+                    @if (!string.IsNullOrWhiteSpace(Model.SubmittedBy))
+                    {
+                        <div class="detail-info-row">
+                            <span class="detail-info-label">Submitted By</span>
+                            <strong class="detail-info-value">@Model.SubmittedBy</strong>
+                        </div>
+                    }
+
                     <div class="detail-info-row">
                         <span class="detail-info-label">Current Status</span>
                         <strong class="detail-info-value">
@@ -374,7 +382,7 @@
                                                 <span><strong>Reason:</strong> @(leaveDay.CancellationReason ?? "-")</span>
                                                 <small class="text-muted">
                                                     Req: @(leaveDay.CancellationRequestedOn?.ToString("dd-MMM-yyyy hh:mm tt") ??
-                                                                                                                                                                                                                                                                                                                            "-")
+                                                                                                                                                                                                                                                                                                                                                                                "-")
                                                 </small>
                                             </div>
                                         }

@@ -272,7 +272,7 @@ namespace AryamanBMS.Business.Services
             return summaries;
         }
 
-        private static (decimal DayValue, decimal PaidDays) GetApprovedLeaveForDate(
+        public static (decimal DayValue, decimal PaidDays) GetApprovedLeaveForDate(
             AttendanceSummaryLeaveInput leave,
             DateTime date
         )

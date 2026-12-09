@@ -37,6 +37,10 @@ namespace AryamanBMS.Models
 
         public DateTime AppliedOn { get; set; }
 
+
+[StringLength(255)]
+public string? SubmittedBy { get; set; }
+
         public string Status { get; set; } = "Pending";
 
         public string? ApprovedBy { get; set; }

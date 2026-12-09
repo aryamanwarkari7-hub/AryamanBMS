@@ -2,7 +2,7 @@ using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Extensions;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
-using AryamanBMS.Services.Interface;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Services.Interfaces;
 using AryamanBMS.ViewModels;
 using ClosedXML.Excel;
@@ -398,7 +398,47 @@ namespace AryamanBMS.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(LeaveApplicationModel leaveApplication, bool mine = false)
+        public Task<IActionResult> Create(LeaveApplicationModel leaveApplication, bool mine = false)
+        {
+            return SubmitLeaveAsync(leaveApplication, mine);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CreateForEmployee(int? employeeId, DateTime? fromDate)
+        {
+            var yesterday = DateTime.Today.AddDays(-1);
+            var start = fromDate.HasValue && fromDate.Value.Date < DateTime.Today
+                ? fromDate.Value.Date
+                : yesterday;
+
+            return await ShowApplyForEmployeeFormAsync(
+                new LeaveApplicationModel
+                {
+                    FromDate = start,
+                    ToDate = start,
+                },
+                employeeId
+            );
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public Task<IActionResult> CreateForEmployee(
+            [Bind("LeaveTypeId,FromDate,ToDate,IsHalfDay,HalfDaySession,Reason")]
+    LeaveApplicationModel leaveApplication,
+            int employeeId
+        )
+        {
+            return SubmitLeaveAsync(leaveApplication, mine: false, employeeIdOnBehalf: employeeId);
+        }
+
+        private async Task<IActionResult> SubmitLeaveAsync(
+    LeaveApplicationModel leaveApplication,
+    bool mine,
+    int? employeeIdOnBehalf = null
+)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
@@ -406,38 +446,57 @@ namespace AryamanBMS.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            var employee = await _employeeRepository.Employees.FirstOrDefaultAsync(x =>
-                x.ApplicationUserId == user.Id
-            );
+            var employees = _employeeRepository.Employees.AsNoTracking();
+            var employee = employeeIdOnBehalf is int selectedEmployeeId
+                ? await employees.FirstOrDefaultAsync(x => x.Id == selectedEmployeeId)
+                : await employees.FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
 
             if (employee == null)
             {
-                ModelState.AddModelError("", "No employee record mapped to this user.");
+                ModelState.AddModelError("", employeeIdOnBehalf.HasValue
+                    ? "Select a valid employee."
+                    : "No employee record mapped to this user.");
             }
             else
             {
                 leaveApplication.EmployeeId = employee.Id;
             }
 
+            if (employeeIdOnBehalf.HasValue)
+            {
+                if (leaveApplication.FromDate == default
+                    || leaveApplication.FromDate.Date >= DateTime.Today)
+                {
+                    ModelState.AddModelError("FromDate", "Select a date before today.");
+                }
+
+                if (!leaveApplication.IsHalfDay
+                    && (leaveApplication.ToDate == default
+                        || leaveApplication.ToDate.Date >= DateTime.Today))
+                {
+                    ModelState.AddModelError("ToDate", "Select a date before today.");
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    return await ShowApplyForEmployeeFormAsync(leaveApplication, employeeIdOnBehalf);
+                }
+            }
             if (leaveApplication.IsHalfDay)
             {
                 leaveApplication.ToDate = leaveApplication.FromDate;
-                leaveApplication.NumberOfDays = await CalculateLeaveDaysAsync(leaveApplication);
 
                 if (!IsValidHalfDaySession(leaveApplication.HalfDaySession))
                 {
-                    ModelState.AddModelError(
-                        "HalfDaySession",
-                        "Please select first half or second half."
-                    );
+                    ModelState.AddModelError("HalfDaySession", "Please select first half or second half.");
                 }
             }
             else
             {
                 leaveApplication.HalfDaySession = null;
-
-                leaveApplication.NumberOfDays = await CalculateLeaveDaysAsync(leaveApplication);
             }
+
+            leaveApplication.NumberOfDays = await CalculateLeaveDaysAsync(leaveApplication);
 
             if (leaveApplication.FromDate > leaveApplication.ToDate)
             {
@@ -616,6 +675,8 @@ namespace AryamanBMS.Controllers
 
                 leaveApplication.AppliedOn = DateTime.Now;
 
+                leaveApplication.SubmittedBy = user.UserName ?? user.Id;
+
                 leaveApplication.Status = "Pending";
 
                 await _leaveApplicationRepository.AddAsync(leaveApplication);
@@ -639,9 +700,14 @@ namespace AryamanBMS.Controllers
                 return RedirectToAction(nameof(Index), new { mine = mine ? "true" : null });
             }
 
+            if (employeeIdOnBehalf.HasValue)
+            {
+                return await ShowApplyForEmployeeFormAsync(leaveApplication, employeeIdOnBehalf);
+            }
+
             await LoadDropdowns();
 
-            return View(leaveApplication);
+            return View(nameof(Create), leaveApplication);
         }
 
         [HttpGet]
@@ -1177,6 +1243,58 @@ namespace AryamanBMS.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        private async Task<IActionResult> ShowApplyForEmployeeFormAsync(
+    LeaveApplicationModel leaveApplication,
+    int? selectedEmployeeId = null
+)
+        {
+            await LoadDropdowns();
+
+            ViewBag.EmployeeOptions = await _employeeRepository.Employees
+                .AsNoTracking()
+                .OrderBy(x => x.EmployeeCode)
+                .ToListAsync();
+
+            ViewBag.SelectedEmployeeId = selectedEmployeeId;
+
+            if (selectedEmployeeId is int employeeId)
+            {
+                var employee = await _employeeRepository.Employees
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.Id == employeeId);
+
+                if (employee != null && leaveApplication.FromDate != default)
+                {
+                    var referenceDate = leaveApplication.FromDate.Date;
+                    var creditNeededThrough = leaveApplication.IsHalfDay
+                        || leaveApplication.ToDate.Date < referenceDate
+                            ? referenceDate
+                            : leaveApplication.ToDate.Date;
+
+                    ViewBag.PaidLeaveSnapshot = await GetPaidLeaveBalanceSnapshotAsync(
+                        employee,
+                        referenceDate,
+                        0m
+                    );
+
+                    ViewBag.IsEligibleForPaidLeave = employee.IsEligibleForPaidLeave;
+                    ViewBag.EmploymentType = employee.EmploymentType;
+
+                    ViewBag.AvailableCompOffDays = await _compOffCreditRepository
+                        .CompOffCredits.AsNoTracking()
+                        .Where(c =>
+                            c.EmployeeId == employeeId
+                            && c.Status == "Available"
+                            && c.ExpiryDate.Date >= creditNeededThrough
+                            && c.CreditDays > c.UsedDays
+                        )
+                        .SumAsync(c => (decimal?)(c.CreditDays - c.UsedDays)) ?? 0m;
+                }
+            }
+
+            return View(nameof(Create), leaveApplication);
+        }
+
         private async Task LoadDropdowns()
         {
             ViewBag.LeaveTypes = await _leaveTypeRepository
@@ -1652,24 +1770,27 @@ namespace AryamanBMS.Controllers
             var employeeIds = employees.Select(x => x.Id).ToList();
 
             var approvedPaidLeaves = await _leaveApplicationRepository
-                .LeaveApplications.AsNoTracking()
-                .Include(x => x.LeaveType)
-                .Where(x =>
-                    employeeIds.Contains(x.EmployeeId)
-                    && x.Status == "Approved"
-                    && x.FromDate.Date >= fyStart.Date
-                    && x.FromDate.Date <= fyEnd.Date
-                    && (
-                        x.LeaveType == null
-                        || x.LeaveType.LeaveCode == null
-                        || (x.LeaveType.LeaveCode != "COMP" && x.LeaveType.LeaveCode != "BDL")
-                    )
-                )
-                .GroupBy(x => x.EmployeeId)
-                .Select(x => new { EmployeeId = x.Key, PaidUsed = x.Sum(l => l.PaidDays) })
-                .ToListAsync();
+    .LeaveApplications.AsNoTracking()
+    .Include(l => l.LeaveDays)
+    .Where(l =>
+        employeeIds.Contains(l.EmployeeId)
+        && l.Status == "Approved"
+        && l.FromDate.Date <= fyEnd.Date
+        && l.ToDate.Date >= fyStart.Date
+        && (
+            l.LeaveType == null
+            || l.LeaveType.LeaveCode == null
+            || (l.LeaveType.LeaveCode != "COMP" && l.LeaveType.LeaveCode != "BDL")
+        )
+    )
+    .ToListAsync();
 
-            var usedMap = approvedPaidLeaves.ToDictionary(x => x.EmployeeId, x => x.PaidUsed);
+            var usedMap = approvedPaidLeaves
+                .GroupBy(l => l.EmployeeId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Sum(l => LeaveUsageCalculator.GetUsage(l, fyStart, fyEnd).PaidDays)
+                );
 
             var pendingPaidLeaves = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
@@ -2790,11 +2911,12 @@ namespace AryamanBMS.Controllers
             var approvedLeavesQuery = _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
                 .Include(x => x.LeaveType)
+                .Include(x => x.LeaveDays)
                 .Where(x =>
                     x.EmployeeId == employee.Id
                     && x.Status == "Approved"
-                    && x.FromDate.Date >= fyStart.Date
                     && x.FromDate.Date <= fyEnd.Date
+                    && x.ToDate.Date >= fyStart.Date
                     && (
                         x.LeaveType == null
                         || x.LeaveType.LeaveCode == null
@@ -2810,14 +2932,10 @@ namespace AryamanBMS.Controllers
             }
 
             var approvedLeaves = await approvedLeavesQuery.ToListAsync();
-            decimal paidLeaveUsed = approvedLeaves.Sum(x => x.PaidDays);
 
-            // Fetch day-wise breakdown for accurate month-by-month usage
-            var approvedLeaveIds = approvedLeaves.Select(x => x.Id).ToList();
-            var approvedLeaveDays = await _leaveApplicationDayRepository
-                .LeaveApplicationDays.AsNoTracking()
-                .Where(x => approvedLeaveIds.Contains(x.LeaveApplicationId) && x.Status == "Active")
-                .ToListAsync();
+            decimal paidLeaveUsed = approvedLeaves.Sum(leave =>
+                LeaveUsageCalculator.GetUsage(leave, fyStart, fyEnd).PaidDays
+            );
 
             DateTime today = DateTime.Today;
 
@@ -2846,16 +2964,9 @@ namespace AryamanBMS.Controllers
                 }
 
                 // Calculate paid leaves taken in this specific month
-                decimal usedInMonth = approvedLeaveDays.Any()
-                    ? approvedLeaveDays
-                        .Where(d => d.LeaveDate >= monthStart && d.LeaveDate <= monthEnd)
-                        .Sum(d => d.PaidDays)
-                    : approvedLeaves
-                        .Where(l =>
-                            l.FromDate.Year == monthStart.Year
-                            && l.FromDate.Month == monthStart.Month
-                        )
-                        .Sum(l => l.PaidDays);
+                decimal usedInMonth = approvedLeaves.Sum(leave =>
+               LeaveUsageCalculator.GetUsage(leave, monthStart, monthEnd).PaidDays
+);
 
                 mc.StartingBalance = runningBalance;
                 mc.Used = usedInMonth;
@@ -3239,48 +3350,52 @@ namespace AryamanBMS.Controllers
             DateTime fyStart = new DateTime(year, FinancialYearStartMonth, FinancialYearStartDay);
             DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
 
-            var approvedLeaves = await _leaveApplicationRepository
-                .LeaveApplications.AsNoTracking()
-                .Include(l => l.LeaveType)
-                .Where(l =>
-                    l.EmployeeId == employeeId
-                    && l.Status == "Approved"
-                    && l.FromDate.Date >= fyStart.Date
-                    && l.FromDate.Date <= fyEnd.Date
-                    && (
-                        l.LeaveType == null
-                        || l.LeaveType.LeaveCode == null
-                        || (l.LeaveType.LeaveCode != "COMP" && l.LeaveType.LeaveCode != "BDL")
-                    )
-                )
-                .OrderBy(l => l.FromDate)
-                .Select(l => new
+            var approvedApplications = await _leaveApplicationRepository
+       .LeaveApplications.AsNoTracking()
+       .Include(l => l.LeaveType)
+       .Include(l => l.LeaveDays)
+       .Where(l =>
+           l.EmployeeId == employeeId
+           && l.Status == "Approved"
+           && l.FromDate.Date <= fyEnd.Date
+           && l.ToDate.Date >= fyStart.Date
+           && (
+               l.LeaveType == null
+               || l.LeaveType.LeaveCode == null
+               || (l.LeaveType.LeaveCode != "COMP" && l.LeaveType.LeaveCode != "BDL")
+           )
+       )
+       .OrderBy(l => l.FromDate)
+       .ToListAsync();
+
+            var approvedLeaves = approvedApplications
+                .Select(l => new { Leave = l, Usage = LeaveUsageCalculator.GetUsage(l, fyStart, fyEnd) })
+                .Where(x => x.Usage.Days > 0m)
+                .Select(x => new
                 {
-                    id = l.Id,
-                    applicationNumber = l.ApplicationNumber,
-                    leaveType = l.LeaveType != null ? l.LeaveType.LeaveName : "Regular Leave",
-                    fromDate = l.FromDate.ToString("dd-MMM-yyyy"),
-                    toDate = l.ToDate.ToString("dd-MMM-yyyy"),
-                    numberOfDays = l.NumberOfDays,
-                    paidDays = l.PaidDays,
-                    unpaidDays = l.UnpaidDays,
-                    approvedOn = l.ApprovedOn.HasValue
-                        ? l.ApprovedOn.Value.ToString("dd-MMM-yyyy")
-                        : "-",
+                    id = x.Leave.Id,
+                    applicationNumber = x.Leave.ApplicationNumber,
+                    leaveType = x.Leave.LeaveType?.LeaveName ?? "Regular Leave",
+                    fromDate = x.Leave.FromDate.ToString("dd-MMM-yyyy"),
+                    toDate = x.Leave.ToDate.ToString("dd-MMM-yyyy"),
+                    numberOfDays = x.Usage.Days,
+                    paidDays = x.Usage.PaidDays,
+                    unpaidDays = x.Usage.UnpaidDays,
+                    approvedOn = x.Leave.ApprovedOn?.ToString("dd-MMM-yyyy") ?? "-",
                 })
-                .ToListAsync();
+                .ToList();
 
             return Json(
-                new
-                {
-                    success = true,
-                    employeeName = employee.FullName,
-                    employeeCode = employee.EmployeeCode,
-                    totalPaidUsed = approvedLeaves.Sum(x => x.paidDays),
-                    totalUnpaid = approvedLeaves.Sum(x => x.unpaidDays),
-                    leaves = approvedLeaves,
-                }
-            );
+               new
+               {
+                   success = true,
+                   employeeName = employee.FullName,
+                   employeeCode = employee.EmployeeCode,
+                   totalPaidUsed = approvedLeaves.Sum(x => x.paidDays),
+                   totalUnpaid = approvedLeaves.Sum(x => x.unpaidDays),
+                   leaves = approvedLeaves,
+               }
+           );
         }
 
         #endregion Actions

@@ -8,13 +8,20 @@
            ViewBag.PaidLeaveSnapshot as AryamanBMS.ViewModels.PaidLeaveBalanceSnapshotViewModel;
     var availableCompOffDays =
            Convert.ToDecimal(ViewBag.AvailableCompOffDays ?? 0m);
+
+    var adminEmployees = ViewBag.EmployeeOptions as IEnumerable<AryamanBMS.Models.EmployeeModel>;
+    var isAdminApply = adminEmployees != null;
+    var selectedEmployeeId = (int?)ViewBag.SelectedEmployeeId;
+    var maxLeaveDate = isAdminApply ? DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd") : null;
+
+    ViewData["Title"] = isAdminApply ? "Apply Leave for Employee" : "Apply Leave";
 }
 
 
 
 <div class="module-header">
     <div>
-        <h1 class="module-title">Apply Leave</h1>
+        <h1 class="module-title">@ViewData["Title"]</h1>
         <p class="module-subtitle">Submit a new leave application</p>
     </div>
 
@@ -60,7 +67,7 @@
                     <div>
                         <span>Earned / Pool</span>
                         <strong>@((paidLeaveSnapshot.AccruedToDateEntitlement +
-                                                paidLeaveSnapshot.CarryForwardDays).ToString("0.##"))</strong>
+                                                                                                                                                                                                                        paidLeaveSnapshot.CarryForwardDays).ToString("0.##"))</strong>
                             <small>Till Date (@paidLeaveSnapshot.AccruedToDateEntitlement.ToString("0.##") +
                                 @paidLeaveSnapshot.CarryForwardDays.ToString("0.##") CF)</small>
                             </div>
@@ -212,7 +219,8 @@
                 </div>
 
                 <div class="card-body">
-                    <form asp-action="Create" asp-route-mine="@(Context.Request.Query["mine"] == "true" ? "true" : null)" method="post">
+                    <form asp-action="@(isAdminApply ? "CreateForEmployee" : "Create")"
+                          asp-route-mine="@(!isAdminApply && Context.Request.Query["mine"] == "true" ? "true" : null)" method="post">
 
                         @Html.AntiForgeryToken()
 
@@ -220,6 +228,23 @@
                         </div>
 
                         <div class="form-grid-2">
+
+                            @if (adminEmployees != null)
+                            {
+                                <div class="form-group form-span-2">
+                                    <label for="employeeId" class="form-label">Employee</label>
+                                    <select id="employeeId" name="employeeId" class="app-select"
+                                            data-load-url="@Url.Action("CreateForEmployee", "LeaveApplication")" required>
+                                        <option value="">Select employee</option>
+                                        @foreach (var employee in adminEmployees)
+                                        {
+                                            <option value="@employee.Id" selected="@(selectedEmployeeId == employee.Id)">
+                                                @employee.EmployeeCode — @employee.FullName
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                            }
 
                             <div class="form-group">
                                 <label asp-for="LeaveTypeId" class="form-label">Leave Type</label>
@@ -272,7 +297,7 @@
                             <div class="form-group">
                                 <label asp-for="FromDate" class="form-label">From Date</label>
 
-                                <input asp-for="FromDate" type="date" class="app-input" id="fromDate" />
+                                <input asp-for="FromDate" type="date" class="app-input" id="fromDate" max="@maxLeaveDate" />
 
                                 <span asp-validation-for="FromDate" class="validation-message">
                                 </span>
@@ -281,7 +306,7 @@
                             <div class="form-group">
                                 <label asp-for="ToDate" class="form-label">To Date</label>
 
-                                <input asp-for="ToDate" type="date" class="app-input" id="toDate" />
+                                <input asp-for="ToDate" type="date" class="app-input" id="toDate" max="@maxLeaveDate" />
 
                                 <span asp-validation-for="ToDate" class="validation-message">
                                 </span>
@@ -966,13 +991,13 @@
                                             const cardsHtml = data.days.map(d => {
                                                 let cssClass = d.status === 'Working' ? 'is-working' : (d.status === 'Holiday' ? 'is-holiday' : 'is-off');
                                                 return `
-                                                                                                                                                                                                                                                                                                            <div class="leave-day-card ${cssClass}" title="${d.reason}">
-                                                                                                                                                                                                                                                                                                                <div class="day-name">${d.day}</div>
-                                                                                                                                                                                                                                                                                                                <div class="day-number">${d.date}</div>
-                                                                                                                                                                                                                                                                                                                <div class="day-month">${d.month}</div>
-                                                                                                                                                                                                                                                                                                                <div class="day-badge">${d.reason}</div>
-                                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                                        `;
+                                                                                                                                                                                                                                                                                                                                                                                                            <div class="leave-day-card ${cssClass}" title="${d.reason}">
+                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-name">${d.day}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-number">${d.date}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-month">${d.month}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-badge">${d.reason}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                        `;
                                             }).join('');
 
                                             calendarStrip.innerHTML = cardsHtml;
@@ -1001,11 +1026,11 @@
                                 const modalStrip = document.getElementById('modalLeaveCalendarStrip');
 
                                 const emptyMsg = `
-                                                                                                                                                                                                                                                                                            <div class="leave-calendar-empty-state">
-                                                                                                                                                                                                                                                                                                <i class="bi bi-calendar-event text-muted"></i>
-                                                                                                                                                                                                                                                                                                <span>Select date range below to preview working days, week-offs, and holidays.</span>
-                                                                                                                                                                                                                                                                                            </div>
-                                                                                                                                                                                                                                                                                        `;
+                                                                                                                                                                                                                                                                                                                                                                                            <div class="leave-calendar-empty-state">
+                                                                                                                                                                                                                                                                                                                                                                                                <i class="bi bi-calendar-event text-muted"></i>
+                                                                                                                                                                                                                                                                                                                                                                                                <span>Select date range below to preview working days, week-offs, and holidays.</span>
+                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                        `;
 
                                 if (breakdownSummary) breakdownSummary.textContent = 'Select date range below to preview daily breakdown';
                                 if (modalSummary) modalSummary.textContent = 'Daily breakdown of selected leave dates';
@@ -1013,6 +1038,22 @@
                                 if (modalStrip) modalStrip.innerHTML = emptyMsg;
                             }
                         }
+
+                        const employeeSelect = document.getElementById('employeeId');
+
+                        employeeSelect?.addEventListener('change', function () {
+                            const url = new URL(employeeSelect.dataset.loadUrl, window.location.origin);
+
+                            if (employeeSelect.value) {
+                                url.searchParams.set('employeeId', employeeSelect.value);
+                            }
+
+                            if (fromDateInput.value) {
+                                url.searchParams.set('fromDate', fromDateInput.value);
+                            }
+
+                            window.location.assign(url);
+                        });
 
                         fromDateInput.addEventListener('change', updateEstimatedDays);
                         toDateInput.addEventListener('change', updateEstimatedDays);

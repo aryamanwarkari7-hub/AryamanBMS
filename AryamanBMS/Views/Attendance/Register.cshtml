@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Attendance Register";
 
+    var halfDayRemainders = (Dictionary<int,
+    (decimal PaidLeave, decimal UnpaidLeave, decimal Absent)>)ViewBag.HalfDayRemainders;
+
     bool isMaster = User.IsInRole("Master");
 }
 
@@ -207,7 +210,7 @@
                             <th>Employee Code</th>
                             <th>Employee Name</th>
                             <th>Status</th>
-                            <th>Day Value</th>
+                            <th>Recorded Day Value</th>
                             <th>Location</th>
                             <th>Working Hours</th>
                             <th>Remarks</th>
@@ -249,9 +252,28 @@
                                     @switch (attendance.Status)
                                     {
                                         case "P":
-                                            <span class="badge-success">
-                                                Present
-                                            </span>
+                                            if (halfDayRemainders.TryGetValue(attendance.Id, out var remainder))
+                                            {
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <span class="badge-success">0.5 Present</span>
+                                                    @if (remainder.PaidLeave > 0m)
+                                                    {
+                                                        <span class="badge-success">@remainder.PaidLeave.ToString("0.##") Paid Leave</span>
+                                                    }
+                                                    @if (remainder.UnpaidLeave > 0m)
+                                                    {
+                                                        <span class="badge-warning">@remainder.UnpaidLeave.ToString("0.##") Unpaid Leave</span>
+                                                    }
+                                                    @if (remainder.Absent > 0m)
+                                                    {
+                                                        <span class="badge-danger">@remainder.Absent.ToString("0.##") Absent</span>
+                                                    }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge-success">Present</span>
+                                            }
                                             break;
 
                                         case "A":
@@ -309,9 +331,9 @@
                                     <span
                                         title="Check In: @(attendance.CheckInTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckInTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                            : "-") | Check Out: @(attendance.CheckOutTime.HasValue
+                                                                                                                                                                                                                                                                                        : "-") | Check Out: @(attendance.CheckOutTime.HasValue
                                                                                                                                                                                                                                                                                                                                             ? attendance.CheckOutTime.Value.ToString("hh:mm tt")
-                                                                                                                                                                                                                                                                                            : "-")">
+                                                                                                                                                                                                                                                                                        : "-")">
                                         @attendance.WorkingHours.ToString("0.00") hrs
                                     </span>
                                 </td>
