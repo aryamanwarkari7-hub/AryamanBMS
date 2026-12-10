@@ -3,6 +3,13 @@
 @{
     ViewData["Title"] = "Sync Run Details";
     var reviewItems = (string[])ViewBag.ReviewItems;
+    var statusBadge = Model.Status switch
+    {
+        "Completed" => "badge-success",
+        "Completed with Review Items" => "badge-warning",
+        "Stopped" => "badge-danger",
+        _ => "badge-info",
+    };
 }
 
 <div class="module-header">
@@ -14,41 +21,125 @@
 </div>
 
 <div class="app-card mb-3">
-    <div class="card-header"><h2 class="card-title">Run Details</h2></div>
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.Status</dd>
-            <dt class="col-sm-4">Last Stage</dt><dd class="col-sm-8">@Model.Stage</dd>
-            <dt class="col-sm-4">Started By</dt><dd class="col-sm-8">@(Model.StartedBy ?? Model.StartedByUserId ?? "-")</dd>
-            <dt class="col-sm-4">Started On (IST)</dt><dd class="col-sm-8">@Model.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm:ss")</dd>
-            <dt class="col-sm-4">Finished On (IST)</dt><dd class="col-sm-8">@(Model.FinishedOn?.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm:ss") ?? "-")</dd>
-            <dt class="col-sm-4">Employees Completed</dt><dd class="col-sm-8">@Model.EmployeesProcessed / @Model.EmployeesTotal</dd>
-            @if (Model.StartedFrom == "Roll Over")
-            {
-                <dt class="col-sm-4">Carry-Forward Employees</dt><dd class="col-sm-8">@Model.CarryForwardEmployees</dd>
-            }
-            <dt class="col-sm-4">Leave Applications Recalculated</dt><dd class="col-sm-8">@Model.LeavesRecalculated</dd>
-            <dt class="col-sm-4">Attendance Records Updated</dt><dd class="col-sm-8">@Model.AttendanceRecordsSynced</dd>
-            <dt class="col-sm-4">Salary Records Updated</dt><dd class="col-sm-8">@Model.SalaryRecordsSynced</dd>
-        </dl>
-        @if (!string.IsNullOrWhiteSpace(Model.Message))
-        {
-            <p class="mt-3 mb-0">@Model.Message</p>
-        }
+    <div class="card-header">
+        <h2 class="card-title">Run Details</h2>
     </div>
-</div>
 
-@if (reviewItems.Length > 0)
-{
-    <div class="app-card">
-        <div class="card-header"><h2 class="card-title">Review Items (@reviewItems.Length)</h2></div>
-        <div class="card-body">
-            <ul class="list-group list-group-flush">
-                @foreach (var item in reviewItems)
-                {
-                    <li class="list-group-item">@item</li>
-                }
-            </ul>
+    
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Model.Message))
+            {
+                <div class="alert @(Model.Status == "Stopped" ? "alert-danger" : "alert-info") mb-3">
+                    @Model.Message
+                </div>
+            }
+            
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-md-4">
+                <div class="app-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted mb-2">Status</div>
+                        <span class="@statusBadge">@Model.Status</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="app-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted mb-2">Last Stage</div>
+                        <strong class="fs-5">@Model.Stage</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="app-card h-100">
+                    <div class="card-body">
+                        <div class="small text-muted mb-2">Employees Completed</div>
+                        <strong class="fs-5">@Model.EmployeesProcessed / @Model.EmployeesTotal</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 col-lg-6">
+                <div class="app-card h-100">
+                    <div class="card-header">
+                        <h2 class="card-title">Run Information</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="detail-info-list">
+                            <div class="detail-info-row">
+                                <span class="detail-info-label">Started By</span>
+                                <strong class="detail-info-value">@(Model.StartedBy ?? Model.StartedByUserId ??
+                                         "-")</strong>
+                                </div>
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">Started On (IST)</span>
+                                    <strong class="detail-info-value">@Model.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy hh:mm:ss tt")</strong>
+                                </div>
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">Finished On (IST)</span>
+                                    <strong
+                                    class="detail-info-value">@(Model.FinishedOn?.AddMinutes(330).ToString("dd-MMM-yyyy hh:mm:ss tt") ?? "-")</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="app-card h-100">
+                        <div class="card-header">
+                            <h2 class="card-title">Records Processed</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="detail-info-list">
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">Leave Applications Recalculated</span>
+                                    <strong class="detail-info-value">@Model.LeavesRecalculated</strong>
+                                </div>
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">Attendance Records Updated</span>
+                                    <strong class="detail-info-value">@Model.AttendanceRecordsSynced</strong>
+                                </div>
+                                <div class="detail-info-row">
+                                    <span class="detail-info-label">Salary Records Updated</span>
+                                    <strong class="detail-info-value">@Model.SalaryRecordsSynced</strong>
+                                </div>
+                                @if (Model.StartedFrom == "Roll Over")
+                                {
+                                    <div class="detail-info-row">
+                                        <span class="detail-info-label">Carry-Forward Employees</span>
+                                        <strong class="detail-info-value">@Model.CarryForwardEmployees</strong>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            
         </div>
     </div>
-}
+
+    @if (reviewItems.Length > 0)
+    {
+        <div class="app-card">
+            <div class="card-header">
+                <h2 class="card-title">Review Items (@reviewItems.Length)</h2>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in reviewItems)
+                    {
+                        <li class="list-group-item">@item</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
