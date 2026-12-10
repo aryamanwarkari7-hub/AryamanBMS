@@ -448,3 +448,296 @@
     align-items: flex-start;
   }
 }
+
+/* Leave application preview and date breakdown */
+    .leave-previews-calendar-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 992px) {
+        .leave-previews-calendar-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .leave-previews-column {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .leave-previews-column .comp-off-apply-summary {
+        margin-bottom: 0;
+        flex: 1;
+    }
+
+    .leave-previews-column .leave-split-preview {
+        margin-bottom: 0;
+        flex: 1;
+    }
+
+    .leave-calendar-column {
+        display: flex;
+    }
+
+    .leave-mini-calendar-card {
+        background: #ffffff;
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 12px;
+        padding: 12px 16px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .leave-mini-calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .leave-mini-calendar-title {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .leave-mini-calendar-subtitle {
+        font-size: 0.73rem;
+        color: #64748b;
+    }
+
+    .leave-calendar-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        flex: 1;
+        align-content: flex-start;
+        min-height: 105px;
+        max-height: 145px;
+        overflow-y: auto;
+    }
+
+    .leave-calendar-empty-state {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: #94a3b8;
+        font-size: 0.78rem;
+        padding: 20px 10px;
+        text-align: center;
+    }
+
+    .leave-calendar-empty-state i {
+        font-size: 1.4rem;
+    }
+
+    .leave-day-card {
+        flex: 1 1 calc(25% - 8px);
+        min-width: 80px;
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 5px 4px;
+        text-align: center;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .leave-day-card.is-working {
+        border-color: #93c5fd;
+        background: #f0f7ff;
+    }
+
+    .leave-day-card.is-off {
+        border-color: #cbd5e1;
+        background: #f1f5f9;
+        opacity: 0.82;
+    }
+
+    .leave-day-card.is-holiday {
+        border-color: #fcd34d;
+        background: #fffbeb;
+    }
+
+    .leave-day-card .day-name {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 1px;
+    }
+
+    .leave-day-card.is-working .day-name {
+        color: #1d4ed8;
+    }
+
+    .leave-day-card.is-off .day-name {
+        color: #64748b;
+    }
+
+    .leave-day-card.is-holiday .day-name {
+        color: #b45309;
+    }
+
+    .leave-day-card .day-number {
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.1;
+        margin-bottom: 1px;
+    }
+
+    .leave-day-card.is-working .day-number {
+        color: #0f172a;
+    }
+
+    .leave-day-card.is-off .day-number {
+        color: #94a3b8;
+        text-decoration: line-through;
+    }
+
+    .leave-day-card.is-holiday .day-number {
+        color: #b45309;
+    }
+
+    .leave-day-card .day-month {
+        font-size: 0.63rem;
+        color: #64748b;
+        margin-bottom: 3px;
+    }
+
+    .leave-day-card .day-badge {
+        font-size: 0.6rem;
+        font-weight: 600;
+        padding: 1px 4px;
+        border-radius: 4px;
+        display: inline-block;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .leave-day-card.is-working .day-badge {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .leave-day-card.is-off .day-badge {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    .leave-day-card.is-holiday .day-badge {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .leave-calendar-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 8px;
+        font-size: 0.73rem;
+        color: #64748b;
+    }
+
+    .leave-calendar-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .legend-dot.is-working {
+        background: #3b82f6;
+    }
+
+    .legend-dot.is-off {
+        background: #94a3b8;
+    }
+
+    .legend-dot.is-holiday {
+        background: #f59e0b;
+    }
+
+    .btn-calendar-expand {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #475569;
+        border-radius: 6px;
+        width: 30px;
+        height: 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+    }
+
+    .btn-calendar-expand:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+        border-color: #94a3b8;
+    }
+
+    .leave-calendar-strip.modal-strip {
+        max-height: 55vh;
+        padding: 16px;
+        gap: 12px;
+        background: #f8fafc;
+    }
+
+    .modal-strip .leave-day-card {
+        flex: 1 1 calc(16.66% - 12px);
+        min-width: 120px;
+        padding: 12px 8px;
+        border-radius: 9px;
+    }
+
+    .modal-strip .leave-day-card .day-name {
+        font-size: 0.78rem;
+        margin-bottom: 4px;
+    }
+
+    .modal-strip .leave-day-card .day-number {
+        font-size: 1.5rem;
+        margin-bottom: 4px;
+    }
+
+    .modal-strip .leave-day-card .day-month {
+        font-size: 0.72rem;
+        margin-bottom: 8px;
+    }
+
+    .modal-strip .leave-day-card .day-badge {
+        font-size: 0.68rem;
+        padding: 3px 6px;
+    }
+
+.leave-preview-balance-delta {
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 2px 5px;
+}

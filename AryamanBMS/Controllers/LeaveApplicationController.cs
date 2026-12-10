@@ -1671,6 +1671,35 @@ namespace AryamanBMS.Controllers
                 ? "Comp Off cancellation approved. Credit restored and attendance updated."
                 : "Leave cancellation approved. Balance and attendance updated.";
 
+            var remainingAttendanceDates = await _attendanceRepository.Attendances
+                .AsNoTracking()
+                .Where(a =>
+                    a.EmployeeId == leaveApplication.EmployeeId
+                    && cancellationDates.Contains(a.AttendanceDate.Date)
+                )
+                .Select(a => a.AttendanceDate.Date)
+                .ToListAsync();
+
+            var recordedDates = remainingAttendanceDates.ToHashSet();
+            var missingDates = new List<string>();
+
+            foreach (var date in cancellationDates.Distinct().OrderBy(date => date))
+            {
+                if (date <= DateTime.Today
+                    && !recordedDates.Contains(date)
+                    && await _workingDayService.IsWorkingDayAsync(date))
+                {
+                    missingDates.Add(date.ToString("dddd, dd MMMM yyyy"));
+                }
+            }
+
+            if (missingDates.Count > 0)
+            {
+                TempData["Success"] = $"{TempData["Success"]} "
+                    + $"Attendance is missing for {string.Join("; ", missingDates)}. "
+                    + "Update the Attendance Register for the listed dates.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
