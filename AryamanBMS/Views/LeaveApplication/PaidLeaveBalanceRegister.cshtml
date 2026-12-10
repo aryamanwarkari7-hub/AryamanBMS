@@ -45,7 +45,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="year" value="@selectedYear" />
                 <button type="submit" class="btn-app btn-secondary-app"
-                        onclick="return confirm('Roll over all unused paid leaves from FY @(selectedYear - 1)-@(selectedYear % 100) into FY @selectedYear-@((selectedYear + 1) % 100) and re-sync?');">
+                        onclick="return confirm('Roll over unused paid leave into the selected financial year? This also syncs leave and attendance and recalculates eligible salary records for that entire year.');">
                     <i class="bi bi-arrow-right-circle"></i> Roll Over Previous FY
                 </button>
             </form>
@@ -53,8 +53,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="year" value="@selectedYear" />
                 <button type="submit" class="btn-app btn-primary-app"
-                        onclick="return confirm('Recalculate and sync all paid leave balances for FY @selectedYear-@((selectedYear + 1) % 100)?');">
-                    <i class="bi bi-arrow-repeat"></i> Sync FY Balances
+                        onclick="return confirm('Recalculate paid leave balances and sync attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">                    <i class="bi bi-arrow-repeat"></i> Sync FY Balances
                 </button>
             </form>
         </div>
@@ -126,7 +125,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="year" value="@ViewBag.SelectedYear" />
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Recalculate and synchronize all leaves, attendance, and salary records for this financial year?');">
+                    onclick="return confirm('Sync leave and attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');"
                 <i class="bi bi-arrow-repeat"></i> Recalculate & Sync All
             </button>
         </form>
