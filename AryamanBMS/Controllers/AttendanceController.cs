@@ -2371,11 +2371,11 @@ namespace AryamanBMS.Controllers
             var paidLeaveApplications = await _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()
                 .Include(x => x.LeaveType)
+                .Include(x => x.LeaveDays)
                 .Where(x =>
                     x.EmployeeId == employee.Id
-                    && x.FromDate.Date >= fyStart.Date
-                    && x.FromDate.Date <= fyEnd.Date
                     && x.FromDate.Date <= referenceDate.Date
+                    && x.ToDate.Date >= fyStart.Date
                     && (
                         x.LeaveType == null
                         || x.LeaveType.LeaveCode == null
@@ -2385,14 +2385,14 @@ namespace AryamanBMS.Controllers
                 .ToListAsync();
 
             decimal paidUsed = paidLeaveApplications
-                .Where(x => x.Status == "Approved")
-                .Sum(x => x.PaidDays);
+              .Where(x => x.Status == "Approved")
+              .Sum(x => LeaveUsageCalculator.GetUsage(x, fyStart, referenceDate).PaidDays);
 
             decimal balanceBeforePending = Math.Max(0, carryForwardDays + earnedThisFy - paidUsed);
 
             decimal pendingRequestedDays = paidLeaveApplications
-                .Where(x => x.Status == "Pending")
-                .Sum(x => x.NumberOfDays);
+    .Where(x => x.Status == "Pending" && x.FromDate.Date >= fyStart.Date)
+    .Sum(x => x.NumberOfDays);
 
             decimal pendingReserved = Math.Min(pendingRequestedDays, balanceBeforePending);
 
