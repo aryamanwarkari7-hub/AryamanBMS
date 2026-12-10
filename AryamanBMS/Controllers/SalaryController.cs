@@ -67,7 +67,10 @@ namespace AryamanBMS.Controllers
             int calendarYear = year ?? DateTime.Today.Year;
             int financialYear = targetMonth < 4 ? calendarYear - 1 : calendarYear;
 
-            var result = await _leaveSyncService.SyncAllAsync(financialYear);
+            var result = await _leaveSyncService.SyncAllAsync(
+                financialYear,
+                new SyncRunRequest("Salary", User.Identity?.Name, User.FindFirstValue(ClaimTypes.NameIdentifier))
+            );
             TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(
                 nameof(Index),

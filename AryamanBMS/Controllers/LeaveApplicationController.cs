@@ -3282,7 +3282,13 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> RecalculateAllPaidLeaveBalances(int year)
         {
-            var result = await _leaveSyncService.SyncAllAsync(year);
+            var result = await _leaveSyncService.SyncAllAsync(
+                year,
+                new SyncRunRequest(
+                    "Paid Leave Balance Register", User.Identity?.Name,
+                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                )
+            );
             TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }
@@ -3292,7 +3298,13 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR")]
         public async Task<IActionResult> RollOverCarryForward(int year)
         {
-            var result = await _leaveSyncService.RollOverCarryForwardAsync(year);
+            var result = await _leaveSyncService.RollOverCarryForwardAsync(
+                year,
+                new SyncRunRequest(
+                    "Roll Over", User.Identity?.Name,
+                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                )
+            );
             TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }

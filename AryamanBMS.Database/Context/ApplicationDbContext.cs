@@ -60,6 +60,7 @@ namespace AryamanBMS.Data
         // SALARY
         // =============================
         public DbSet<SalaryRecordModel> SalaryRecords { get; set; }
+        public DbSet<SyncRunLogModel> SyncRunLogs { get; set; }
 
         public DbSet<EmployeeSalaryStructureModel> EmployeeSalaryStructures { get; set; }
         public DbSet<SalaryImportBatchModel> SalaryImportBatches { get; set; }

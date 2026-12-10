@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS `TableSyncRunLog` (
+    `Id` BIGINT NOT NULL AUTO_INCREMENT,
+    `FinancialYear` INT NOT NULL,
+    `StartedFrom` VARCHAR(80) NOT NULL,
+    `StartedBy` VARCHAR(255) NULL,
+    `StartedByUserId` VARCHAR(255) NULL,
+    `StartedOn` DATETIME(6) NOT NULL,
+    `FinishedOn` DATETIME(6) NULL,
+    `Status` VARCHAR(40) NOT NULL,
+    `Stage` VARCHAR(80) NOT NULL,
+    `EmployeesTotal` INT NOT NULL,
+    `EmployeesProcessed` INT NOT NULL,
+    `CarryForwardEmployees` INT NOT NULL,
+    `LeavesRecalculated` INT NOT NULL,
+    `AttendanceRecordsSynced` INT NOT NULL,
+    `SalaryRecordsSynced` INT NOT NULL,
+    `ReviewItemCount` INT NOT NULL,
+    `Message` LONGTEXT NULL,
+    `DetailsJson` LONGTEXT NULL,
+    PRIMARY KEY (`Id`),
+    KEY `IX_TableSyncRunLog_StartedOn` (`StartedOn`),
+    KEY `IX_TableSyncRunLog_FinancialYear` (`FinancialYear`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

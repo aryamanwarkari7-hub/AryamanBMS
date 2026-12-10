@@ -1,0 +1,106 @@
+@model AryamanBMS.ViewModels.PagedListViewModel<AryamanBMS.Models.SyncRunLogModel>
+
+@{
+    ViewData["Title"] = "Sync Logs";
+    int? financialYear = ViewBag.FinancialYear;
+    string? status = ViewBag.Status;
+    string? source = ViewBag.Source;
+    var statuses = new[] { "Running", "Completed", "Completed with Review Items", "Stopped" };
+}
+
+<div class="module-header">
+    <div>
+        <h1 class="module-title">Sync Logs</h1>
+        <p class="module-subtitle">Full financial-year Leave, Attendance and Salary runs</p>
+    </div>
+</div>
+
+<div class="app-card mb-3">
+    <div class="card-body">
+        <form asp-action="Index" method="get" class="d-flex flex-wrap align-items-end gap-3">
+            <div class="form-group">
+                <label for="financialYear" class="form-label">Financial Year</label>
+                <select id="financialYear" name="financialYear" class="app-select">
+                    <option value="">All financial years</option>
+                    @foreach (int year in ViewBag.FinancialYears)
+                    {
+                        <option value="@year" selected="@(financialYear == year)">FY @year–@(year + 1)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="app-select">
+                    <option value="">All statuses</option>
+                    @foreach (var item in statuses)
+                    {
+                        <option value="@item" selected="@(status == item)">@item</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="source" class="form-label">Started From</label>
+                <select id="source" name="source" class="app-select">
+                    <option value="">All pages</option>
+                    @foreach (string item in ViewBag.Sources)
+                    {
+                        <option value="@item" selected="@(source == item)">@item</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-app btn-primary-app">Search</button>
+            <a asp-action="Index" class="btn-app btn-secondary-app">Reset</a>
+        </form>
+    </div>
+</div>
+
+<div class="app-card">
+    <div class="card-body">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="empty-state">No Sync runs found.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Started On (UTC)</th>
+                            <th scope="col">Finished On (UTC)</th>
+                            <th scope="col">Started By</th>
+                            <th scope="col">Started From</th>
+                            <th scope="col">Financial Year</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Employees Completed</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.Items)
+                        {
+                            var badge = log.Status switch
+                            {
+                                "Completed" => "badge-success",
+                                "Stopped" => "badge-danger",
+                                "Completed with Review Items" => "badge-warning",
+                                _ => "badge-info",
+                            };
+                            <tr>
+                                <td>@log.StartedOn.ToString("dd-MMM-yyyy HH:mm")</td>
+                                <td>@(log.FinishedOn?.ToString("dd-MMM-yyyy HH:mm") ?? "-")</td>
+                                <td>@(log.StartedBy ?? log.StartedByUserId ?? "-")</td>
+                                <td>@log.StartedFrom</td>
+                                <td>FY @log.FinancialYear–@(log.FinancialYear + 1)</td>
+                                <td><span class="@badge">@log.Status</span></td>
+                                <td>@log.EmployeesProcessed / @log.EmployeesTotal</td>
+                                <td><a asp-action="Details" asp-route-id="@log.Id" class="btn-app btn-secondary-app">View details</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pagination" model="Model.Pagination" />
+        }
+    </div>
+</div>

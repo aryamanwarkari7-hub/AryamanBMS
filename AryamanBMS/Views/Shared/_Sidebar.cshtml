@@ -153,6 +153,7 @@ currentController == "LeaveApplication" ||
     currentController == "Department" ||
     currentController == "Designation" ||
     currentController == "LoginHistory" ||
+    currentController == "SyncLogs" ||
     currentController == "PasswordChangeLog";
 
     bool isAttendanceActive =
@@ -351,6 +352,15 @@ currentController == "LeaveApplication" ||
                      data-bs-parent="#sidebarAccordion">
 
                     <div class="submenu">
+
+                        @if (isAdmin)
+                        {
+                            <a asp-controller="SyncLogs" asp-action="Index"
+                               class="submenu-item @(currentController == "SyncLogs" ? "active-menu" : "")">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <span>Sync Logs</span>
+                            </a>
+                        }
 
                         @* ==========================================
                            USERS

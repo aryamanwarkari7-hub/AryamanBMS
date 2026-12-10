@@ -1,5 +1,7 @@
 namespace AryamanBMS.Business.Interfaces
 {
+    public sealed record SyncRunRequest(string Source, string? UserName, string? UserId);
+
     public class LeaveSyncResult
     {
         public bool Success { get; set; }
@@ -17,7 +19,7 @@ namespace AryamanBMS.Business.Interfaces
         /// Recalculates and synchronizes leaves, attendance, and salary records
         /// for all active employees for the given financial year.
         /// </summary>
-        Task<LeaveSyncResult> SyncAllAsync(int financialYear);
+        Task<LeaveSyncResult> SyncAllAsync(int financialYear, SyncRunRequest request);
 
         /// <summary>
         /// Recalculates and synchronizes leaves, attendance, and salary records
@@ -29,6 +31,6 @@ namespace AryamanBMS.Business.Interfaces
         /// Rolls over unused paid leave balances from the previous financial year into
         /// the target financial year for all eligible employees and re-syncs.
         /// </summary>
-        Task<LeaveSyncResult> RollOverCarryForwardAsync(int targetFinancialYear);
+        Task<LeaveSyncResult> RollOverCarryForwardAsync(int targetFinancialYear, SyncRunRequest request);
     }
 }

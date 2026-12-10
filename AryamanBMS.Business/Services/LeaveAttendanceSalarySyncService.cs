@@ -3,6 +3,8 @@ using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 
 namespace AryamanBMS.Business.Services
@@ -28,6 +30,7 @@ namespace AryamanBMS.Business.Services
         private const int FinancialYearStartDay = 1;
 
         private readonly ILogger<LeaveAttendanceSalarySyncService> _logger;
+        private readonly IServiceScopeFactory _scopeFactory;
 
         public LeaveAttendanceSalarySyncService(
             IEmployeeRepository employeeRepository,
@@ -42,13 +45,15 @@ namespace AryamanBMS.Business.Services
             ApplicationDbContext context,
             ICompOffCreditRepository compOffCreditRepository,
             ICompOffUsageRepository compOffUsageRepository,
-            ILogger<LeaveAttendanceSalarySyncService> logger
+            ILogger<LeaveAttendanceSalarySyncService> logger,
+            IServiceScopeFactory scopeFactory
         )
         {
             _context = context;
             _compOffCreditRepository = compOffCreditRepository;
             _compOffUsageRepository = compOffUsageRepository;
             _logger = logger;
+            _scopeFactory = scopeFactory;
             _employeeRepository = employeeRepository;
             _leaveApplicationRepository = leaveApplicationRepository;
             _leaveTypeRepository = leaveTypeRepository;
@@ -60,7 +65,97 @@ namespace AryamanBMS.Business.Services
             _attendanceSummaryCalculator = attendanceSummaryCalculator;
         }
 
-        public async Task<LeaveSyncResult> RollOverCarryForwardAsync(int targetFinancialYear)
+        public Task<LeaveSyncResult> RollOverCarryForwardAsync(
+            int targetFinancialYear, SyncRunRequest request
+        ) => RunWithLogAsync(targetFinancialYear, request, rollOver: true);
+
+        public Task<LeaveSyncResult> SyncAllAsync(int financialYear, SyncRunRequest request)
+            => RunWithLogAsync(financialYear, request, rollOver: false);
+
+        private async Task<LeaveSyncResult> RunWithLogAsync(
+            int financialYear, SyncRunRequest request, bool rollOver
+        )
+        {
+            if (financialYear is < 1 or > 9998)
+            {
+                return new LeaveSyncResult { Message = "Select a valid financial year." };
+            }
+
+            // Log writes use their own context so they cannot flush payroll or leave changes.
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var logContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var log = new SyncRunLogModel
+            {
+                FinancialYear = financialYear,
+                StartedFrom = request.Source,
+                StartedBy = request.UserName,
+                StartedByUserId = request.UserId,
+                StartedOn = DateTime.UtcNow,
+                Stage = rollOver ? "Roll Over" : "Leave and Attendance",
+            };
+
+            try
+            {
+                logContext.SyncRunLogs.Add(log);
+                await logContext.SaveChangesAsync();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Could not create the Sync log for FY {FinancialYear}", financialYear);
+                return new LeaveSyncResult
+                {
+                    Message = "Sync did not start because its log could not be saved.",
+                };
+            }
+
+            var result = new LeaveSyncResult();
+            try
+            {
+                if (rollOver)
+                {
+                    log.CarryForwardEmployees = await RollOverBalancesAsync(financialYear);
+                }
+
+                await SyncAllCoreAsync(financialYear, result, log, logContext);
+                if (rollOver)
+                {
+                    result.Message =
+                        $"Rolled over carry-forward for {log.CarryForwardEmployees} employee(s). "
+                        + result.Message;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Sync run {SyncRunId} stopped in {Stage}", log.Id, log.Stage);
+                result.Success = false;
+                result.Message = $"Sync stopped during {log.Stage}. "
+                    + $"{result.EmployeesProcessed} employee(s) completed. "
+                    + "Earlier changes may already be saved.";
+            }
+
+            log.FinishedOn = DateTime.UtcNow;
+            log.Status = !result.Success ? "Stopped"
+                : result.Details.Count > 0 ? "Completed with Review Items" : "Completed";
+            log.Message = result.Message;
+            log.SalaryRecordsSynced = result.SalaryRecordsSynced;
+            log.ReviewItemCount = result.Details.Count;
+            log.DetailsJson = JsonSerializer.Serialize(result.Details);
+
+            try
+            {
+                await logContext.SaveChangesAsync();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Could not save the final outcome of Sync run {SyncRunId}", log.Id);
+                result.Success = false;
+                result.Message += " The final outcome could not be saved in Sync Logs.";
+            }
+
+            return result;
+        }
+
+        private async Task<int> RollOverBalancesAsync(int targetFinancialYear)
         {
             DateTime fyStart = new DateTime(
                 targetFinancialYear,
@@ -115,17 +210,18 @@ namespace AryamanBMS.Business.Services
                 await _leaveBalanceRepository.SaveAsync();
             }
 
-            var syncResult = await SyncAllAsync(targetFinancialYear);
-            syncResult.Message =
-                $"Rolled over carry-forward for {rolledOverCount} employee(s) into FY {targetFinancialYear}-{(targetFinancialYear + 1) % 100}. "
-                + syncResult.Message;
-
-            return syncResult;
+            return rolledOverCount;
         }
 
-        public async Task<LeaveSyncResult> SyncAllAsync(int financialYear)
+        private async Task SyncAllCoreAsync(
+            int financialYear,
+            LeaveSyncResult result,
+            SyncRunLogModel log,
+            ApplicationDbContext logContext
+        )
         {
-            var result = new LeaveSyncResult();
+            log.Stage = "Leave and Attendance";
+            await logContext.SaveChangesAsync();
             DateTime fyStart = new DateTime(
                 financialYear,
                 FinancialYearStartMonth,
@@ -147,6 +243,9 @@ namespace AryamanBMS.Business.Services
                 .OrderBy(e => e.EmployeeCode)
                 .ToListAsync();
 
+            log.EmployeesTotal = employees.Count;
+            await logContext.SaveChangesAsync();
+
             foreach (var employee in employees)
             {
                 try
@@ -160,7 +259,7 @@ namespace AryamanBMS.Business.Services
                             + $"{result.EmployeesProcessed} of {employees.Count} employee(s) completed. "
                             + $"The salary phase did not start. {employeeResult.Message}";
 
-                        return result;
+                        return;
                     }
 
                     result.EmployeesProcessed++;
@@ -182,9 +281,17 @@ namespace AryamanBMS.Business.Services
                         + $"{result.EmployeesProcessed} of {employees.Count} employee(s) completed. "
                         + "Earlier employee changes remain saved. The salary phase did not start.";
 
-                    return result;
+                    return;
                 }
+
+                log.EmployeesProcessed = result.EmployeesProcessed;
+                log.LeavesRecalculated = result.LeavesRecalculated;
+                log.AttendanceRecordsSynced = result.AttendanceRecordsSynced;
+                await logContext.SaveChangesAsync();
             }
+
+            log.Stage = "Salary";
+            await logContext.SaveChangesAsync();
 
             try
             {
@@ -201,7 +308,7 @@ namespace AryamanBMS.Business.Services
                     $"Leave and attendance completed for {result.EmployeesProcessed} employee(s). "
                     + "The salary phase failed. Review payroll before finalizing.";
 
-                return result;
+                return;
             }
 
             result.Success = true;
@@ -217,7 +324,6 @@ namespace AryamanBMS.Business.Services
     + $" First item: {result.Details[0]}";
             }
 
-            return result;
         }
 
         private async Task<List<DateTime>> GetActiveLeaveWorkingDatesAsync(

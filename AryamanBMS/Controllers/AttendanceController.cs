@@ -874,7 +874,15 @@ namespace AryamanBMS.Controllers
                     DateTime.Today.Month < 4 ? DateTime.Today.Year - 1 : DateTime.Today.Year;
             }
 
-            var result = await _leaveSyncService.SyncAllAsync(targetFinancialYear);
+            var result = await _leaveSyncService.SyncAllAsync(
+                targetFinancialYear,
+                new SyncRunRequest(
+                    string.Equals(returnTo, "Summary", StringComparison.OrdinalIgnoreCase)
+                        ? "Attendance Summary" : "Attendance Register",
+                    User.Identity?.Name,
+                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                )
+            );
             TempData[result.Success ? "Success" : "Error"] = result.Message;
 
             if (string.Equals(returnTo, "Summary", StringComparison.OrdinalIgnoreCase))

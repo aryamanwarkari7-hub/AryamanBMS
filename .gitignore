@@ -331,6 +331,7 @@ secrets.json
 
 DatabaseBackups/
 *.sql
+!/DOCS/CREATE_SYNC_RUN_LOG.sql
 *.dump
 *.bak
 
