@@ -1062,7 +1062,7 @@ namespace AryamanBMS.Controllers
             return new EmployeeDashboardListItem
             {
                 EmployeeId = employee.Id,
-                EmployeeCode = employee.EmployeeCode,
+                EmployeeCode = employee.EmployeeCode ?? string.Empty,
                 EmployeeName = employee.FullName,
                 Subtitle = employee.Department?.DepartmentName
                     ?? employee.Designation?.DesignationName
