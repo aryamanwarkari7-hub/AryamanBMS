@@ -164,8 +164,8 @@ namespace AryamanBMS.Business.Services
 
             if (result.Details.Count > 0)
             {
-                result.Message += $" {result.Details.Count} approved leave / absence conflict(s) need review."
-                    + $" First conflict: {result.Details[0]}";
+                result.Message += $" {result.Details.Count} item(s) need review."
+    + $" First item: {result.Details[0]}";
             }
 
             return result;
@@ -251,7 +251,7 @@ namespace AryamanBMS.Business.Services
             await CleanupOrphanedLeaveAttendanceAsync(employeeId, fyStart, fyEnd);
 
             // 1b. Auto-create Approved Leave Applications for manual Attendance (Status = "L") rows without one
-            await EnsureLeaveApplicationsForManualAttendanceAsync(employeeId, fyStart, fyEnd);
+            await EnsureLeaveApplicationsForManualAttendanceAsync(employeeId, fyStart, fyEnd, result);
 
             // 2. Fetch and Re-evaluate Approved Regular Leaves Chronologically (including cross-FY overlaps)
             var approvedLeaves = await _leaveApplicationRepository
@@ -512,7 +512,8 @@ namespace AryamanBMS.Business.Services
         private async Task EnsureLeaveApplicationsForManualAttendanceAsync(
             int employeeId,
             DateTime fyStart,
-            DateTime fyEnd
+            DateTime fyEnd,
+            LeaveSyncResult result
         )
         {
             var manualLeaveAttendances = await _attendanceRepository
@@ -586,10 +587,10 @@ namespace AryamanBMS.Business.Services
                 .OrderBy(t => t.Id)
                 .FirstOrDefaultAsync();
 
-            if (plLeaveType == null)
-            {
-                return;
-            }
+            // if (plLeaveType == null)
+            // {
+            //     return;
+            // }
 
             var leaveTypesByCode = leaveTypes
                 .Where(t => !string.IsNullOrWhiteSpace(t.LeaveCode))
@@ -641,14 +642,24 @@ namespace AryamanBMS.Business.Services
                     requestedCode = "PL";
                 }
 
-                LeaveTypeModel selectedLeaveType;
+                LeaveTypeModel? selectedLeaveType;
 
-                if (requestedCode == "PL")
+                if (string.Equals(requestedCode, "PL", StringComparison.OrdinalIgnoreCase))
                 {
                     selectedLeaveType = plLeaveType;
                 }
-                else if (!leaveTypesByCode.TryGetValue(requestedCode, out selectedLeaveType!))
+                else
                 {
+                    leaveTypesByCode.TryGetValue(requestedCode, out selectedLeaveType);
+                }
+
+                if (selectedLeaveType == null)
+                {
+                    result.Details.Add(
+                        $"Employee ID {employeeId}, attendance #{att.Id}, {attDate:dd-MMM-yyyy}: "
+                        + $"manual leave skipped because leave type {requestedCode} is unavailable."
+                    );
+
                     continue;
                 }
 
@@ -1174,6 +1185,20 @@ namespace AryamanBMS.Business.Services
                         decimal previousPayDays = sal.PayDays;
                         bool payDaysChanged = previousPayDays != summary.PayDays;
 
+                        bool attendanceTotalsChanged =
+                            payDaysChanged
+                            || sal.PaidLeaveDays != summary.PaidLeaveCount
+                            || sal.UnpaidLeaveDays != summary.TotalUnpaidDays
+                            || sal.PresentDaysValue != summary.PresentCount
+                            || sal.Holidays != summary.HolidayCount;
+
+                        var previousSalaryTotals = (
+                            sal.PerDaySalary,
+                            sal.ProratedSalary,
+                            sal.TotalDeductions,
+                            sal.NetSalary
+                        );
+
                         sal.PaidLeaveDays = summary.PaidLeaveCount;
                         sal.UnpaidLeaveDays = summary.TotalUnpaidDays;
                         sal.PresentDaysValue = summary.PresentCount;
@@ -1247,6 +1272,21 @@ namespace AryamanBMS.Business.Services
                             {
                                 sal.Remark = $"{sal.Remark.Trim()} | {note}";
                             }
+                        }
+
+                        var currentSalaryTotals = (
+                                sal.PerDaySalary,
+                                sal.ProratedSalary,
+                                sal.TotalDeductions,
+                                sal.NetSalary
+                            );
+
+                        if (string.Equals(sal.PayrollStatus, "Verified", StringComparison.OrdinalIgnoreCase)
+                            && (attendanceTotalsChanged || previousSalaryTotals != currentSalaryTotals))
+                        {
+                            sal.PayrollStatus = "Draft";
+                            sal.VerifiedByUserId = null;
+                            sal.VerifiedOn = null;
                         }
 
                         await _salaryRecordRepository.UpdateAsync(sal);
