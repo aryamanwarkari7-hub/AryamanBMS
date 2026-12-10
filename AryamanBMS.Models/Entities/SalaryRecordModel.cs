@@ -19,6 +19,18 @@ namespace AryamanBMS.Models
 
         public decimal PayDays { get; set; }
 
+        public decimal? BaselinePayDays { get; set; }
+
+        public decimal? BaselineBasicSalary { get; set; }
+        public decimal? BaselineHRA { get; set; }
+        public decimal? BaselineDA { get; set; }
+        public decimal? BaselineConveyance { get; set; }
+        public decimal? BaselineMedicalAllowance { get; set; }
+        public decimal? BaselineEducationAllowance { get; set; }
+        public decimal? BaselineSpecialAllowance { get; set; }
+        public decimal? BaselineOtherAllowances { get; set; }
+        public decimal? BaselineGrossSalary { get; set; }
+
         public decimal StandardMonthlySalary { get; set; }
 
         public decimal PayrollDivisor { get; set; }

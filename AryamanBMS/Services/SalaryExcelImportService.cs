@@ -276,6 +276,17 @@ namespace AryamanBMS.Services
                     salaryRecord.EmployerEsic = GetDecimal(worksheet, row, 22);
                     salaryRecord.CTC = GetDecimal(worksheet, row, 23);
 
+                    salaryRecord.BaselinePayDays = salaryRecord.PayDays;
+                    salaryRecord.BaselineBasicSalary = salaryRecord.BasicSalary;
+                    salaryRecord.BaselineHRA = salaryRecord.HRA;
+                    salaryRecord.BaselineDA = salaryRecord.DA;
+                    salaryRecord.BaselineConveyance = salaryRecord.Conveyance;
+                    salaryRecord.BaselineMedicalAllowance = salaryRecord.MedicalAllowance;
+                    salaryRecord.BaselineEducationAllowance = salaryRecord.EducationAllowance;
+                    salaryRecord.BaselineSpecialAllowance = salaryRecord.SpecialAllowance;
+                    salaryRecord.BaselineOtherAllowances = salaryRecord.OtherAllowances;
+                    salaryRecord.BaselineGrossSalary = salaryRecord.GrossSalary;
+
                     salaryRecord.TotalDeductions =
                         salaryRecord.PfDeduction +
                         salaryRecord.EsicDeduction +
