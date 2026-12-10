@@ -101,6 +101,10 @@ namespace AryamanBMS.Controllers
 
             ViewBag.Employee = employee;
             ViewBag.TodayAttendance = todayAttendance;
+            ViewBag.ApprovedLeaveDayValue = await GetApprovedLeaveDayValueAsync(
+    employee.Id,
+    DateTime.Today
+);
             ViewBag.TodayCalendarStatus =
                 todayAttendance == null ? await GetCalendarStatusAsync(DateTime.Today) : null;
             ViewBag.HasSubmittedDwrToday = await _dailyWorkReportRepository.ExistsForDateAsync(
@@ -524,21 +528,31 @@ namespace AryamanBMS.Controllers
                 }
             }
 
-            var approvedLeaveToday = await _leaveApplicationRepository.HasApprovedLeaveTodayAsync(
-                employee.Id
-            );
+            var approvedLeaveValue = await GetApprovedLeaveDayValueAsync(
+                 employee.Id,
+                 DateTime.Today
+             );
 
-            if (approvedLeaveToday)
+            if (approvedLeaveValue >= 1m)
             {
-                TempData["Error"] = "You are on approved leave today. Attendance is not allowed.";
+                TempData["Error"] = "You are on full-day approved leave today. Check-in is not allowed.";
                 return RedirectToAction(nameof(Index));
             }
+
+            bool hasApprovedHalfDayLeave = approvedLeaveValue == 0.5m;
 
             var todayAttendance = await _attendanceRepository.Attendances.FirstOrDefaultAsync(a =>
                 a.EmployeeId == employee.Id && a.AttendanceDate.Date == DateTime.Today
             );
 
-            if (todayAttendance != null && todayAttendance.Status != "P")
+            bool canReuseHalfDayLeaveRow =
+     hasApprovedHalfDayLeave
+     && todayAttendance?.Status == "L"
+     && todayAttendance.AttendanceValue == 0.5m;
+
+            if (todayAttendance != null
+                && todayAttendance.Status != "P"
+                && !canReuseHalfDayLeaveRow)
             {
                 TempData["Error"] =
                     $"Attendance is already marked as {todayAttendance.Status}. Check-in is not allowed.";
@@ -548,12 +562,6 @@ namespace AryamanBMS.Controllers
 
             if (todayAttendance != null)
             {
-                if (todayAttendance.Status == "L")
-                {
-                    TempData["Error"] = "You are on leave today. Attendance is not allowed.";
-                    return RedirectToAction(nameof(Index));
-                }
-
                 if (todayAttendance.CheckInTime != null)
                 {
                     TempData["Error"] = "Check In already completed today.";
@@ -561,14 +569,16 @@ namespace AryamanBMS.Controllers
                 }
 
                 todayAttendance.Status = "P";
-                todayAttendance.AttendanceValue = 1m;
+                todayAttendance.AttendanceValue =
+                    hasApprovedHalfDayLeave || todayAttendance.AttendanceValue == 0.5m
+                        ? 0.5m
+                        : 1m;
                 todayAttendance.CheckInTime = DateTime.Now;
                 todayAttendance.LocationType = locationType;
 
                 await _attendanceRepository.SaveAsync();
 
                 TempData["Success"] = $"Check In successful from {locationType}.";
-
                 return RedirectToAction(nameof(Index));
             }
 
@@ -577,7 +587,7 @@ namespace AryamanBMS.Controllers
                 EmployeeId = employee.Id,
                 AttendanceDate = DateTime.Today,
                 Status = "P",
-                AttendanceValue = 1m,
+                AttendanceValue = hasApprovedHalfDayLeave ? 0.5m : 1m,
                 CheckInTime = DateTime.Now,
                 LocationType = locationType,
                 IsOffDayWork = isOffDay,
@@ -638,13 +648,14 @@ namespace AryamanBMS.Controllers
                 }
             }
 
-            var approvedLeaveToday = await _leaveApplicationRepository.HasApprovedLeaveTodayAsync(
-                employee.Id
-            );
+            var approvedLeaveValue = await GetApprovedLeaveDayValueAsync(
+     employee.Id,
+     DateTime.Today
+ );
 
-            if (approvedLeaveToday)
+            if (approvedLeaveValue >= 1m)
             {
-                TempData["Error"] = "You are on approved leave today. Check-out is not allowed.";
+                TempData["Error"] = "You are on full-day approved leave today. Check-out is not allowed.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -652,7 +663,7 @@ namespace AryamanBMS.Controllers
                 a.EmployeeId == employee.Id && a.AttendanceDate.Date == DateTime.Today
             );
 
-            if (attendance == null)
+            if (attendance?.CheckInTime == null)
             {
                 TempData["Error"] = "Check In first.";
                 return RedirectToAction(nameof(Index));
@@ -2037,6 +2048,33 @@ namespace AryamanBMS.Controllers
                 "WeeklyOff" => "WO",
                 _ => null,
             };
+        }
+
+        private async Task<decimal> GetApprovedLeaveDayValueAsync(int employeeId, DateTime date)
+        {
+            var day = date.Date;
+            var nextDay = day.AddDays(1);
+
+            var approvedLeaves = await _leaveApplicationRepository.LeaveApplications
+                .AsNoTracking()
+                .Include(l => l.LeaveDays)
+                .Where(l =>
+                    l.EmployeeId == employeeId
+                    && l.Status == "Approved"
+                    && l.FromDate < nextDay
+                    && l.ToDate >= day
+                )
+                .ToListAsync();
+
+            var leaveValue = approvedLeaves.Sum(leave =>
+    leave.LeaveDays.Count > 0
+        ? LeaveUsageCalculator.GetUsage(leave, day, day).Days
+        : leave.NumberOfDays <= 0m
+            ? 0m
+            : leave.IsHalfDay ? 0.5m : 1m
+);
+
+            return Math.Min(1m, leaveValue);
         }
 
         private async Task ValidateApprovedLeaveConflictAsync(
