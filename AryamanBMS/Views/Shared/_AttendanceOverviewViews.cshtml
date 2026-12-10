@@ -1,0 +1,99 @@
+@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
+@using AryamanBMS.ViewModels
+
+@{
+    ViewData["AttendancePeriodFilterAboveTabs"] = true;
+    bool showMonthlyTotals = Context.Request.Query["view"] == "monthly";
+    var action = (string?)ViewContext.RouteData.Values["action"];
+    var employeeSearch = Context.Request.Query["employeeSearch"].ToString().Trim();
+    var requestedStatus = Context.Request.Query["dailyStatus"].ToString();
+    string? dailyStatus = requestedStatus is "P" or "OD" or "PL" or "UL" or "A" or "M" or "HOL" or "WO"
+        ? requestedStatus
+        : null;
+
+    var monthlyRows = employeeSearch.Length == 0
+        ? Model
+        : Model.Where(row =>
+            row.EmployeeName.Contains(employeeSearch, StringComparison.OrdinalIgnoreCase)
+            || row.EmployeeCode.Contains(employeeSearch, StringComparison.OrdinalIgnoreCase)
+        ).ToList();
+
+    IReadOnlyList<AttendanceSummaryViewModel> dailyRows = dailyStatus == null
+        ? monthlyRows
+        : monthlyRows.Where(row => row.Days.Any(day => dailyStatus switch
+        {
+            "P" => day.Present > 0m,
+            "OD" => day.OnDuty > 0m,
+            "PL" => day.PaidLeave > 0m,
+            "UL" => day.UnpaidLeave > 0m,
+            "A" => day.Absent > 0m,
+            "M" => day.Missing > 0m,
+            "HOL" => day.Holiday > 0m,
+            "WO" => day.WeekOff > 0m,
+            _ => false,
+        })).ToList();
+
+    ViewBag.EmployeeSearch = employeeSearch;
+    ViewBag.DailyStatus = dailyStatus;
+}
+
+<div class="app-card mb-3">
+    <div class="card-header attendance-summary-filter-header">
+        <h5 class="card-title">Summary Filter</h5>
+
+        <div class="nav attendance-view-switcher" role="tablist" aria-label="Attendance views">
+            <button type="button" class="attendance-view-pill @(!showMonthlyTotals ? "active" : "")"
+                    id="daily-attendance-tab" role="tab" data-bs-toggle="tab"
+                    data-bs-target="#daily-attendance-panel" aria-controls="daily-attendance-panel"
+                    aria-selected="@(!showMonthlyTotals ? "true" : "false")">
+                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                <span>Daily Attendance</span>
+            </button>
+            <button type="button" class="attendance-view-pill @(showMonthlyTotals ? "active" : "")"
+                    id="monthly-summary-tab" role="tab" data-bs-toggle="tab"
+                    data-bs-target="#monthly-summary-panel" aria-controls="monthly-summary-panel"
+                    aria-selected="@(showMonthlyTotals ? "true" : "false")">
+                <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                <span>Monthly Totals</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <form asp-action="@action" method="get">
+            <input type="hidden" name="view" id="attendance-selected-view"
+                   value="@(showMonthlyTotals ? "monthly" : "daily")" />
+            <partial name="_AttendancePeriodFields" />
+        </form>
+    </div>
+</div>
+
+<div class="tab-content">
+    <div class="tab-pane @(!showMonthlyTotals ? "show active" : "")" id="daily-attendance-panel"
+         role="tabpanel" aria-labelledby="daily-attendance-tab">
+        <div class="app-card">
+            <div class="card-body">
+                <partial name="~/Views/Attendance/_DailyAttendanceGrid.cshtml" model="dailyRows" />
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane @(showMonthlyTotals ? "show active" : "")" id="monthly-summary-panel"
+         role="tabpanel" aria-labelledby="monthly-summary-tab">
+        <partial name="_MonthlyAttendanceSummary" model="monthlyRows" />
+    </div>
+</div>
+
+    <script>
+        const selectedAttendanceView = document.getElementById('attendance-selected-view');
+
+        const attendanceUrl = new URL(window.location.href);
+
+        if (attendanceUrl.searchParams.has('view')) {
+            attendanceUrl.searchParams.delete('view');
+            window.history.replaceState(window.history.state, '', attendanceUrl);
+        }
+        document.querySelector('.attendance-view-switcher').addEventListener('shown.bs.tab', event => {
+            selectedAttendanceView.value = event.target.id === 'monthly-summary-tab' ? 'monthly' : 'daily';
+        });
+    </script>

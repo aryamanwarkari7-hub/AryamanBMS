@@ -1,0 +1,165 @@
+@model IReadOnlyList<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
+
+@{
+    int month = (int)ViewBag.Month;
+    int year = (int)ViewBag.Year;
+    var dates = Enumerable.Range(1, DateTime.DaysInMonth(year, month))
+        .Select(day => new DateTime(year, month, day))
+        .ToList();
+}
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">No attendance is available for the selected month.</div>
+}
+else
+{
+    <div class="table-responsive daily-attendance-scroll" role="region"
+         aria-label="Daily attendance calendar" tabindex="0">
+        <table class="app-table">
+            <caption class="visually-hidden">Daily attendance for @dates[0].ToString("MMMM yyyy")</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Employee</th>
+                    <th scope="col" class="daily-payable-days">Payable Days</th>
+                    @foreach (var date in dates)
+                    {
+                        <th scope="col" class="text-center">
+                            @date.Day
+                            <small class="d-block">@date.ToString("ddd")</small>
+                        </th>
+                    }
+                    
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var employee in Model)
+                {
+                    var days = employee.Days.ToDictionary(day => day.Date.Date);
+                    <tr>
+                        <th scope="row">
+                            @employee.EmployeeName
+                            <small class="d-block text-muted">@employee.EmployeeCode</small>
+                        </th>
+                        <td class="text-center daily-payable-days">@employee.PayDays.ToString("0.##")</td>
+
+                        @foreach (var date in dates)
+                        {
+                            <td class="text-center">
+                                @if (!days.TryGetValue(date, out var day))
+                                {
+                                    <span class="text-muted" title="Outside employment dates">—</span>
+                                }
+                                else
+                                {
+                                    var portions = new[]
+                                    {
+                                        (day.Present, "P", "Present", "badge-success"),
+                                        (day.OnDuty, "OD", "On Duty", "badge-info"),
+                                        (day.PaidLeave, "PL", "Paid Leave", "badge-success"),
+                                        (day.UnpaidLeave, "UL", "Unpaid Leave", "badge-danger"),
+                                        (day.Absent, "A", "Absent", "badge-danger"),
+                                        (day.Missing, "M", "Missing", "badge-warning"),
+                                        (day.Holiday, "HOL", "Holiday", "badge-secondary"),
+                                        (day.WeekOff, "WO", "Week Off", "badge-secondary"),
+                                    }.Where(portion => portion.Item1 > 0m).ToList();
+
+                                    @if (portions.Count == 0)
+                                    {
+                                        <span class="text-muted" title="Upcoming working day">—</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn border-0 bg-transparent p-0 d-inline-flex flex-wrap justify-content-center gap-1"
+                                                data-bs-toggle="modal" data-bs-target="#dailyAttendanceDetails"
+                                                data-employee="@employee.EmployeeName" data-date="@date.ToString("dddd, dd MMM yyyy")"
+                                                data-portions="@string.Join("|", portions.Select(p => $"{p.Item1:0.##} {p.Item3}"))"
+                                                aria-label="@($"View attendance for {employee.EmployeeName} on {date:dd MMM yyyy}")">
+                                            @foreach (var portion in portions)
+                                            {
+                                                <span class="@portion.Item4">
+                                                    @(portion.Item1 == 1m ? portion.Item2 : $"{portion.Item1:0.##} {portion.Item2}")
+                                                </span>
+                                            }
+                                        </button>
+                                    }
+                                }
+                            </td>
+                        }
+
+                        
+                    </tr>
+                }
+            </tbody>
+        </table>
+        
+    </div>
+    <div class="modal fade" id="dailyAttendanceDetails" tabindex="-1"
+     aria-labelledby="dailyAttendanceDetailsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content attendance-days-dialog">
+            <div class="modal-header attendance-days-header">
+                <div>
+                    <h2 class="modal-title h5" id="dailyAttendanceDetailsTitle"></h2>
+                    <div class="small text-muted" data-attendance-date></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-body attendance-days-body">
+    <div class="attendance-days-card">
+        <dl class="attendance-days-metrics" data-attendance-portions></dl>
+    </div>
+</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('dailyAttendanceDetails')
+        .addEventListener('show.bs.modal', function (event) {
+            const cell = event.relatedTarget;
+            if (!cell) return;
+
+            this.querySelector('.modal-title').textContent = cell.dataset.employee;
+            this.querySelector('[data-attendance-date]').textContent = cell.dataset.date;
+
+            const items = cell.dataset.portions.split('|').map(portion => {
+    const separator = portion.indexOf(' ');
+    const value = portion.slice(0, separator);
+    const label = portion.slice(separator + 1);
+
+    const card = document.createElement('div');
+    const name = document.createElement('dt');
+    const amount = document.createElement('dd');
+
+    const badgeClass = {
+    'Present': 'badge-success',
+    'Paid Leave': 'badge-success',
+    'Unpaid Leave': 'badge-danger',
+    'Absent': 'badge-danger',
+    'Missing': 'badge-warning',
+    'On Duty': 'badge-info',
+    'Holiday': 'badge-secondary',
+    'Week Off': 'badge-secondary'
+}[label] ?? 'badge-secondary';
+
+const badge = document.createElement('span');
+badge.className = badgeClass;
+badge.textContent = value;
+
+name.textContent = label;
+amount.append(badge);
+    card.append(name, amount);
+
+    return card;
+});
+
+            this.querySelector('[data-attendance-portions]').replaceChildren(...items);
+        });
+
+</script>
+}

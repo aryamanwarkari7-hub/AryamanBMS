@@ -1,7 +1,11 @@
-﻿@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
+@model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
 
 @{
-    ViewData["Title"] = "Salary Attendance Summary";
+    ViewData["Title"] = "Payroll Pay Days Summary";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
 }
 
 <div class="module-header">
@@ -25,4 +29,4 @@
 
 </div>
 
-<partial name="_MonthlyAttendanceSummary" model="Model" />
+<partial name="_AttendanceOverviewViews" model="Model" />

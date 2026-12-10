@@ -63,152 +63,25 @@ namespace AryamanBMS.Business.Services
                         g => g.OrderByDescending(a => a.AttendanceRecordId).First()
                     );
 
-                decimal presentCount = 0;
-                decimal markedAbsentCount = 0;
-                decimal leaveCount = 0;
-                decimal paidLeaveCount = 0;
-                decimal unpaidLeaveCount = 0;
-                decimal holidayCount = 0;
-                decimal weekOffCount = 0;
-                decimal onDutyCount = 0;
-                decimal missingDays = 0;
+                var days = new List<AttendanceSummaryDayResult>();
 
-                for (
-                    var date = eligibleStart.Date;
-                    date <= eligibleEnd.Date;
-                    date = date.AddDays(1)
-                )
+                for (var date = eligibleStart.Date; date <= eligibleEnd.Date; date = date.AddDays(1))
                 {
                     var workingDayStatus = await _workingDayService.GetDayStatusAsync(date);
-
                     employeeAttendance.TryGetValue(date, out var attendance);
 
-                    decimal attendanceValue = NormalizeDayValue(attendance?.AttendanceValue ?? 1m);
-
-                    // 1. Holiday checked first (calendar & status priority)
-                    if (
-                        IsStatus(attendance?.Status, "H", "Holiday")
-                        || workingDayStatus == "Holiday"
-                    )
-                    {
-                        holidayCount += 1m;
-                        continue;
-                    }
-
-                    // 2. Weekly Off checked before absences (Sundays, alternate Saturdays)
-                    if (
-                        IsStatus(attendance?.Status, "WO", "Week Off", "WeekOff", "Weekly Off")
-                        || workingDayStatus == "WeeklyOff"
-                    )
-                    {
-                        weekOffCount += 1m;
-                        continue;
-                    }
-
-                    var approvedLeave = employee.ApprovedLeaves
-                        .Where(l => l.FromDate.Date <= date && l.ToDate.Date >= date)
-                        .Select(l => GetApprovedLeaveForDate(l, date))
-                        .ToList();
-                    decimal approvedDayValue = Math.Min(1m, approvedLeave.Sum(l => l.DayValue));
-                    bool isOnDuty = IsStatus(attendance?.Status, "OD", "On Duty", "OnDuty");
-                    bool isPresent = IsStatus(attendance?.Status, "P", "Present");
-
-                    if (isOnDuty && (attendanceValue >= 1m || approvedDayValue >= 1m))
-                    {
-                        onDutyCount += attendanceValue;
-                        markedAbsentCount += 1m - attendanceValue;
-                        continue;
-                    }
-                    bool isAbsent = IsStatus(attendance?.Status, "A", "Absent");
-
-                    // A full Present record can override a full leave day, while half leave
-                    // still uses the documented half-present/half-leave split.
-                    if (isPresent && attendanceValue >= 1m && approvedDayValue >= 1m)
-                    {
-                        presentCount += 1m;
-                        continue;
-                    }
-
-                    if (approvedDayValue > 0m || IsStatus(attendance?.Status, "L", "Leave"))
-                    {
-                        decimal leaveDayValue = approvedDayValue > 0m
-                            ? approvedDayValue
-                            : attendanceValue;
-                        leaveCount += leaveDayValue;
-
-                        if (approvedDayValue > 0m)
-                        {
-                            decimal paidLeaveValue = Math.Min(
-                                leaveDayValue, approvedLeave.Sum(l => l.PaidDays)
-                            );
-                            paidLeaveCount += paidLeaveValue;
-                            unpaidLeaveCount += leaveDayValue - paidLeaveValue;
-                        }
-                        else
-                        {
-                            unpaidLeaveCount += leaveDayValue;
-                        }
-
-                        // HALF-DAY LEAVE FIX:
-                        // If leave is 0.5, credit the remaining 0.5 to Present (unless marked explicitly absent)
-                        if (leaveDayValue < 1m)
-                        {
-                            decimal remainingHalf = 1m - leaveDayValue;
-                            if (isAbsent)
-                            {
-                                markedAbsentCount += remainingHalf;
-                            }
-                            else if (isOnDuty)
-                            {
-                                onDutyCount += remainingHalf;
-                            }
-                            else
-                            {
-                                presentCount += remainingHalf;
-                            }
-                        }
-
-                        continue;
-                    }
-
-                    if (isOnDuty)
-                    {
-                        onDutyCount += attendanceValue;
-                        markedAbsentCount += 1m - attendanceValue;
-                        continue;
-                    }
-
-                    // 5. Present
-                    if (isPresent)
-                    {
-                        presentCount += attendanceValue;
-                        if (attendanceValue < 1m)
-                        {
-                            // Half-day present without approved leave: other half is absent
-                            markedAbsentCount += (1m - attendanceValue);
-                        }
-                        continue;
-                    }
-
-                    // 6. Marked Absent
-                    if (isAbsent)
-                    {
-                        markedAbsentCount += attendanceValue;
-
-                        if (attendanceValue < 1m)
-                        {
-                            presentCount += 1m - attendanceValue;
-                        }
-
-                        continue;
-                    }
-
-                    // 7. Missing Days: Only count past and today's dates as missing (NOT future dates!)
-                    if (date <= DateTime.Today)
-                    {
-                        missingDays += 1m;
-                    }
+                    days.Add(ClassifyDay(date, workingDayStatus, attendance, employee.ApprovedLeaves));
                 }
+
+                decimal presentCount = days.Sum(day => day.Present);
+                decimal markedAbsentCount = days.Sum(day => day.Absent);
+                decimal paidLeaveCount = days.Sum(day => day.PaidLeave);
+                decimal unpaidLeaveCount = days.Sum(day => day.UnpaidLeave);
+                decimal leaveCount = paidLeaveCount + unpaidLeaveCount;
+                decimal holidayCount = days.Sum(day => day.Holiday);
+                decimal weekOffCount = days.Sum(day => day.WeekOff);
+                decimal onDutyCount = days.Sum(day => day.OnDuty);
+                decimal missingDays = days.Sum(day => day.Missing);
 
                 decimal absentCount = markedAbsentCount;
                 decimal totalUnpaidDays = unpaidLeaveCount + markedAbsentCount + missingDays;
@@ -264,12 +137,104 @@ namespace AryamanBMS.Business.Services
                         OnDutyCount = onDutyCount,
                         TotalDays = eligibleDays,
                         PayDays = payDays,
+                        Days = days,
                         AttendancePercentage = attendancePercentage,
                     }
                 );
             }
 
             return summaries;
+        }
+
+        private static AttendanceSummaryDayResult ClassifyDay(
+            DateTime date,
+            string workingDayStatus,
+            AttendanceSummaryAttendanceInput? attendance,
+            IEnumerable<AttendanceSummaryLeaveInput> approvedLeaves )
+        {
+            var status = attendance?.Status;
+            decimal attendanceValue = NormalizeDayValue(attendance?.AttendanceValue ?? 1m);
+
+            if (IsStatus(status, "H", "Holiday") || workingDayStatus == "Holiday")
+            {
+                return new AttendanceSummaryDayResult { Date = date, Holiday = 1m };
+            }
+
+            if (IsStatus(status, "WO", "Week Off", "WeekOff", "Weekly Off")
+                || workingDayStatus == "WeeklyOff")
+            {
+                return new AttendanceSummaryDayResult { Date = date, WeekOff = 1m };
+            }
+
+            var leaveForDate = approvedLeaves
+                .Where(leave => leave.FromDate.Date <= date && leave.ToDate.Date >= date)
+                .Select(leave => GetApprovedLeaveForDate(leave, date))
+                .ToList();
+
+            decimal approvedDayValue = Math.Min(1m, leaveForDate.Sum(leave => leave.DayValue));
+            bool isOnDuty = IsStatus(status, "OD", "On Duty", "OnDuty");
+            bool isPresent = IsStatus(status, "P", "Present");
+            bool isAbsent = IsStatus(status, "A", "Absent");
+
+            if (isOnDuty && (attendanceValue >= 1m || approvedDayValue >= 1m))
+            {
+                return new AttendanceSummaryDayResult
+                {
+                    Date = date,
+                    OnDuty = attendanceValue,
+                    Absent = 1m - attendanceValue,
+                };
+            }
+
+            if (isPresent && attendanceValue >= 1m && approvedDayValue >= 1m)
+            {
+                return new AttendanceSummaryDayResult { Date = date, Present = 1m };
+            }
+
+            if (approvedDayValue > 0m || IsStatus(status, "L", "Leave"))
+            {
+                decimal leaveValue = approvedDayValue > 0m ? approvedDayValue : attendanceValue;
+                decimal paidLeave = approvedDayValue > 0m
+                    ? Math.Min(leaveValue, leaveForDate.Sum(leave => leave.PaidDays))
+                    : 0m;
+                decimal remainder = Math.Max(0m, 1m - leaveValue);
+
+                return new AttendanceSummaryDayResult
+                {
+                    Date = date,
+                    PaidLeave = paidLeave,
+                    UnpaidLeave = leaveValue - paidLeave,
+                    Present = !isAbsent && !isOnDuty ? remainder : 0m,
+                    OnDuty = isOnDuty ? remainder : 0m,
+                    Absent = isAbsent ? remainder : 0m,
+                };
+            }
+
+            if (isOnDuty)
+            {
+                return new AttendanceSummaryDayResult
+                {
+                    Date = date,
+                    OnDuty = attendanceValue,
+                    Absent = 1m - attendanceValue,
+                };
+            }
+
+            if (isPresent || isAbsent)
+            {
+                return new AttendanceSummaryDayResult
+                {
+                    Date = date,
+                    Present = isPresent ? attendanceValue : 1m - attendanceValue,
+                    Absent = isAbsent ? attendanceValue : 1m - attendanceValue,
+                };
+            }
+
+            return new AttendanceSummaryDayResult
+            {
+                Date = date,
+                Missing = date <= DateTime.Today ? 1m : 0m,
+            };
         }
 
         public static (decimal DayValue, decimal PaidDays) GetApprovedLeaveForDate(

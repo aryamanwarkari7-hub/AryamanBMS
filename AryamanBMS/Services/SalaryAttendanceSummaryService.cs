@@ -141,6 +141,7 @@ namespace AryamanBMS.Services
                     MissingDays = result.MissingDays,
                     TotalUnpaidDays = result.TotalUnpaidDays,
                     AttendancePercentage = result.AttendancePercentage,
+                    Days = result.Days,
                 })
                 .ToList();
         }

@@ -1,6 +1,6 @@
 @model List<AryamanBMS.ViewModels.AttendanceSummaryViewModel>
 
-<div class="dashboard-grid">
+@* <div class="dashboard-grid">
 
     <div class="stats-card">
         <div class="stats-label">Employees</div>
@@ -32,100 +32,22 @@
         <div class="stats-number">@Model.Sum(x => x.TotalUnpaidDays).ToString("0.##")</div>
     </div>
 
-</div>
+</div> *@
 
-<div class="app-card mb-3">
-
-    <div class="card-header">
-        <h5 class="card-title">
-            Summary Filter
-        </h5>
+@if (ViewData["AttendancePeriodFilterAboveTabs"] is not true)
+{
+    <div class="app-card mb-3">
+        <div class="card-header">
+            <h5 class="card-title">Summary Filter</h5>
+        </div>
+        <div class="card-body">
+            <form method="get">
+                <partial name="_AttendancePeriodFields" />
+            </form>
+        </div>
     </div>
+}
 
-    <div class="card-body">
-
-        <form method="get">
-
-            <div class="filter-form-row">
-
-                <div class="form-group">
-
-                    <label class="form-label">
-                        Month
-                    </label>
-
-                    <select name="month" class="app-select">
-
-                        @for (int month = 1; month <= 12; month++)
-                        {
-                            var monthName =
-                            new DateTime(2000, month, 1)
-                            .ToString("MMMM");
-
-                            if (month == ViewBag.Month)
-                            {
-                                <option value="@month" selected>
-                                    @monthName
-                                </option>
-                            }
-                            else
-                            {
-                                <option value="@month">
-                                    @monthName
-                                </option>
-                            }
-                        }
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label class="form-label">
-                        Year
-                    </label>
-
-                    <select name="year" class="app-select">
-
-                        @for (int year = DateTime.Today.Year - 2;
-                                                year <= DateTime.Today.Year + 2;
-                                                year++)
-                        {
-                            if (year == ViewBag.Year)
-                            {
-                                <option value="@year" selected>
-                                    @year
-                                </option>
-                            }
-                            else
-                            {
-                                <option value="@year">
-                                    @year
-                                </option>
-                            }
-                        }
-
-                    </select>
-
-                </div>
-
-                <div class="filter-form-actions">
-
-                    <button type="submit" class="btn-app btn-primary-app">
-                        <i class="bi bi-search"></i>
-                        Load
-                    </button>
-
-                </div>
-
-            </div>
-
-        </form>
-
-    </div>
-
-</div>
 
 <div class="app-card table-card">
     <div class="card-header">

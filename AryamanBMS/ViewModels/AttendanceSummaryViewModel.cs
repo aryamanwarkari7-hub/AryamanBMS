@@ -1,4 +1,6 @@
-﻿namespace AryamanBMS.ViewModels
+﻿using AryamanBMS.Models;
+
+namespace AryamanBMS.ViewModels
 {
     public class AttendanceSummaryViewModel
     {
@@ -38,5 +40,8 @@
         public decimal TotalUnpaidDays { get; set; }
 
         public decimal AttendancePercentage { get; set; }
+
+        public IReadOnlyList<AttendanceSummaryDayResult> Days { get; init; } =
+    Array.Empty<AttendanceSummaryDayResult>();
     }
 }

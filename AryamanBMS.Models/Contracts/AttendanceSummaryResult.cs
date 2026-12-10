@@ -38,5 +38,20 @@
         public decimal TotalUnpaidDays { get; set; }
 
         public decimal AttendancePercentage { get; set; }
+
+        public List<AttendanceSummaryDayResult> Days { get; set; } = new();
     }
+
+    public class AttendanceSummaryDayResult
+{
+    public DateTime Date { get; init; }
+    public decimal Present { get; init; }
+    public decimal OnDuty { get; init; }
+    public decimal PaidLeave { get; init; }
+    public decimal UnpaidLeave { get; init; }
+    public decimal Absent { get; init; }
+    public decimal Missing { get; init; }
+    public decimal Holiday { get; init; }
+    public decimal WeekOff { get; init; }
+}
 }

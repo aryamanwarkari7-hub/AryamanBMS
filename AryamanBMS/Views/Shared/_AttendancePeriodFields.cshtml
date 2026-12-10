@@ -1,0 +1,77 @@
+@{
+    int selectedMonth = ViewBag.Month;
+    int selectedYear = ViewBag.Year;
+    int yearStart = Math.Min(selectedYear, DateTime.Today.Year - 2);
+    int yearEnd = Math.Max(selectedYear, DateTime.Today.Year + 2);
+    bool showAttendanceFilters = ViewData["AttendancePeriodFilterAboveTabs"] is true;
+    string? dailyStatus = ViewBag.DailyStatus;
+    var action = (string?)ViewContext.RouteData.Values["action"];
+}
+
+<div class="filter-form-row">
+    @if (showAttendanceFilters)
+    {
+        <div class="form-group">
+            <label for="attendance-filter-employee" class="form-label">Employee</label>
+            <input id="attendance-filter-employee" name="employeeSearch" type="search"
+                   class="app-input" value="@ViewBag.EmployeeSearch" placeholder="Name or employee code" />
+        </div>
+    }
+    <div class="form-group">
+        <label for="attendance-filter-month" class="form-label">Month</label>
+        <select id="attendance-filter-month" name="month" class="app-select">
+            @for (int month = 1; month <= 12; month++)
+            {
+                <option value="@month" selected="@(month == selectedMonth)">
+                    @(new DateTime(2000, month, 1).ToString("MMMM"))
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="attendance-filter-year" class="form-label">Year</label>
+        <select id="attendance-filter-year" name="year" class="app-select">
+            @for (int year = yearStart; year <= yearEnd; year++)
+            {
+                <option value="@year" selected="@(year == selectedYear)">@year</option>
+            }
+        </select>
+    </div>
+
+    @if (showAttendanceFilters)
+    {
+        <div class="form-group">
+            <label for="attendance-filter-status" class="form-label">Daily Status</label>
+            <select id="attendance-filter-status" name="dailyStatus" class="app-select"
+                    aria-describedby="attendance-filter-status-hint">
+                <option value="">All statuses</option>
+                <option value="P" selected="@(dailyStatus == "P")">Present</option>
+                <option value="OD" selected="@(dailyStatus == "OD")">On Duty</option>
+                <option value="PL" selected="@(dailyStatus == "PL")">Paid Leave</option>
+                <option value="UL" selected="@(dailyStatus == "UL")">Unpaid Leave</option>
+                <option value="A" selected="@(dailyStatus == "A")">Absent</option>
+                <option value="M" selected="@(dailyStatus == "M")">Missing</option>
+                <option value="HOL" selected="@(dailyStatus == "HOL")">Holiday</option>
+                <option value="WO" selected="@(dailyStatus == "WO")">Week Off</option>
+            </select>
+        </div>
+    }
+
+    <div class="filter-form-actions">
+        <button type="submit" class="btn-app btn-primary-app">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            Load
+        </button>
+        @if (showAttendanceFilters)
+        {
+            <a asp-action="@action" class="btn-app btn-secondary-app">Reset</a>
+        }
+    </div>
+</div>
+@if (showAttendanceFilters)
+{
+    <p id="attendance-filter-status-hint" class="small text-muted mt-2 mb-0">
+        Daily Status filters employees in Daily Attendance. Each matching row shows the full month.
+    </p>
+}

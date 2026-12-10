@@ -814,3 +814,144 @@
     flex: 1 1 auto;
   }
 }
+
+.attendance-summary-filter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.attendance-view-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+}
+
+
+.attendance-view-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.attendance-view-pill:hover {
+  background: var(--page-bg);
+  color: var(--primary-color);
+}
+
+.attendance-view-pill.active,
+.attendance-view-pill.active:hover {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: var(--text-light);
+}
+
+.attendance-view-pill:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.daily-attendance-scroll {
+  position: relative;
+  isolation: isolate;
+  max-width: 100%;
+  max-height: 65vh;
+  overflow: auto;
+  scrollbar-width: auto;
+}
+
+.daily-attendance-scroll::-webkit-scrollbar:horizontal {
+  height: 16px;
+}
+
+.daily-attendance-scroll::-webkit-scrollbar-thumb:horizontal {
+  background: var(--secondary-color);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-pill);
+}
+
+.daily-attendance-scroll::-webkit-scrollbar-thumb:horizontal:hover {
+  background: var(--text-secondary);
+}
+
+.daily-attendance-scroll > .app-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.daily-attendance-scroll th:not(:first-child),
+.daily-attendance-scroll td {
+  min-width: 3.5rem;
+}
+
+.daily-attendance-scroll th:first-child {
+  min-width: 11rem;
+}
+
+.daily-attendance-scroll .app-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--table-th-bg, var(--page-bg));
+}
+
+.daily-attendance-scroll .app-table tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card-bg);
+}
+
+.daily-attendance-scroll .app-table tbody th[scope="row"] {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size:var(--font-sm);
+}
+
+.daily-attendance-scroll .app-table thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.daily-attendance-scroll {
+  --employee-column-width: 13rem;
+}
+
+.daily-attendance-scroll .app-table tr > th:first-child {
+  width: var(--employee-column-width);
+  min-width: var(--employee-column-width);
+  max-width: var(--employee-column-width);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.daily-attendance-scroll .app-table .daily-payable-days {
+  position: sticky;
+  left: var(--employee-column-width);
+  background: var(--card-bg);
+  z-index: 1;
+}
+
+.daily-attendance-scroll .app-table thead .daily-payable-days {
+  top: 0;
+  background: var(--table-th-bg, var(--page-bg));
+  z-index: 3;
+}
