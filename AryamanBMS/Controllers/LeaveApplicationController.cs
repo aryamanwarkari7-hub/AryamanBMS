@@ -405,18 +405,33 @@ namespace AryamanBMS.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateForEmployee(int? employeeId, DateTime? fromDate)
+        public async Task<IActionResult> CreateForEmployee(
+    int? employeeId,
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool isHalfDay = false
+)
         {
             var yesterday = DateTime.Today.AddDays(-1);
-            var start = fromDate.HasValue && fromDate.Value.Date < DateTime.Today
+
+            var start = fromDate.HasValue && fromDate.Value.Date <= yesterday
                 ? fromDate.Value.Date
                 : yesterday;
+
+            var end = start;
+
+            if (!isHalfDay && toDate is DateTime selectedEnd
+                && selectedEnd.Date >= start && selectedEnd.Date <= yesterday)
+            {
+                end = selectedEnd.Date;
+            }
 
             return await ShowApplyForEmployeeFormAsync(
                 new LeaveApplicationModel
                 {
                     FromDate = start,
-                    ToDate = start,
+                    ToDate = end,
+                    IsHalfDay = isHalfDay,
                 },
                 employeeId
             );
@@ -1170,7 +1185,7 @@ namespace AryamanBMS.Controllers
             }
 
             await _leaveApplicationRepository.UpdateAsync(leaveApplication);
-            await _leaveApplicationRepository.SaveAsync();
+            await RebuildLeaveApplicationDaysAsync(leaveApplication);
 
             await RebuildLeaveApplicationDaysAsync(leaveApplication);
 
