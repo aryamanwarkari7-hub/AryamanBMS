@@ -3,6 +3,7 @@ using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AryamanBMS.Business.Services
 {
@@ -26,6 +27,8 @@ namespace AryamanBMS.Business.Services
         private const int FinancialYearStartMonth = 4;
         private const int FinancialYearStartDay = 1;
 
+        private readonly ILogger<LeaveAttendanceSalarySyncService> _logger;
+
         public LeaveAttendanceSalarySyncService(
             IEmployeeRepository employeeRepository,
             ILeaveApplicationRepository leaveApplicationRepository,
@@ -38,12 +41,14 @@ namespace AryamanBMS.Business.Services
             IAttendanceSummaryCalculator attendanceSummaryCalculator,
             ApplicationDbContext context,
             ICompOffCreditRepository compOffCreditRepository,
-            ICompOffUsageRepository compOffUsageRepository
+            ICompOffUsageRepository compOffUsageRepository,
+            ILogger<LeaveAttendanceSalarySyncService> logger
         )
         {
             _context = context;
             _compOffCreditRepository = compOffCreditRepository;
             _compOffUsageRepository = compOffUsageRepository;
+            _logger = logger;
             _employeeRepository = employeeRepository;
             _leaveApplicationRepository = leaveApplicationRepository;
             _leaveTypeRepository = leaveTypeRepository;
@@ -144,16 +149,60 @@ namespace AryamanBMS.Business.Services
 
             foreach (var employee in employees)
             {
-                var empResult = await SyncEmployeeAsync(employee.Id, financialYear);
-                result.EmployeesProcessed++;
-                result.LeavesRecalculated += empResult.LeavesRecalculated;
-                result.AttendanceRecordsSynced += empResult.AttendanceRecordsSynced;
-                result.Details.AddRange(empResult.Details);
+                try
+                {
+                    var employeeResult = await SyncEmployeeAsync(employee.Id, financialYear);
+
+                    if (!employeeResult.Success)
+                    {
+                        result.Message =
+                            $"Sync stopped at employee {employee.EmployeeCode}. "
+                            + $"{result.EmployeesProcessed} of {employees.Count} employee(s) completed. "
+                            + $"The salary phase did not start. {employeeResult.Message}";
+
+                        return result;
+                    }
+
+                    result.EmployeesProcessed++;
+                    result.LeavesRecalculated += employeeResult.LeavesRecalculated;
+                    result.AttendanceRecordsSynced += employeeResult.AttendanceRecordsSynced;
+                    result.Details.AddRange(employeeResult.Details);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(
+                        ex,
+                        "Leave and attendance sync failed for employee {EmployeeId} in FY {FinancialYear}",
+                        employee.Id,
+                        financialYear
+                    );
+
+                    result.Message =
+                        $"Sync stopped at employee {employee.EmployeeCode}. "
+                        + $"{result.EmployeesProcessed} of {employees.Count} employee(s) completed. "
+                        + "Earlier employee changes remain saved. The salary phase did not start.";
+
+                    return result;
+                }
             }
 
-            // Sync existing salary records for all months in this financial year
-            int salaryCount = await SyncSalaryRecordsForFinancialYearAsync(financialYear);
-            result.SalaryRecordsSynced = salaryCount;
+            try
+            {
+                result.SalaryRecordsSynced = await SyncSalaryRecordsForFinancialYearAsync(
+                    financialYear,
+                    result
+                );
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Salary sync failed in FY {FinancialYear}", financialYear);
+
+                result.Message =
+                    $"Leave and attendance completed for {result.EmployeesProcessed} employee(s). "
+                    + "The salary phase failed. Review payroll before finalizing.";
+
+                return result;
+            }
 
             result.Success = true;
             result.Message =
@@ -1063,7 +1112,7 @@ namespace AryamanBMS.Business.Services
             await _leaveApplicationDayRepository.SaveAsync();
         }
 
-        private async Task<int> SyncSalaryRecordsForFinancialYearAsync(int financialYear)
+        private async Task<int> SyncSalaryRecordsForFinancialYearAsync(int financialYear, LeaveSyncResult result)
         {
             var fyMonths = new List<(int Month, int Year)>();
             for (int m = 4; m <= 12; m++)
@@ -1072,6 +1121,8 @@ namespace AryamanBMS.Business.Services
                 fyMonths.Add((m, financialYear + 1));
 
             int totalSynced = 0;
+
+            bool hasSavedReviewNote = false;
 
             foreach (var (month, year) in fyMonths)
             {
@@ -1185,6 +1236,44 @@ namespace AryamanBMS.Business.Services
                         decimal previousPayDays = sal.PayDays;
                         bool payDaysChanged = previousPayDays != summary.PayDays;
 
+                        bool hasEarningsBaseline =
+    sal.BaselinePayDays is > 0m
+    && sal.BaselineBasicSalary.HasValue
+    && sal.BaselineHRA.HasValue
+    && sal.BaselineDA.HasValue
+    && sal.BaselineConveyance.HasValue
+    && sal.BaselineMedicalAllowance.HasValue
+    && sal.BaselineEducationAllowance.HasValue
+    && sal.BaselineSpecialAllowance.HasValue
+    && sal.BaselineOtherAllowances.HasValue
+    && sal.BaselineGrossSalary.HasValue;
+
+                        if (payDaysChanged && !hasEarningsBaseline)
+                        {
+
+
+                            result.Details.Add(
+                                $"Salary #{sal.Id}, employee ID {sal.EmployeeId}, {month:00}/{year}: "
+                                + $"payable days changed from {previousPayDays:0.##} to {summary.PayDays:0.##}, "
+                                + "but payroll was skipped because the earnings baseline is missing or invalid."
+                            );
+
+                            const string note = "Pay-day change pending: salary earnings baseline is missing or invalid.";
+
+                            if (sal.Remark?.Contains(note, StringComparison.Ordinal) != true)
+                            {
+                                sal.Remark = string.IsNullOrWhiteSpace(sal.Remark)
+                                    ? note
+                                    : $"{sal.Remark.Trim()} | {note}";
+
+                                sal.UpdatedOn = DateTime.Now;
+                                await _salaryRecordRepository.UpdateAsync(sal);
+                                hasSavedReviewNote = true;
+                            }
+
+                            continue;
+                        }
+
                         bool attendanceTotalsChanged =
                             payDaysChanged
                             || sal.PaidLeaveDays != summary.PaidLeaveCount
@@ -1206,18 +1295,20 @@ namespace AryamanBMS.Business.Services
                         sal.PayDays = summary.PayDays;
                         sal.UpdatedOn = DateTime.Now;
 
-                        if (payDaysChanged && previousPayDays > 0m)
+                        if (payDaysChanged)
                         {
-                            decimal ratio = sal.PayDays / previousPayDays;
-                            sal.BasicSalary = Math.Round(sal.BasicSalary * ratio, 2);
-                            sal.HRA = Math.Round(sal.HRA * ratio, 2);
-                            sal.DA = Math.Round(sal.DA * ratio, 2);
-                            sal.Conveyance = Math.Round(sal.Conveyance * ratio, 2);
-                            sal.MedicalAllowance = Math.Round(sal.MedicalAllowance * ratio, 2);
-                            sal.EducationAllowance = Math.Round(sal.EducationAllowance * ratio, 2);
-                            sal.SpecialAllowance = Math.Round(sal.SpecialAllowance * ratio, 2);
-                            sal.OtherAllowances = Math.Round(sal.OtherAllowances * ratio, 2);
-                            sal.GrossSalary = Math.Round(sal.GrossSalary * ratio, 2);
+                            decimal ratio = sal.PayDays / sal.BaselinePayDays.GetValueOrDefault();
+
+                            sal.BasicSalary = Math.Round(sal.BaselineBasicSalary.GetValueOrDefault() * ratio, 2);
+                            sal.HRA = Math.Round(sal.BaselineHRA.GetValueOrDefault() * ratio, 2);
+                            sal.DA = Math.Round(sal.BaselineDA.GetValueOrDefault() * ratio, 2);
+                            sal.Conveyance = Math.Round(sal.BaselineConveyance.GetValueOrDefault() * ratio, 2);
+                            sal.MedicalAllowance = Math.Round(sal.BaselineMedicalAllowance.GetValueOrDefault() * ratio, 2);
+                            sal.EducationAllowance = Math.Round(sal.BaselineEducationAllowance.GetValueOrDefault() * ratio, 2);
+                            sal.SpecialAllowance = Math.Round(sal.BaselineSpecialAllowance.GetValueOrDefault() * ratio, 2);
+                            sal.OtherAllowances = Math.Round(sal.BaselineOtherAllowances.GetValueOrDefault() * ratio, 2);
+                            sal.GrossSalary = Math.Round(sal.BaselineGrossSalary.GetValueOrDefault() * ratio, 2);
+
                             sal.TotalEarnings = sal.GrossSalary;
                             sal.GrossMinusConveyance = Math.Max(
                                 0m,
@@ -1225,14 +1316,18 @@ namespace AryamanBMS.Business.Services
                             );
                         }
 
-                        if (sal.ActualSalary > 0)
+                        if (payDaysChanged && sal.PayDays == 0m)
                         {
-                            decimal divisor =
-                                sal.PayrollDivisor > 0 ? sal.PayrollDivisor : totalDays;
+                            sal.ProratedSalary = 0m;
+                            sal.NetSalary = 0m;
+                        }
+                        else if (sal.ActualSalary > 0m)
+                        {
+                            decimal divisor = sal.PayrollDivisor > 0 ? sal.PayrollDivisor : totalDays;
                             sal.PerDaySalary = Math.Round(sal.ActualSalary / divisor, 2);
                             sal.ProratedSalary = Math.Round(sal.PerDaySalary * sal.PayDays, 2);
                         }
-                        else if (sal.GrossSalary > 0 && sal.PayDays > 0)
+                        else if (sal.GrossSalary > 0m && sal.PayDays > 0m)
                         {
                             sal.PerDaySalary = Math.Round(sal.GrossSalary / sal.PayDays, 2);
                             sal.ProratedSalary = sal.GrossSalary;
@@ -1295,7 +1390,7 @@ namespace AryamanBMS.Business.Services
                 }
             }
 
-            if (totalSynced > 0)
+            if (totalSynced > 0 || hasSavedReviewNote)
             {
                 await _salaryRecordRepository.SaveAsync();
             }

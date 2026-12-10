@@ -864,7 +864,7 @@ namespace AryamanBMS.Controllers
             }
 
             var result = await _leaveSyncService.SyncAllAsync(targetFinancialYear);
-            TempData["Success"] = result.Message;
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
 
             if (string.Equals(returnTo, "Summary", StringComparison.OrdinalIgnoreCase))
             {

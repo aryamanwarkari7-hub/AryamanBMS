@@ -68,7 +68,7 @@ namespace AryamanBMS.Controllers
             int financialYear = targetMonth < 4 ? calendarYear - 1 : calendarYear;
 
             var result = await _leaveSyncService.SyncAllAsync(financialYear);
-            TempData["Success"] = result.Message;
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(
                 nameof(Index),
                 new { month = targetMonth, year = calendarYear }
@@ -216,6 +216,21 @@ namespace AryamanBMS.Controllers
 
             if (ModelState.IsValid)
             {
+                bool earningsChanged =
+                   existing.BasicSalary != salary.BasicSalary
+                   || existing.HRA != salary.HRA
+                   || existing.DA != salary.DA
+                   || existing.OtherAllowances != salary.OtherAllowances
+                   || existing.GrossSalary != salary.GrossSalary;
+
+                if (earningsChanged && existing.PayDays <= 0m)
+                {
+                    TempData["Error"] =
+                        "Earnings cannot be used as a salary baseline when payable days are zero.";
+
+                    return RedirectToAction(nameof(Details), new { id = existing.Id });
+                }
+
                 existing.BasicSalary = salary.BasicSalary;
                 existing.HRA = salary.HRA;
                 existing.DA = salary.DA;
@@ -234,6 +249,21 @@ namespace AryamanBMS.Controllers
                     + salary.TdsDeduction
                     + salary.OtherDeductions;
                 existing.NetSalary = salary.NetSalary;
+
+                if (earningsChanged)
+                {
+                    existing.BaselinePayDays = existing.PayDays;
+                    existing.BaselineBasicSalary = existing.BasicSalary;
+                    existing.BaselineHRA = existing.HRA;
+                    existing.BaselineDA = existing.DA;
+                    existing.BaselineConveyance = existing.Conveyance;
+                    existing.BaselineMedicalAllowance = existing.MedicalAllowance;
+                    existing.BaselineEducationAllowance = existing.EducationAllowance;
+                    existing.BaselineSpecialAllowance = existing.SpecialAllowance;
+                    existing.BaselineOtherAllowances = existing.OtherAllowances;
+                    existing.BaselineGrossSalary = existing.GrossSalary;
+                }
+
                 existing.UpdatedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 existing.UpdatedOn = DateTime.Now;
 

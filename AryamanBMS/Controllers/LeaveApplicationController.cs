@@ -3283,7 +3283,7 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> RecalculateAllPaidLeaveBalances(int year)
         {
             var result = await _leaveSyncService.SyncAllAsync(year);
-            TempData["Success"] = result.Message;
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }
 
@@ -3293,7 +3293,7 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> RollOverCarryForward(int year)
         {
             var result = await _leaveSyncService.RollOverCarryForwardAsync(year);
-            TempData["Success"] = result.Message;
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
             return RedirectToAction(nameof(PaidLeaveBalanceRegister), new { year });
         }
 
