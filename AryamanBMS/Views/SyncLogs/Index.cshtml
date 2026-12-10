@@ -66,8 +66,8 @@
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th scope="col">Started On (UTC)</th>
-                            <th scope="col">Finished On (UTC)</th>
+                            <th scope="col">Started On (IST)</th>
+                            <th scope="col">Finished On (IST)</th>
                             <th scope="col">Started By</th>
                             <th scope="col">Started From</th>
                             <th scope="col">Financial Year</th>
@@ -87,8 +87,8 @@
                                 _ => "badge-info",
                             };
                             <tr>
-                                <td>@log.StartedOn.ToString("dd-MMM-yyyy HH:mm")</td>
-                                <td>@(log.FinishedOn?.ToString("dd-MMM-yyyy HH:mm") ?? "-")</td>
+                                <td>@log.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm")</td>
+                                <td>@(log.FinishedOn?.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm") ?? "-")</td>
                                 <td>@(log.StartedBy ?? log.StartedByUserId ?? "-")</td>
                                 <td>@log.StartedFrom</td>
                                 <td>FY @log.FinancialYear–@(log.FinancialYear + 1)</td>

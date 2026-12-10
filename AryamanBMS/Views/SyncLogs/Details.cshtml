@@ -20,8 +20,8 @@
             <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.Status</dd>
             <dt class="col-sm-4">Last Stage</dt><dd class="col-sm-8">@Model.Stage</dd>
             <dt class="col-sm-4">Started By</dt><dd class="col-sm-8">@(Model.StartedBy ?? Model.StartedByUserId ?? "-")</dd>
-            <dt class="col-sm-4">Started On (UTC)</dt><dd class="col-sm-8">@Model.StartedOn.ToString("dd-MMM-yyyy HH:mm:ss")</dd>
-            <dt class="col-sm-4">Finished On (UTC)</dt><dd class="col-sm-8">@(Model.FinishedOn?.ToString("dd-MMM-yyyy HH:mm:ss") ?? "-")</dd>
+            <dt class="col-sm-4">Started On (IST)</dt><dd class="col-sm-8">@Model.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm:ss")</dd>
+            <dt class="col-sm-4">Finished On (IST)</dt><dd class="col-sm-8">@(Model.FinishedOn?.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm:ss") ?? "-")</dd>
             <dt class="col-sm-4">Employees Completed</dt><dd class="col-sm-8">@Model.EmployeesProcessed / @Model.EmployeesTotal</dd>
             @if (Model.StartedFrom == "Roll Over")
             {
