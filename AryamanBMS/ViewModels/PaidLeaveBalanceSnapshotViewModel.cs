@@ -1,4 +1,4 @@
-﻿namespace AryamanBMS.ViewModels
+namespace AryamanBMS.ViewModels
 {
     public class PaidLeaveBalanceSnapshotViewModel
     {
@@ -40,6 +40,9 @@
         public decimal Credit { get; set; } // Earned this month (+1.5 or +1.0)
         public decimal Used { get; set; } // Approved paid leaves taken in this month
         public decimal BalanceLeft { get; set; } // StartingBalance + Credit - Used
+
+        public decimal CompOffEarned { get; set; }
+        public decimal BirthdayLeaveUsed { get; set; }
 
         public bool IsCurrentMonth { get; set; } // True if this is the ongoing month
         public bool IsFutureMonth { get; set; } // True if month is in the future

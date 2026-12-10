@@ -1776,6 +1776,100 @@ namespace AryamanBMS.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+
+        private static void PopulateMonthlyLeaveBalances(
+            IEnumerable<PaidLeaveMonthlyCreditViewModel> monthlyCredits,
+            IEnumerable<LeaveApplicationModel> approvedLeaves,
+            DateTime joiningDate,
+            decimal carryForwardDays,
+            DateTime today)
+        {
+            // Compute dynamic passbook for each month (StartingBalance + Credit - Used = BalanceLeft)
+            decimal runningBalance = carryForwardDays;
+
+            foreach (var mc in monthlyCredits)
+            {
+                var monthStart = mc.MonthStart;
+                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+                bool isCurrentMonth = (
+                    today.Year == monthStart.Year && today.Month == monthStart.Month
+                );
+                bool isFutureMonth = (monthStart > today);
+
+                mc.IsCurrentMonth = isCurrentMonth;
+                mc.IsFutureMonth = isFutureMonth;
+
+                if (joiningDate.Date > monthEnd)
+                {
+                    mc.StartingBalance = 0m;
+                    mc.Used = 0m;
+                    mc.BalanceLeft = 0m;
+                    continue;
+                }
+
+                // Calculate paid leaves taken in this specific month
+                decimal usedInMonth = approvedLeaves.Sum(leave =>
+                    LeaveUsageCalculator.GetUsage(leave, monthStart, monthEnd).PaidDays
+                );
+
+                mc.StartingBalance = runningBalance;
+                mc.Used = usedInMonth;
+                mc.BalanceLeft = Math.Max(0, runningBalance + mc.Credit - usedInMonth);
+
+                // Balance left rolls forward as next month's starting balance
+                runningBalance = mc.BalanceLeft;
+
+                if (usedInMonth > 0)
+                {
+                    mc.Remarks = $"{usedInMonth.ToString("0.##")} day(s) paid leave taken";
+                }
+                else if (isCurrentMonth)
+                {
+                    mc.Remarks = "Current active month";
+                }
+                else if (isFutureMonth)
+                {
+                    mc.Remarks = "Projected accrual";
+                }
+            }
+        }
+
+        private async Task<(ILookup<int, CompOffCreditModel> CompOff,
+            ILookup<int, LeaveApplicationModel> Birthday)> LoadMonthlyLeaveActivityAsync(
+            List<int> employeeIds, DateTime from, DateTime toExclusive)
+        {
+            var compOffCredits = await _compOffCreditRepository.CompOffCredits.AsNoTracking()
+                .Where(x => employeeIds.Contains(x.EmployeeId)
+                    && x.ApprovedOn != null
+                    && x.Status != "Cancelled" && x.Status != "Rejected"
+                    && x.WorkedDate >= from && x.WorkedDate < toExclusive)
+                .ToListAsync();
+
+            var birthdayLeaves = await _leaveApplicationRepository.LeaveApplications.AsNoTracking()
+                .Include(x => x.LeaveDays)
+                .Where(x => employeeIds.Contains(x.EmployeeId) && x.Status == "Approved"
+                    && x.LeaveType != null && x.LeaveType.LeaveCode == "BDL"
+                    && x.FromDate < toExclusive && x.ToDate >= from)
+                .ToListAsync();
+
+            return (compOffCredits.ToLookup(x => x.EmployeeId),
+                birthdayLeaves.ToLookup(x => x.EmployeeId));
+        }
+
+        private static void PopulateMonthlyLeaveActivity(
+            PaidLeaveMonthlyCreditViewModel month,
+            IEnumerable<CompOffCreditModel> compOffCredits,
+            IEnumerable<LeaveApplicationModel> birthdayLeaves)
+        {
+            var nextMonth = month.MonthStart.AddMonths(1);
+            month.CompOffEarned = compOffCredits
+                .Where(x => x.WorkedDate >= month.MonthStart && x.WorkedDate < nextMonth)
+                .Sum(x => x.CreditDays);
+            month.BirthdayLeaveUsed = birthdayLeaves.Sum(x =>
+                LeaveUsageCalculator.GetUsage(x, month.MonthStart, nextMonth.AddDays(-1)).PaidDays);
+        }
+
         [HttpGet]
         [Authorize(Roles = "Admin,HR,Master")]
         public async Task<IActionResult> PaidLeaveBalanceRegister(
@@ -1783,7 +1877,8 @@ namespace AryamanBMS.Controllers
             string? searchText,
             string sortBy = "EmployeeCode",
             string sortOrder = "asc",
-            int page = 1
+            int page = 1,
+            int? month = null
         )
         {
             const int pageSize = 10;
@@ -1793,6 +1888,11 @@ namespace AryamanBMS.Controllers
 
             DateTime fyStart = new DateTime(selectedYear, 4, 1);
             DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
+
+            int selectedMonth = month is >= 1 and <= 12
+                ? month.Value
+                : today < fyStart ? 4 : today > fyEnd ? 3 : today.Month;
+            var monthStart = fyStart.AddMonths((selectedMonth + 8) % 12);
 
             var employeesQuery = _employeeRepository
                 .Employees.AsNoTracking()
@@ -1828,6 +1928,10 @@ namespace AryamanBMS.Controllers
         )
     )
     .ToListAsync();
+
+            var approvedLeavesByEmployee = approvedPaidLeaves.ToLookup(x => x.EmployeeId);
+            var monthlyActivity = await LoadMonthlyLeaveActivityAsync(
+                employeeIds, monthStart, monthStart.AddMonths(1));
 
             var usedMap = approvedPaidLeaves
                 .GroupBy(l => l.EmployeeId)
@@ -1963,8 +2067,16 @@ namespace AryamanBMS.Controllers
                         ? birthdayValue
                         : 0m;
 
+                    var monthlyCredits = BuildPaidLeaveMonthlyCredits(employee.JoiningDate, fyStart);
+                    PopulateMonthlyLeaveBalances(monthlyCredits, approvedLeavesByEmployee[employee.Id],
+                        employee.JoiningDate, carryForwardDays, today);
+                    var selectedMonthBalance = monthlyCredits.Single(x => x.MonthStart == monthStart);
+                    PopulateMonthlyLeaveActivity(selectedMonthBalance,
+                        monthlyActivity.CompOff[employee.Id], monthlyActivity.Birthday[employee.Id]);
+
                     return new EmployeePaidLeaveBalanceViewModel
                     {
+                        SelectedMonthBalance = selectedMonthBalance,
                         EmployeeId = employee.Id,
                         EmployeeCode = employee.EmployeeCode ?? "-",
                         EmployeeName = employee.FullName,
@@ -2026,6 +2138,8 @@ namespace AryamanBMS.Controllers
             page = Math.Clamp(page, 1, Math.Max(totalPages, 1));
             var pageItems = model.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
+            ViewBag.SelectedMonth = monthStart;
+            ViewBag.IsProjectedMonth = monthStart > today;
             ViewBag.SelectedYear = selectedYear;
             ViewBag.SearchText = searchText;
             ViewBag.SortBy = sortBy;
@@ -2167,6 +2281,14 @@ namespace AryamanBMS.Controllers
             DateTime fyEnd = fyStart.AddYears(1).AddDays(-1);
 
             var snapshot = await GetPaidLeaveBalanceSnapshotAsync(employee, fyStart, 0m);
+
+            var monthlyActivity = await LoadMonthlyLeaveActivityAsync(
+                new List<int> { employee.Id }, fyStart, fyEnd.AddDays(1));
+            foreach (var month in snapshot.MonthlyCredits)
+            {
+                PopulateMonthlyLeaveActivity(month,
+                    monthlyActivity.CompOff[employee.Id], monthlyActivity.Birthday[employee.Id]);
+            }
 
             ViewBag.SelectedYear = selectedYear;
             ViewBag.EmployeeId = employee.Id;
@@ -2983,55 +3105,8 @@ namespace AryamanBMS.Controllers
 
             DateTime today = DateTime.Today;
 
-            // Compute dynamic passbook for each month (StartingBalance + Credit - Used = BalanceLeft)
-            decimal runningBalance = carryForwardDays;
-
-            foreach (var mc in monthlyCredits)
-            {
-                var monthStart = mc.MonthStart;
-                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
-
-                bool isCurrentMonth = (
-                    today.Year == monthStart.Year && today.Month == monthStart.Month
-                );
-                bool isFutureMonth = (monthStart > today);
-
-                mc.IsCurrentMonth = isCurrentMonth;
-                mc.IsFutureMonth = isFutureMonth;
-
-                if (employee.JoiningDate.Date > monthEnd)
-                {
-                    mc.StartingBalance = 0m;
-                    mc.Used = 0m;
-                    mc.BalanceLeft = 0m;
-                    continue;
-                }
-
-                // Calculate paid leaves taken in this specific month
-                decimal usedInMonth = approvedLeaves.Sum(leave =>
-               LeaveUsageCalculator.GetUsage(leave, monthStart, monthEnd).PaidDays
-);
-
-                mc.StartingBalance = runningBalance;
-                mc.Used = usedInMonth;
-                mc.BalanceLeft = Math.Max(0, runningBalance + mc.Credit - usedInMonth);
-
-                // Balance left rolls forward as next month's starting balance
-                runningBalance = mc.BalanceLeft;
-
-                if (usedInMonth > 0)
-                {
-                    mc.Remarks = $"{usedInMonth.ToString("0.##")} day(s) paid leave taken";
-                }
-                else if (isCurrentMonth)
-                {
-                    mc.Remarks = "Current active month";
-                }
-                else if (isFutureMonth)
-                {
-                    mc.Remarks = "Projected accrual";
-                }
-            }
+            PopulateMonthlyLeaveBalances(
+                monthlyCredits, approvedLeaves, employee.JoiningDate, carryForwardDays, today);
 
             var pendingLeavesQuery = _leaveApplicationRepository
                 .LeaveApplications.AsNoTracking()

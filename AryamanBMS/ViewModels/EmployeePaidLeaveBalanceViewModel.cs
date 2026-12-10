@@ -1,7 +1,8 @@
-﻿namespace AryamanBMS.ViewModels
+namespace AryamanBMS.ViewModels
 {
     public class EmployeePaidLeaveBalanceViewModel
     {
+        public PaidLeaveMonthlyCreditViewModel SelectedMonthBalance { get; set; } = new();
         public int EmployeeId { get; set; }
         public string EmployeeCode { get; set; } = string.Empty;
         public string EmployeeName { get; set; } = string.Empty;

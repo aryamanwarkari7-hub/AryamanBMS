@@ -1,4 +1,4 @@
-﻿@model AryamanBMS.ViewModels.PaidLeaveBalanceSnapshotViewModel
+@model AryamanBMS.ViewModels.PaidLeaveBalanceSnapshotViewModel
 @using System.Globalization
 
 @{
@@ -160,7 +160,7 @@
                 <div class="attendance-formula-strip">
                     <i class="bi bi-info-circle formula-icon" aria-hidden="true"></i>
                     <span class="formula-title">Balance Left</span> =
-                    <span class="formula-body">Starting Balance + Earned - Taken</span>
+                    <span class="formula-body">Opening Balance + Paid Leave Credit &minus; Paid Leave Used</span>
                 </div>
             </div>
         </div>
@@ -171,10 +171,12 @@
                     <thead>
                         <tr>
                             <th>Month</th>
-                            <th class="text-center th-group-summary">Starting Balance</th>
-                            <th class="text-center th-group-paid">Earned (+)</th>
-                            <th class="text-center th-group-unpaid">Taken (-)</th>
-                            <th class="text-center th-group-summary">Balance Left</th>
+                            <th class="text-center th-group-summary">Opening Balance</th>
+                            <th class="text-center">Comp Off Earned</th>
+                            <th class="text-center th-group-paid">Paid Leave Credit</th>
+                            <th class="text-center th-group-unpaid">Paid Leave Used</th>
+                            <th class="text-center">Birthday Leave Used</th>
+                            <th class="text-center th-group-summary">Closing Balance</th>
                             <th>Notes &amp; Activity</th>
                         </tr>
                     </thead>
@@ -191,6 +193,7 @@
                                     }
                                 </td>
                                 <td class="text-center">@credit.StartingBalance.ToString("0.##")</td>
+                                <td class="text-center">@credit.CompOffEarned.ToString("0.##")</td>
                                 <td class="text-center">
                                     <span class="badge-success">
                                         @(credit.Credit > 0 ? $"+{credit.Credit:0.##}" : "0")
@@ -201,6 +204,7 @@
                                         @(credit.Used > 0 ? $"-{credit.Used:0.##}" : "0")
                                     </span>
                                 </td>
+                                <td class="text-center">@credit.BirthdayLeaveUsed.ToString("0.##")</td>
                                 <td class="text-center">
                                     <span class="badge-info">
                                         <strong>@credit.BalanceLeft.ToString("0.##")</strong>

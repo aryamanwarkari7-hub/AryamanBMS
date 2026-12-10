@@ -5,6 +5,7 @@
 
     ViewData["Title"] = "Paid Leave Balance Register";
     int selectedYear = ViewBag.SelectedYear;
+    DateTime selectedMonth = ViewBag.SelectedMonth;
     string? searchText = ViewBag.SearchText;
     int currentPage = ViewBag.Page ?? 1;
     int pageSize = ViewBag.PageSize ?? 10;
@@ -22,6 +23,7 @@
         RouteValues = new Dictionary<string, string>
         {
             ["year"] = selectedYear.ToString(),
+            ["month"] = selectedMonth.Month.ToString(),
             ["sortBy"] = sortBy,
             ["sortOrder"] = sortOrder
         }
@@ -62,10 +64,23 @@
 
 <div class="app-card mb-3">
     <div class="card-body">
-        <form method="get" class="form-grid-3">
+        <form method="get" class="form-grid-4">
             <div class="form-group">
                 <label class="form-label">Financial Year Start</label>
                 <input type="number" name="year" value="@selectedYear" class="app-input" />
+            </div>
+
+            <div class="form-group">
+                <label for="leaveBalanceMonth" class="form-label">Month</label>
+                <select id="leaveBalanceMonth" name="month" class="app-select">
+                    @for (int monthIndex = 0; monthIndex < 12; monthIndex++)
+                    {
+                        var optionMonth = new DateTime(2000, 4, 1).AddMonths(monthIndex);
+                        <option value="@optionMonth.Month" selected="@(optionMonth.Month == selectedMonth.Month)">
+                            @optionMonth.ToString("MMMM")
+                        </option>
+                    }
+                </select>
             </div>
 
             <div class="form-group">
@@ -117,144 +132,209 @@
 <div class="app-card">
     <div class="card-header">
         <div>
-            <h5 class="card-title">FY @selectedYear-@(selectedYear + 1)</h5>
-            <p class="card-subtitle">Regular paid leave: 18 days annually | Birthday Leave: 1 paid day separately</p>
+            <h5 class="card-title mb-0">FY @selectedYear-@(selectedYear + 1)</h5>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <span class="badge-info">
+                    <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
+                    Regular Paid Leave : 18 days annually
+                </span>
+                <span class="badge-success">
+                    <i class="bi bi-gift me-1" aria-hidden="true"></i>
+                    Birthday Leave : 1 separate paid day
+                </span>
+                <span class="badge-danger">
+                    <i class="bi bi-gift me-1" aria-hidden="true"></i>
+                    Total Leaves : 18 + 1
+                </span>
+
+            </div>
         </div>
 
         <form asp-action="RecalculateAllPaidLeaveBalances" method="post" class="d-inline">
             @Html.AntiForgeryToken()
             <input type="hidden" name="year" value="@ViewBag.SelectedYear" />
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Sync leave and attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');"
+                    onclick="return confirm('Sync leave and attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">
                 <i class="bi bi-arrow-repeat"></i> Recalculate & Sync All
             </button>
         </form>
     </div>
 
     <div class="card-body">
-        <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center gap-2 text-muted"
-             style="font-size: 0.85rem;">
-            <i class="bi bi-info-circle text-primary fs-6"></i>
-            <div>
-                <strong>Till Date:</strong> Prorated leaves earned up to current month (1.5 days/month) &bull;
-                <strong>Yearly:</strong> Full annual quota (18 days) &bull;
-                <strong>Current Balance:</strong> Available leaves earned to date.
-            </div>
-        </div>
+        <h2 class="h5 mb-2">Monthly Leave Balance for @selectedMonth.ToString("MMMM yyyy")</h2>
+        <p class="text-muted small">
+            April opens with the financial year carry-forward. Each later month opens with the previous month's closing balance.
+            Comp Off and Birthday Leave have separate balances.
+            @if (ViewBag.IsProjectedMonth == true)
+            {
+                <strong>This month shows projected accrual.</strong>
+            }
+        </p>
         <div class="table-responsive">
             <table class="table app-table">
                 <thead>
                     <tr>
-                        <th rowspan="2" class="align-middle">#</th>
-                        <th rowspan="2" class="align-middle">Employee Code</th>
-                        <th rowspan="2" class="align-middle">Employee Name</th>
-                        <th rowspan="2" class="align-middle">Joining Date</th>
-                        <th colspan="2" class="text-center border-bottom">Entitlement</th>
-                        <th rowspan="2" class="align-middle">Carry Forward</th>
-                        <th rowspan="2" class="align-middle">Used Paid</th>
-                        <th rowspan="2" class="align-middle">Pending Approvals</th>
-                        <th colspan="2" class="text-center border-bottom">Balance</th>
-                        <th rowspan="2" class="align-middle">Birthday Leave</th>
-                    </tr>
-                    <tr>
-                        <th class="text-center text-nowrap">Till Date</th>
-                        <th class="text-center text-nowrap">Yearly</th>
-                        <th class="text-center text-nowrap">Till Date</th>
-                        <th class="text-center text-nowrap">Yearly</th>
+                        <th scope="col">Employee Code</th>
+                        <th scope="col">Employee Name</th>
+                        <th scope="col" class="text-end">Opening Balance</th>
+                        <th scope="col" class="text-end">Comp Off Earned</th>
+                        <th scope="col" class="text-end">Paid Leave Credit</th>
+                        <th scope="col" class="text-end">Paid Leave Used</th>
+                        <th scope="col" class="text-end">Birthday Leave Used</th>
+                        <th scope="col" class="text-end">Closing Balance</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (Model.Any())
+                    @if (Model.Count == 0)
                     {
-                        for (int index = 0; index < Model.Count; index++)
-                        {
-                            var item = Model[index];
-                            <tr>
-                                <td>@(((currentPage - 1) * pageSize) + index + 1)</td>
-                                <td>@item.EmployeeCode</td>
-                                <td>@item.EmployeeName</td>
-                                <td>@item.JoiningDate.ToString("dd-MMM-yyyy")</td>
-                                
-                                <!-- Entitlement: Till Date -->
-                                <td class="text-center fw-semibold">
-                                    @item.AccruedToDateEntitlement.ToString("0.##")
-                                </td>
-                                <!-- Entitlement: Yearly -->
-                                <td class="text-center text-muted">
-                                    @item.ProratedEntitlement.ToString("0.##")
-                                </td>
-                                <!-- Carry Forward -->
-                                <td>
-                                    @if (isMaster)
-                                    {
-                                        @item.CarryForwardDays.ToString("0.##")
-                                    }
-                                    else
-                                    {
-                                        <form asp-action="UpdatePaidLeaveCarryForward" asp-controller="LeaveApplication"
-                                              method="post" class="d-flex gap-2 align-items-center">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="employeeId" value="@item.EmployeeId" />
-                                            <input type="hidden" name="year" value="@selectedYear" />
-                                            <input type="number" name="carryForwardDays"
-                                                   value="@item.CarryForwardDays.ToString("0.##")" min="0" step="0.5" class="app-input"
-                                                   style="max-width: 90px;" />
-                                            <button type="submit" class="btn-app btn-secondary-app btn-icon"
-                                                    title="Update carry forward">
-                                                <i class="bi bi-check-lg"></i>
-                                            </button>
-                                        </form>
-                                    }
-                                </td>
-                                <!-- Used Paid -->
-                                <td>
-                                    @if (item.PaidUsed > 0)
-                                    {
-                                        <button type="button" class="btn btn-sm btn-link text-decoration-none fw-bold p-0"
-                                                onclick="openUsageBreakdown(@item.EmployeeId, @selectedYear)"
-                                                title="Click to view breakdown of which leaves used these days">
-                                            @item.PaidUsed.ToString("0.##") <i class="bi bi-info-circle text-primary"></i>
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <span>0</span>
-                                    }
-                                </td>
-                                <!-- Pending Approvals -->
-                                <td>@item.PendingPaidLeaveReserved.ToString("0.##")</td>
-                                <!-- Balance: Till Date -->
-                                <td class="text-center">
-                                    <strong class="text-primary">@item.CurrentBalance.ToString("0.##")</strong>
-                                </td>
-                                <!-- Balance: Yearly -->
-                                <td class="text-center text-muted">
-                                    <strong>@item.PaidBalance.ToString("0.##")</strong>
-                                </td>
-                                <!-- Birthday Leave -->
-                                <td>
-                                    <span>
-                                        @item.BirthdayLeave.Available.ToString("0.##") available
-                                    </span>
-                                    <small class="text-muted d-block">
-                                        Used: @item.BirthdayLeave.Used.ToString("0.##") / 1
-                                    </small>
-                                </td>
-                            </tr>
-                        }
+                        <tr><td colspan="8" class="text-center text-muted">No matching employees found.</td></tr>
                     }
-                    else
+                    @foreach (var employee in Model)
                     {
+                        var balance = employee.SelectedMonthBalance;
                         <tr>
-                            <td colspan="12" class="text-center text-muted">
-                                No employees found.
-                            </td>
+                            <td>@employee.EmployeeCode</td>
+                            <td class="fw-semibold">@employee.EmployeeName</td>
+                            <td class="text-end">@balance.StartingBalance.ToString("0.##")</td>
+                            <td class="text-end">@balance.CompOffEarned.ToString("0.##")</td>
+                            <td class="text-end">@balance.Credit.ToString("0.##")</td>
+                            <td class="text-end">@balance.Used.ToString("0.##")</td>
+                            <td class="text-end">@balance.BirthdayLeaveUsed.ToString("0.##")</td>
+                            <td class="text-end fw-bold">@balance.BalanceLeft.ToString("0.##")</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
         <partial name="_Pagination" model="pagination" />
+
+        <details class="mt-3">
+            <summary class="fw-semibold">Financial Year Totals &amp; Carry Forward</summary>
+            <div class="mt-3">
+                <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center gap-2 text-muted"
+                     style="font-size: 0.85rem;">
+                    <i class="bi bi-info-circle text-primary fs-6"></i>
+                    <div>
+                        <strong>Till Date:</strong> Prorated leaves earned up to current month (1.5 days/month) &bull;
+                        <strong>Yearly:</strong> Full annual quota (18 days) &bull;
+                        <strong>Current Balance:</strong> Available leaves earned to date.
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table app-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="align-middle">#</th>
+                                <th rowspan="2" class="align-middle">Employee Code</th>
+                                <th rowspan="2" class="align-middle">Employee Name</th>
+                                <th rowspan="2" class="align-middle">Joining Date</th>
+                                <th colspan="2" class="text-center border-bottom">Entitlement</th>
+                                <th rowspan="2" class="align-middle">Carry Forward</th>
+                                <th rowspan="2" class="align-middle">Used Paid</th>
+                                <th rowspan="2" class="align-middle">Pending Approvals</th>
+                                <th colspan="2" class="text-center border-bottom">Balance</th>
+                                <th rowspan="2" class="align-middle">Birthday Leave</th>
+                            </tr>
+                            <tr>
+                                <th class="text-center text-nowrap">Till Date</th>
+                                <th class="text-center text-nowrap">Yearly</th>
+                                <th class="text-center text-nowrap">Till Date</th>
+                                <th class="text-center text-nowrap">Yearly</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Any())
+                            {
+                                for (int index = 0; index < Model.Count; index++)
+                                {
+                                    var item = Model[index];
+                                    <tr>
+                                        <td>@(((currentPage - 1) * pageSize) + index + 1)</td>
+                                        <td>@item.EmployeeCode</td>
+                                        <td>@item.EmployeeName</td>
+                                        <td>@item.JoiningDate.ToString("dd-MMM-yyyy")</td>
+
+                                        <!-- Entitlement: Till Date -->
+                                        <td class="text-center fw-semibold">
+                                            @item.AccruedToDateEntitlement.ToString("0.##")
+                                        </td>
+                                        <!-- Entitlement: Yearly -->
+                                        <td class="text-center text-muted">
+                                            @item.ProratedEntitlement.ToString("0.##")
+                                        </td>
+                                        <!-- Carry Forward -->
+                                        <td>
+                                            @if (isMaster)
+                                            {
+                                                @item.CarryForwardDays.ToString("0.##")
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="UpdatePaidLeaveCarryForward" asp-controller="LeaveApplication"
+                                                      method="post" class="d-flex gap-2 align-items-center">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="employeeId" value="@item.EmployeeId" />
+                                                    <input type="hidden" name="year" value="@selectedYear" />
+                                                    <input type="number" name="carryForwardDays"
+                                                           value="@item.CarryForwardDays.ToString("0.##")" min="0" step="0.5" class="app-input"
+                                                           style="max-width: 90px;" />
+                                                    <button type="submit" class="btn-app btn-secondary-app btn-icon"
+                                                            title="Update carry forward">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </td>
+                                        <!-- Used Paid -->
+                                        <td>
+                                            @if (item.PaidUsed > 0)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-link text-decoration-none fw-bold p-0"
+                                                        onclick="openUsageBreakdown(@item.EmployeeId, @selectedYear)"
+                                                        title="Click to view breakdown of which leaves used these days">
+                                                    @item.PaidUsed.ToString("0.##") <i class="bi bi-info-circle text-primary"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span>0</span>
+                                            }
+                                        </td>
+                                        <!-- Pending Approvals -->
+                                        <td>@item.PendingPaidLeaveReserved.ToString("0.##")</td>
+                                        <!-- Balance: Till Date -->
+                                        <td class="text-center">
+                                            <strong class="text-primary">@item.CurrentBalance.ToString("0.##")</strong>
+                                        </td>
+                                        <!-- Balance: Yearly -->
+                                        <td class="text-center text-muted">
+                                            <strong>@item.PaidBalance.ToString("0.##")</strong>
+                                        </td>
+                                        <!-- Birthday Leave -->
+                                        <td>
+                                            <span>
+                                                @item.BirthdayLeave.Available.ToString("0.##") available
+                                            </span>
+                                            <small class="text-muted d-block">
+                                                Used: @item.BirthdayLeave.Used.ToString("0.##") / 1
+                                            </small>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="12" class="text-center text-muted">
+                                        No employees found.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </details>
     </div>
 </div>
 
