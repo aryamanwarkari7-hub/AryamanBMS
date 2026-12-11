@@ -93,3 +93,26 @@
     justify-content: center;
   }
 }
+
+/* Dense filter forms keep the same column widths across rows. */
+.filter-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: var(--space-sm);
+}
+
+.filter-form-grid > * {
+  min-width: 0;
+}
+
+.filter-form-grid .app-input,
+.filter-form-grid .app-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.filter-form-grid > .filter-form-actions {
+  margin-inline-start: 0;
+  flex-wrap: wrap;
+}
