@@ -47,10 +47,11 @@
 
         </a>
 
-        @if (!isMaster)
+        @if (!isMaster && ViewData.ModelState.IsValid)
         {
             <a asp-action="ExportExcel" asp-route-searchText="@ViewBag.SearchText" asp-route-fromDate="@ViewBag.FromDate"
                asp-route-toDate="@ViewBag.ToDate" asp-route-statusFilter="@ViewBag.StatusFilter"
+               asp-route-departmentId="@ViewBag.DepartmentId"
                class="btn-app btn-success-app">
 
                 <i class="bi bi-file-earmark-excel"></i>
@@ -78,6 +79,19 @@
 
                     <input type="text" name="searchText" value="@ViewBag.SearchText" class="app-input w-100"
                            placeholder="Employee Code / Name / Mobile / Email" autocomplete="off" />
+                </div>
+
+                <div class="form-group">
+                    <label for="attendanceDepartment" class="form-label">Filter by Department</label>
+                    <select id="attendanceDepartment" name="departmentId" class="app-select">
+                        <option value="">All Departments</option>
+                        @foreach (var department in (IEnumerable<AryamanBMS.Models.DepartmentModel>)ViewBag.Departments)
+                        {
+                            <option value="@department.Id" selected="@(department.Id == (int?)ViewBag.DepartmentId)">
+                                @department.DepartmentName
+                            </option>
+                        }
+                    </select>
                 </div>
 
                 <div>
@@ -150,6 +164,11 @@
 
         </form>
 
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="text-danger mt-2" role="alert"></div>
+        }
+
     </div>
 
 </div>
@@ -209,6 +228,7 @@
                             <th>Date</th>
                             <th>Employee Code</th>
                             <th>Employee Name</th>
+                            <th>Department</th>
                             <th>Status</th>
                             <th>Recorded Day Value</th>
                             <th>Location</th>
@@ -246,6 +266,8 @@
                                     @(attendance.Employee?.FullName
                                       ?? "-")
                                 </td>
+
+                                <td>@(attendance.Employee?.Department?.DepartmentName ?? "-")</td>
 
                                 <td>
 

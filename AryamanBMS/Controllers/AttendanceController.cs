@@ -900,7 +900,8 @@ namespace AryamanBMS.Controllers
             string? statusFilter,
             string sortBy = "AttendanceDate",
             string sortOrder = "desc",
-            int page = 1
+            int page = 1,
+            int? departmentId = null
         )
         {
             const int pageSize = 10;
@@ -922,9 +923,9 @@ namespace AryamanBMS.Controllers
 
             var effectiveToDate = toDate?.Date ?? today.Date;
 
-            if (effectiveToDate < effectiveFromDate)
+            if (ModelState.IsValid && effectiveToDate < effectiveFromDate)
             {
-                effectiveToDate = effectiveFromDate;
+                ModelState.AddModelError(nameof(toDate), "The end date must be on or after the start date.");
             }
 
             var employeeQuery = _employeeRepository
@@ -932,22 +933,25 @@ namespace AryamanBMS.Controllers
                 .Where(e => e.IsActive)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                searchText = searchText.Trim();
+            ViewBag.Departments = await employeeQuery
+                .Where(e => e.Department != null)
+                .Select(e => e.Department!)
+                .Distinct()
+                .OrderBy(d => d.DepartmentName)
+                .ThenBy(d => d.Id)
+                .ToListAsync();
+            ViewBag.DepartmentId = departmentId;
 
-                employeeQuery = employeeQuery.Where(e =>
-                    (
-                        (e.EmployeeCode != null && e.EmployeeCode.Contains(searchText))
-                        || (e.FirstName != null && e.FirstName.Contains(searchText))
-                        || (e.LastName != null && e.LastName.Contains(searchText))
-                        || (e.MobileNumber != null && e.MobileNumber.Contains(searchText))
-                        || (e.OfficialEmail != null && e.OfficialEmail.Contains(searchText))
-                    )
-                );
+            searchText = searchText?.Trim();
+            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId);
+
+            if (!ModelState.IsValid)
+            {
+                employeeQuery = employeeQuery.Where(e => false);
             }
 
             var employees = await employeeQuery
+                .Include(e => e.Department)
                 .OrderBy(e => e.FirstName)
                 .ThenBy(e => e.LastName)
                 .ToListAsync();
@@ -957,6 +961,7 @@ namespace AryamanBMS.Controllers
             var attendanceRecords = await _attendanceRepository
                 .Attendances.AsNoTracking()
                 .Include(a => a.Employee)
+                    .ThenInclude(e => e!.Department)
                 .Where(a =>
                     employeeIds.Contains(a.EmployeeId)
                     && a.AttendanceDate.Date >= effectiveFromDate.Date
@@ -1046,6 +1051,11 @@ namespace AryamanBMS.Controllers
             if (statusFilter != null)
             {
                 routeValues["statusFilter"] = statusFilter;
+            }
+
+            if (departmentId.HasValue)
+            {
+                routeValues["departmentId"] = departmentId.Value.ToString();
             }
 
             routeValues["sortBy"] = sortBy;
@@ -1919,6 +1929,30 @@ namespace AryamanBMS.Controllers
                         || (statusFilter == "L" && remainder.PaidLeave + remainder.UnpaidLeave > 0m)));
         }
 
+        private static IQueryable<EmployeeModel> FilterRegisterEmployees(
+            IQueryable<EmployeeModel> employees,
+            string? searchText,
+            int? departmentId
+        )
+        {
+            if (departmentId.HasValue)
+                employees = employees.Where(e => e.DepartmentId == departmentId.Value);
+
+            if (string.IsNullOrWhiteSpace(searchText))
+                return employees;
+
+            var nameSearch = string.Join(" ", searchText.Split(
+                (char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            return employees.Where(e =>
+                (e.EmployeeCode ?? "").Contains(searchText)
+                || ((e.FirstName ?? "") + " " + (e.LastName ?? "")).Contains(nameSearch)
+                || ((e.FirstName ?? "") + " " + (e.MiddleName ?? "") + " " + (e.LastName ?? ""))
+                    .Replace("  ", " ").Contains(nameSearch)
+                || (e.MobileNumber ?? "").Contains(searchText)
+                || (e.OfficialEmail ?? "").Contains(searchText)
+            );
+        }
+
         private async Task<List<AttendanceModel>> BuildDisplayAttendanceRecordsAsync(
             IReadOnlyCollection<EmployeeModel> employees,
             IReadOnlyCollection<AttendanceModel> attendanceRecords,
@@ -2186,7 +2220,8 @@ namespace AryamanBMS.Controllers
             string? searchText,
             DateTime? fromDate,
             DateTime? toDate,
-            string? statusFilter
+            string? statusFilter,
+            int? departmentId = null
         )
         {
             statusFilter = NormalizeAttendanceStatusFilter(statusFilter);
@@ -2195,9 +2230,14 @@ namespace AryamanBMS.Controllers
 
             var effectiveToDate = toDate?.Date ?? today.Date;
 
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             if (effectiveToDate < effectiveFromDate)
             {
-                effectiveToDate = effectiveFromDate;
+                return BadRequest("The end date must be on or after the start date.");
             }
 
             var employeeQuery = _employeeRepository
@@ -2207,18 +2247,8 @@ namespace AryamanBMS.Controllers
                 .Where(e => e.IsActive)
                 .AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                searchText = searchText.Trim();
-
-                employeeQuery = employeeQuery.Where(e =>
-                    (
-                        (e.EmployeeCode != null && e.EmployeeCode.Contains(searchText))
-                        || (e.FirstName != null && e.FirstName.Contains(searchText))
-                        || (e.LastName != null && e.LastName.Contains(searchText))
-                    )
-                );
-            }
+            searchText = searchText?.Trim();
+            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId);
 
             var employees = await employeeQuery
                 .OrderBy(e => e.FirstName)
