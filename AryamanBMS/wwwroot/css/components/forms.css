@@ -3,9 +3,9 @@
 ========================================== */
 
 .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* ==========================================
@@ -13,22 +13,22 @@
 ========================================== */
 
 .form-label {
-    font-size: var(--font-md);
-    font-weight: var(--fw-semibold);
-    color: var(--text-secondary);
-    margin-bottom: 0;
+  font-size: var(--font-md);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+  margin-bottom: 0;
 }
 
 .required-star,
 .text-danger {
-    color: var(--danger-color);
+  color: var(--danger-color);
 }
 
 .required-star {
-    font-weight: var(--fw-bold);
-    font-size: 15px;
-    line-height: 1;
-    margin-left: 2px;
+  font-weight: var(--fw-bold);
+  font-size: 15px;
+  line-height: 1;
+  margin-left: 2px;
 }
 
 /* ==========================================
@@ -40,27 +40,31 @@
 .app-textarea,
 .form-control,
 .form-select {
-    width: 100%;
-    height: 44px;
-    padding: 10px 14px;
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-md);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.72)), var(--card-bg);
-    font-size: var(--font-sm);
-    font-weight:var(--fw-semibold);
-    color: var(--text-secondary);
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  width: 100%;
+  height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.72)), var(--card-bg);
+  font-size: var(--font-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-secondary);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
 }
 
 .app-select,
 .form-select {
-    cursor: pointer;
+  cursor: pointer;
 }
 
 .app-textarea {
-    min-height: 120px;
-    resize: vertical;
-    line-height: 1.5;
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.5;
 }
 
 /* ==========================================
@@ -69,92 +73,96 @@
 
 .app-input[type="file"],
 .form-control[type="file"] {
-    height: 44px;
-    padding: 5px 8px;
-    cursor: pointer;
-    line-height: 32px;
-    align-content: center;
-    overflow: hidden;
+  height: 44px;
+  padding: 5px 8px;
+  cursor: pointer;
+  line-height: 32px;
+  align-content: center;
+  overflow: hidden;
 }
 
-    .app-input[type="file"]::file-selector-button,
-    .form-control[type="file"]::file-selector-button {
-        height: 32px;
-        max-width: 118px;
-        margin: 0 10px 0 0;
-        padding: 0 10px;
-        border: 1px solid rgba(32, 114, 175, 0.28);
-        border-radius: var(--radius-sm);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent), var(--primary-accent-tint);
-        color: var(--primary-color);
-        font-size: var(--font-sm);
-        font-weight: var(--fw-semibold);
-        line-height: 30px;
-        vertical-align: middle;
-        cursor: pointer;
-        transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-    }
+.app-input[type="file"]::file-selector-button,
+.form-control[type="file"]::file-selector-button {
+  height: 32px;
+  max-width: 118px;
+  margin: 0 10px 0 0;
+  padding: 0 10px;
+  border: 1px solid rgba(32, 114, 175, 0.28);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent), var(--primary-accent-tint);
+  color: var(--primary-color);
+  font-size: var(--font-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 30px;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
 
-        .app-input[type="file"]::file-selector-button:hover,
-        .form-control[type="file"]::file-selector-button:hover {
-            border-color: var(--primary-color);
-            background: rgba(32, 114, 175, 0.14);
-            color: var(--primary-color);
-        }
+.app-input[type="file"]::file-selector-button:hover,
+.form-control[type="file"]::file-selector-button:hover {
+  border-color: var(--primary-color);
+  background: rgba(32, 114, 175, 0.14);
+  color: var(--primary-color);
+}
 
-    /* ==========================================
+/* ==========================================
    FOCUS STATE
 ========================================== */
 
-    .app-input:focus,
-    .app-select:focus,
-    .app-textarea:focus,
-    .form-control:focus,
-    .form-select:focus {
-        outline: none;
-        border-color: var(--primary-color);
-        background: var(--card-bg);
-        box-shadow: var(--shadow-focus);
-    }
+.app-input:focus,
+.app-select:focus,
+.app-textarea:focus,
+.form-control:focus,
+.form-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-focus);
+}
 
-    /* ==========================================
+/* ==========================================
    HOVER STATE
 ========================================== */
 
-    .app-input:hover,
-    .app-select:hover,
-    .app-textarea:hover,
-    .form-control:hover,
-    .form-select:hover {
-        border-color: rgba(32, 114, 175, 0.32);
-    }
+.app-input:hover,
+.app-select:hover,
+.app-textarea:hover,
+.form-control:hover,
+.form-select:hover {
+  border-color: rgba(32, 114, 175, 0.32);
+}
 
-    /* ==========================================
+/* ==========================================
    PLACEHOLDER
 ========================================== */
 
-    .app-input::placeholder,
-    .app-textarea::placeholder,
-    .form-control::placeholder {
-        color: var(--text-muted);
-    }
+.app-input::placeholder,
+.app-textarea::placeholder,
+.form-control::placeholder {
+  color: var(--text-muted);
+}
 
-    /* ==========================================
+/* ==========================================
    DISABLED / READONLY
 ========================================== */
 
-    .app-input:disabled,
-    .app-select:disabled,
-    .app-textarea:disabled,
-    .form-control:disabled,
-    .form-select:disabled,
-    .app-input[readonly],
-    .form-control[readonly] {
-        background: var(--table-th-bg);
-        color: var(--text-muted);
-        cursor: not-allowed;
-        box-shadow: none;
-    }
+.app-input:disabled,
+.app-select:disabled,
+.app-textarea:disabled,
+.form-control:disabled,
+.form-select:disabled,
+.app-input[readonly],
+.form-control[readonly] {
+  background: var(--table-th-bg);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  box-shadow: none;
+}
 
 /* ==========================================
    VALIDATION
@@ -162,79 +170,40 @@
 
 .validation-message,
 .field-validation-error {
-    font-size: var(--font-xs);
-    color: var(--danger-color);
-    font-weight: var(--fw-medium);
+  font-size: var(--font-xs);
+  color: var(--danger-color);
+  font-weight: var(--fw-medium);
 }
 
 .input-validation-error {
-    border-color: var(--danger-color) !important;
-    background: var(--danger-soft) !important;
+  border-color: var(--danger-color) !important;
+  background: var(--danger-soft) !important;
 }
 
-    .input-validation-error:focus {
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
-    }
+.input-validation-error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
 
 /* ==========================================
    FORM GRIDS
 ========================================== */
 
 .form-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-lg);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-lg);
 }
 
 .form-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-lg);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-lg);
 }
 
 .form-grid-4 {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-lg);
-}
-
-/* ==========================================
-   FILTER FORMS
-========================================== */
-.filter-form-row,
-.filter-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: var(--space-sm);
-    align-items: end;
-}
-
-    .filter-form-row .app-input,
-    .filter-form-row .app-select,
-    .filter-form-row .form-control,
-    .filter-form-row .form-select,
-    .filter-form-row .form-group,
-    .filter-row .app-input,
-    .filter-row .app-select,
-    .filter-row .form-control,
-    .filter-row .form-select,
-    .filter-row .filter-field {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .filter-row .filter-field-wide {
-        grid-column: span 2;
-    }
-
-.filter-form-actions,
-.filter-actions {
-    display: flex;
-    gap: var(--space-sm);
-    align-items: center;
-    justify-content: flex-end;
-    justify-self: end;
-    white-space: nowrap;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-lg);
 }
 
 /* ==========================================
@@ -242,93 +211,71 @@
 ========================================== */
 
 .form-check-app {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-md);
-    padding: var(--space-md);
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-md);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.76)), var(--card-bg);
-    cursor: pointer;
-    transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.76)), var(--card-bg);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
-    .form-check-app:hover {
-        border-color: rgba(32, 114, 175, 0.34);
-        background: var(--primary-accent-tint);
-        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
-        transform: translateY(-1px);
-    }
+.form-check-app:hover {
+  border-color: rgba(32, 114, 175, 0.34);
+  background: var(--primary-accent-tint);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
 
-    .form-check-app input[type="checkbox"] {
-        margin-top: 3px;
-        width: 16px;
-        height: 16px;
-        flex-shrink: 0;
-        accent-color: var(--primary-color);
-    }
+.form-check-app input[type="checkbox"] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--primary-color);
+}
 
-    .form-check-app span {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        min-width: 0;
-    }
+.form-check-app span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 
-    .form-check-app strong {
-        color: var(--text-primary);
-        font-size: var(--font-sm);
-        line-height: 1.2;
-    }
+.form-check-app strong {
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  line-height: 1.2;
+}
 
-    .form-check-app small {
-        color: var(--text-secondary);
-        font-size: var(--font-xs);
-        line-height: 1.3;
-    }
+.form-check-app small {
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  line-height: 1.3;
+}
 
 /* ==========================================
    FORM RESPONSIVENESS
 ========================================== */
 
 @media (max-width: 992px) {
-    .form-grid-3,
-    .form-grid-4 {
-        grid-template-columns: repeat(2, 1fr);
-    }
+  .form-grid-3,
+  .form-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 576px) {
-    
-
-    .filter-form-row,
-    .filter-row {
-        grid-template-columns: 1fr;
-    }
-
-        .filter-row .filter-field-wide {
-            grid-column: span 1;
-        }
-
-    .filter-form-actions,
-    .filter-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        justify-self: stretch;
-    }
-
-        .filter-form-actions .btn-app,
-        .filter-form-actions .btn,
-        .filter-actions .btn-app,
-        .filter-actions .btn {
-            width: 100%;
-            justify-content: center;
-        }
-
-    .form-grid-2,
-    .form-grid-3,
-    .form-grid-4 {
-        grid-template-columns: 1fr;
-    }
+  .form-grid-2,
+  .form-grid-3,
+  .form-grid-4 {
+    grid-template-columns: 1fr;
+  }
 }

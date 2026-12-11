@@ -20,8 +20,7 @@
 
     <div class="module-header-actions">
 
-        <a asp-action="Create"
-           class="btn-app btn-primary-app">
+        <a asp-action="Create" class="btn-app btn-primary-app">
 
             <i class="bi bi-plus-lg"></i>
             Create User
@@ -42,80 +41,64 @@
 
     <div class="card-body">
 
-        <form asp-action="Index"
-              method="get"
-              class="row g-3 align-items-end">
+        <form asp-action="Index" method="get" class="filter-form-row">
 
-            <div class="col-lg-5 col-md-6">
+            <div class="form-group">
 
                 <label class="form-label">
                     Search
                 </label>
 
-                <input type="text"
-                       name="searchText"
-                       value="@ViewBag.SearchText"
-                       class="form-control"
+                <input type="text" name="searchText" value="@ViewBag.SearchText" class="form-control"
                        placeholder="Name, username, email or role" />
 
             </div>
 
-            <div class="col-lg-4 col-md-6">
+            <div class="form-group">
 
                 <label class="form-label">
                     Sort By
                 </label>
 
-                <select name="sortBy"
-                        class="form-select">
+                <select name="sortBy" class="form-select">
 
-                    <option value="NameAsc"
-                            selected="@(ViewBag.SortBy == "NameAsc")">
+                    <option value="NameAsc" selected="@(ViewBag.SortBy == "NameAsc")">
                         Name: A to Z
                     </option>
 
-                    <option value="NameDesc"
-                            selected="@(ViewBag.SortBy == "NameDesc")">
+                    <option value="NameDesc" selected="@(ViewBag.SortBy == "NameDesc")">
                         Name: Z to A
                     </option>
 
-                    <option value="UserNameAsc"
-                            selected="@(ViewBag.SortBy == "UserNameAsc")">
+                    <option value="UserNameAsc" selected="@(ViewBag.SortBy == "UserNameAsc")">
                         Username: A to Z
                     </option>
 
-                    <option value="UserNameDesc"
-                            selected="@(ViewBag.SortBy == "UserNameDesc")">
+                    <option value="UserNameDesc" selected="@(ViewBag.SortBy == "UserNameDesc")">
                         Username: Z to A
                     </option>
 
-                    <option value="EmailAsc"
-                            selected="@(ViewBag.SortBy == "EmailAsc")">
+                    <option value="EmailAsc" selected="@(ViewBag.SortBy == "EmailAsc")">
                         Email: A to Z
                     </option>
 
-                    <option value="EmailDesc"
-                            selected="@(ViewBag.SortBy == "EmailDesc")">
+                    <option value="EmailDesc" selected="@(ViewBag.SortBy == "EmailDesc")">
                         Email: Z to A
                     </option>
 
-                    <option value="RoleAsc"
-                            selected="@(ViewBag.SortBy == "RoleAsc")">
+                    <option value="RoleAsc" selected="@(ViewBag.SortBy == "RoleAsc")">
                         Role: A to Z
                     </option>
 
-                    <option value="RoleDesc"
-                            selected="@(ViewBag.SortBy == "RoleDesc")">
+                    <option value="RoleDesc" selected="@(ViewBag.SortBy == "RoleDesc")">
                         Role: Z to A
                     </option>
 
-                    <option value="StatusAsc"
-                            selected="@(ViewBag.SortBy == "StatusAsc")">
+                    <option value="StatusAsc" selected="@(ViewBag.SortBy == "StatusAsc")">
                         Active First
                     </option>
 
-                    <option value="StatusDesc"
-                            selected="@(ViewBag.SortBy == "StatusDesc")">
+                    <option value="StatusDesc" selected="@(ViewBag.SortBy == "StatusDesc")">
                         Inactive First
                     </option>
 
@@ -123,20 +106,18 @@
 
             </div>
 
-            <div class="col-lg-3 col-md-12">
+            <div class="filter-form-actions">
 
                 <div class="d-flex gap-2">
 
-                    <button type="submit"
-                            class="btn-app btn-primary-app">
+                    <button type="submit" class="btn-app btn-primary-app">
 
                         <i class="bi bi-search"></i>
                         Search
 
                     </button>
 
-                    <a asp-action="Index"
-                       class="btn-app btn-secondary-app">
+                    <a asp-action="Index" class="btn-app btn-secondary-app">
 
                         <i class="bi bi-arrow-counterclockwise"></i>
                         Reset
@@ -228,7 +209,7 @@
                                 </td>
 
                                 <td>
-                            @if (user.IsActive)
+                                    @if (user.IsActive)
                                     {
                                         <span class="badge-success">
                                             Active
@@ -289,20 +270,15 @@
 
                                     <div class="table-actions justify-content-end">
 
-                                        <a asp-action="Edit"
-                                           asp-route-id="@user.Id"
-                                           class="btn-app btn-primary-app btn-icon"
-                                           title="Edit user"
-                                           aria-label="Edit user">
+                                        <a asp-action="Edit" asp-route-id="@user.Id" class="btn-app btn-primary-app btn-icon"
+                                           title="Edit user" aria-label="Edit user">
 
                                             <i class="bi bi-pencil"></i>
 
                                         </a>
 
-                                        <a asp-action="ResetPassword"
-                                           asp-route-id="@user.Id"
-                                           class="btn-app btn-success-app btn-icon"
-                                           title="Reset password"
+                                        <a asp-action="ResetPassword" asp-route-id="@user.Id"
+                                           class="btn-app btn-success-app btn-icon" title="Reset password"
                                            aria-label="Reset password">
 
                                             <i class="bi bi-key"></i>
@@ -323,8 +299,7 @@
             </div>
         }
 
-        <partial name="_Pagination"
-                 model="Model.Pagination" />
+        <partial name="_Pagination" model="Model.Pagination" />
 
     </div>
 

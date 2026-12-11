@@ -35,9 +35,7 @@
 
         @if (ViewBag.ProjectId != null)
         {
-            <a asp-controller="Project"
-               asp-action="Dashboard"
-               asp-route-id="@ViewBag.ProjectId"
+            <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@ViewBag.ProjectId"
                class="btn-app btn-secondary-app">
                 <i class="bi bi-kanban"></i>
                 Workspace
@@ -58,66 +56,57 @@
 
     <div class="card-body">
 
-        <form asp-action="Index"
-              method="get">
+        <form asp-action="Index" method="get" class="filter-form-row">
 
             <!-- ===========================
                  PROJECT / TASK
             ============================ -->
 
-            <div class="form-grid-2">
 
-                <div class="form-group">
 
-                    <label>Project</label>
+            <div class="form-group">
 
-                    <select name="projectId"
-                            id="projectFilter"
-                            class="app-select">
+                <label>Project</label>
 
-                        <option value="">All Projects</option>
+                <select name="projectId" id="projectFilter" class="app-select">
 
-                        @foreach (var project in projects)
-                        {
-                            <option value="@project.Id"
-                                    selected="@(ViewBag.ProjectId == project.Id)">
+                    <option value="">All Projects</option>
 
-                                @project.ProjectCode -
-                                @project.ProjectName
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id" selected="@(ViewBag.ProjectId == project.Id)">
 
-                            </option>
-                        }
+                            @project.ProjectCode -
+                            @project.ProjectName
 
-                    </select>
+                        </option>
+                    }
 
-                </div>
+                </select>
 
-                <div class="form-group">
+            </div>
 
-                    <label>Project Task</label>
+            <div class="form-group">
 
-                    <select name="projectTaskId"
-                            id="taskFilter"
-                            class="app-select">
+                <label>Project Task</label>
 
-                        <option value="">All Tasks</option>
+                <select name="projectTaskId" id="taskFilter" class="app-select">
 
-                        @foreach (var task in tasks)
-                        {
-                            <option value="@task.Id"
-                                    data-project-id="@task.ProjectId"
-                                    selected="@(ViewBag.ProjectTaskId == task.Id)">
+                    <option value="">All Tasks</option>
 
-                                @task.Project?.ProjectCode -
-                                @task.TaskCode -
-                                @task.TaskTitle
+                    @foreach (var task in tasks)
+                    {
+                        <option value="@task.Id" data-project-id="@task.ProjectId"
+                                selected="@(ViewBag.ProjectTaskId == task.Id)">
 
-                            </option>
-                        }
+                            @task.Project?.ProjectCode -
+                            @task.TaskCode -
+                            @task.TaskTitle
 
-                    </select>
+                        </option>
+                    }
 
-                </div>
+                </select>
 
             </div>
 
@@ -125,13 +114,11 @@
                  SEARCH
             ============================ -->
 
-            <div class="form-group mt-3">
+            <div class="form-group">
 
                 <label>Search</label>
 
-                <input name="search"
-                       value="@search"
-                       class="app-input"
+                <input name="search" value="@search" class="app-input"
                        placeholder="Search project, task or work update..." />
 
             </div>
@@ -140,88 +127,73 @@
                  SORTING
             ============================ -->
 
-            <div class="form-grid-2 mt-3">
 
-                <div class="form-group">
 
-                    <label>Sort By</label>
+            <div class="form-group">
 
-                    <select name="sortBy"
-                            class="app-select">
+                <label>Sort By</label>
 
-                        <option value="ProgressDate"
-                                selected="@(sortBy == "ProgressDate")">
-                            Update Date
-                        </option>
+                <select name="sortBy" class="app-select">
 
-                        <option value="Project"
-                                selected="@(sortBy == "Project")">
-                            Project
-                        </option>
+                    <option value="ProgressDate" selected="@(sortBy == "ProgressDate")">
+                        Update Date
+                    </option>
 
-                        <option value="Task"
-                                selected="@(sortBy == "Task")">
-                            Task
-                        </option>
+                    <option value="Project" selected="@(sortBy == "Project")">
+                        Project
+                    </option>
 
-                        <option value="Hours"
-                                selected="@(sortBy == "Hours")">
-                            Hours Worked
-                        </option>
+                    <option value="Task" selected="@(sortBy == "Task")">
+                        Task
+                    </option>
 
-                        <option value="Completion"
-                                selected="@(sortBy == "Completion")">
-                            Progress
-                        </option>
+                    <option value="Hours" selected="@(sortBy == "Hours")">
+                        Hours Worked
+                    </option>
 
-                        <option value="Status"
-                                selected="@(sortBy == "Status")">
-                            Task Status
-                        </option>
+                    <option value="Completion" selected="@(sortBy == "Completion")">
+                        Progress
+                    </option>
 
-                    </select>
+                    <option value="Status" selected="@(sortBy == "Status")">
+                        Task Status
+                    </option>
 
-                </div>
-
-                <div class="form-group">
-
-                    <label>Sort Order</label>
-
-                    <select name="sortOrder"
-                            class="app-select">
-
-                        <option value="desc"
-                                selected="@(sortOrder == "desc")">
-                            Descending
-                        </option>
-
-                        <option value="asc"
-                                selected="@(sortOrder == "asc")">
-                            Ascending
-                        </option>
-
-                    </select>
-
-                </div>
+                </select>
 
             </div>
 
+            <div class="form-group">
+
+                <label>Sort Order</label>
+
+                <select name="sortOrder" class="app-select">
+
+                    <option value="desc" selected="@(sortOrder == "desc")">
+                        Descending
+                    </option>
+
+                    <option value="asc" selected="@(sortOrder == "asc")">
+                        Ascending
+                    </option>
+
+                </select>
+
+            </div>
             <!-- ===========================
                  ACTIONS
             ============================ -->
 
-            <div class="filter-form-actions mt-4">
+            <div class="filter-form-actions">
 
-                <button type="submit"
-                        class="btn-app btn-primary-app">
+                <button type="submit" class="btn-app btn-primary-app">
 
                     <i class="bi bi-funnel"></i>
                     Filter
 
                 </button>
 
-                <a asp-action="Index"
-                   class="btn-app btn-secondary-app">
+                <a asp-action="Index" class="btn-app btn-secondary-app">
 
                     Reset
 
@@ -312,8 +284,7 @@
 
                                         <div class="progress flex-grow-1 progress-thin">
 
-                                            <div class="progress-bar"
-                                                 style="width:@progress.CompletionPercentage%">
+                                            <div class="progress-bar" style="width:@progress.CompletionPercentage%">
                                             </div>
 
                                         </div>
@@ -324,13 +295,11 @@
 
                                     </div>
 
-                                    
+
                                 </td>
 
                                 <td>
-                                    <div class="text-truncate"
-                                         style="max-width:420px;"
-                                         title="@progress.ProgressNotes">
+                                    <div class="text-truncate" style="max-width:420px;" title="@progress.ProgressNotes">
 
                                         @progress.ProgressNotes
 
@@ -340,7 +309,7 @@
                                 <td>
 
                                     <span class="status-badge
-                                          @(progress.TaskStatus switch
+                                        @(progress.TaskStatus switch
                                           {
                                               "Completed" => "status-active",
                                               "In Progress" => "status-info",
@@ -348,7 +317,7 @@
                                               _ => "status-inactive"
                                           })">
 
-                                           @progress.TaskStatus
+                                        @progress.TaskStatus
 
                                     </span>
 
@@ -358,10 +327,8 @@
 
                                     <div class="action-buttons">
 
-                                        <a asp-action="Details"
-                                           asp-route-id="@progress.Id"
-                                           class="btn-app btn-icon btn-primary-app"
-                                           title="View Details">
+                                        <a asp-action="Details" asp-route-id="@progress.Id"
+                                           class="btn-app btn-icon btn-primary-app" title="View Details">
 
                                             <i class="bi bi-eye"></i>
 
@@ -378,8 +345,7 @@
                     {
                         <tr>
 
-                            <td colspan="9"
-                                class="empty-state">
+                            <td colspan="9" class="empty-state">
 
                                 No task history available.
 

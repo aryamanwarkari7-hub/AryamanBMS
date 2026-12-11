@@ -63,150 +63,148 @@
     <div class="card-body">
 
         <form asp-action="Index"
-              method="get">
+              method="get" class="filter-form-row">
 
-            <div class="form-grid-2">
 
-                <div class="form-group">
+            <div class="form-group">
 
-                    <label>Project</label>
+                <label>Project</label>
 
-                    <select name="projectId"
-                            class="app-select">
+                <select name="projectId"
+                        class="app-select">
 
-                        <option value="">All Projects</option>
+                    <option value="">All Projects</option>
 
-                        @foreach (var project in projects)
-                        {
-                            <option value="@project.Id"
-                                    selected="@(ViewBag.ProjectId == project.Id)">
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id"
+                                selected="@(ViewBag.ProjectId == project.Id)">
 
-                                @project.ProjectCode -
-                                @project.ProjectName
+                            @project.ProjectCode -
+                            @project.ProjectName
 
-                            </option>
-                        }
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Status</label>
-
-                    <select name="status"
-                            class="app-select">
-
-                        <option value="">All Statuses</option>
-                        <option value="Open"
-                                selected="@(ViewBag.Status == "Open")">
-                            Open
                         </option>
-                        <option value="Monitoring"
-                                selected="@(ViewBag.Status == "Monitoring")">
-                            Monitoring
-                        </option>
-                        <option value="Mitigated"
-                                selected="@(ViewBag.Status == "Mitigated")">
-                            Mitigated
-                        </option>
-                        <option value="Resolved"
-                                selected="@(ViewBag.Status == "Resolved")">
-                            Resolved
-                        </option>
-                        <option value="Closed"
-                                selected="@(ViewBag.Status == "Closed")">
-                            Closed
-                        </option>
+                    }
 
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Severity</label>
-
-                    <select name="severity"
-                            class="app-select">
-
-                        <option value="">All Severities</option>
-                        <option value="Low"
-                                selected="@(ViewBag.Severity == "Low")">
-                            Low
-                        </option>
-                        <option value="Medium"
-                                selected="@(ViewBag.Severity == "Medium")">
-                            Medium
-                        </option>
-                        <option value="High"
-                                selected="@(ViewBag.Severity == "High")">
-                            High
-                        </option>
-                        <option value="Critical"
-                                selected="@(ViewBag.Severity == "Critical")">
-                            Critical
-                        </option>
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Risk Owner</label>
-
-                    <select name="ownerId"
-                            class="app-select">
-
-                        <option value="">All Owners</option>
-
-                        @foreach (var employee in employees)
-                        {
-                            <option value="@employee.Id"
-                                    selected="@(ViewBag.OwnerId == employee.Id)">
-
-                                @employee.EmployeeCode -
-                                @employee.FullName
-
-                            </option>
-                        }
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Search</label>
-
-                    <input type="text"
-                           name="searchText"
-                           value="@ViewBag.SearchText"
-                           class="app-input"
-                           placeholder="Risk title, description or project" />
-
-                </div>
-
-                <div class="form-group d-flex flex-row align-items-end gap-2">
-
-                    <button type="submit"
-                            class="btn-app btn-primary-app">
-
-                        <i class="bi bi-funnel"></i>
-                        Filter
-
-                    </button>
-
-                    <a asp-action="Index"
-                       class="btn-app btn-secondary-app">
-                        Reset
-                    </a>
-
-                </div>
+                </select>
 
             </div>
+
+            <div class="form-group">
+
+                <label>Status</label>
+
+                <select name="status"
+                        class="app-select">
+
+                    <option value="">All Statuses</option>
+                    <option value="Open"
+                            selected="@(ViewBag.Status == "Open")">
+                        Open
+                    </option>
+                    <option value="Monitoring"
+                            selected="@(ViewBag.Status == "Monitoring")">
+                        Monitoring
+                    </option>
+                    <option value="Mitigated"
+                            selected="@(ViewBag.Status == "Mitigated")">
+                        Mitigated
+                    </option>
+                    <option value="Resolved"
+                            selected="@(ViewBag.Status == "Resolved")">
+                        Resolved
+                    </option>
+                    <option value="Closed"
+                            selected="@(ViewBag.Status == "Closed")">
+                        Closed
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Severity</label>
+
+                <select name="severity"
+                        class="app-select">
+
+                    <option value="">All Severities</option>
+                    <option value="Low"
+                            selected="@(ViewBag.Severity == "Low")">
+                        Low
+                    </option>
+                    <option value="Medium"
+                            selected="@(ViewBag.Severity == "Medium")">
+                        Medium
+                    </option>
+                    <option value="High"
+                            selected="@(ViewBag.Severity == "High")">
+                        High
+                    </option>
+                    <option value="Critical"
+                            selected="@(ViewBag.Severity == "Critical")">
+                        Critical
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Risk Owner</label>
+
+                <select name="ownerId"
+                        class="app-select">
+
+                    <option value="">All Owners</option>
+
+                    @foreach (var employee in employees)
+                    {
+                        <option value="@employee.Id"
+                                selected="@(ViewBag.OwnerId == employee.Id)">
+
+                            @employee.EmployeeCode -
+                            @employee.FullName
+
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Search</label>
+
+                <input type="text"
+                       name="searchText"
+                       value="@ViewBag.SearchText"
+                       class="app-input"
+                       placeholder="Risk title, description or project" />
+
+            </div>
+
+            <div class="filter-form-actions">
+
+                <button type="submit"
+                        class="btn-app btn-primary-app">
+
+                    <i class="bi bi-funnel"></i>
+                    Filter
+
+                </button>
+
+                <a asp-action="Index"
+                   class="btn-app btn-secondary-app">
+                    Reset
+                </a>
+
+            </div>
+
 
         </form>
 

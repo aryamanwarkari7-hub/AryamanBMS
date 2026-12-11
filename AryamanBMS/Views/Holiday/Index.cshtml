@@ -172,322 +172,325 @@
 
 <div class="workspace-shell">
 
-<div class="module-header">
-    <div>
-        <h1 class="module-title">Holiday Register</h1>
-        <p class="module-subtitle">
-            @(canManageHolidays
-    ? "Manage yearly office holidays used for attendance and payroll."
-    : "View active office holidays used for attendance and payroll.")
-        </p>
-    </div>
-
-    @if (canManageHolidays)
-    {
-        <div class="module-header-actions">
-            @if (!isMaster)
-            {
-                <a asp-action="DownloadTemplate" class="btn-app btn-outline-app">
-                    <i class="bi bi-download"></i>
-                    Blank Template
-                </a>
-            }
-            <a asp-action="ExportExcel" asp-route-year="@selectedYear" asp-route-month="@selectedMonth"
-               asp-route-status="@selectedStatus" class="btn-app btn-success-app">
-                <i class="bi bi-file-earmark-excel"></i>
-                Export Excel
-            </a>
+    <div class="module-header">
+        <div>
+            <h1 class="module-title">Holiday Register</h1>
+            <p class="module-subtitle">
+                @(canManageHolidays
+        ? "Manage yearly office holidays used for attendance and payroll."
+        : "View active office holidays used for attendance and payroll.")
+            </p>
         </div>
-    }
-</div>
 
-<div class="app-card mb-3">
-    <div class="card-header">
-        <div class="card-heading">
-            <h2 class="card-title">Filters</h2>
-            <p class="card-subtitle">Filter holidays by year, month, and status.</p>
-        </div>
-    </div>
-
-    <div class="card-body">
-        <form asp-action="Index" method="get" class="row g-3 align-items-end">
-
-            <div class="col-md-3">
-                <label class="form-label">Year</label>
-                <input type="number" name="year" value="@selectedYear" class="app-input" />
-            </div>
-
-            <div class="col-md-3">
-                <label class="form-label">Month</label>
-                <select name="month" class="app-input">
-                    <option value="">All Months</option>
-                    @for (int m = 1; m <= 12; m++)
-                    {
-                        <option value="@m" selected="@(selectedMonth == m)">
-                            @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)
-                        </option>
-                    }
-                </select>
-            </div>
-
-            @if (canManageHolidays)
-            {
-                <div class="col-md-3">
-                    <label class="form-label">Status</label>
-                    <select name="status" class="app-input">
-                        <option value="All" selected="@(selectedStatus == "All")">All</option>
-                        <option value="Active" selected="@(selectedStatus == "Active")">Active</option>
-                        <option value="Inactive" selected="@(selectedStatus == "Inactive")">Inactive</option>
-                    </select>
-                </div>
-            }
-
-            <div class="col-md-3">
-                <label class="form-label">Sort By</label>
-                <select name="sortBy" class="app-input">
-                    <option value="HolidayDate" selected="@(sortBy == "HolidayDate")">Date</option>
-                    <option value="HolidayName" selected="@(sortBy == "HolidayName")">Holiday Name</option>
-                    <option value="HolidayType" selected="@(sortBy == "HolidayType")">Type</option>
-                    <option value="Status" selected="@(sortBy == "Status")">Status</option>
-                </select>
-            </div>
-
-            <div class="col-md-3">
-                <label class="form-label">Order</label>
-                <select name="sortOrder" class="app-input">
-                    <option value="asc" selected="@(sortOrder == "asc")">Ascending</option>
-                    <option value="desc" selected="@(sortOrder == "desc")">Descending</option>
-                </select>
-            </div>
-
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn-app btn-primary-app flex-fill">
-                    <i class="bi bi-funnel"></i>
-                    Apply
-                </button>
-
-                <a asp-action="Index" class="btn-app btn-secondary-app">
-                    Reset
+        @if (canManageHolidays)
+        {
+            <div class="module-header-actions">
+                @if (!isMaster)
+                {
+                    <a asp-action="DownloadTemplate" class="btn-app btn-outline-app">
+                        <i class="bi bi-download"></i>
+                        Blank Template
+                    </a>
+                }
+                <a asp-action="ExportExcel" asp-route-year="@selectedYear" asp-route-month="@selectedMonth"
+                   asp-route-status="@selectedStatus" class="btn-app btn-success-app">
+                    <i class="bi bi-file-earmark-excel"></i>
+                    Export Excel
                 </a>
             </div>
-        </form>
+        }
     </div>
-</div>
 
-@if (canManageHolidays && !isMaster)
-{
     <div class="app-card mb-3">
         <div class="card-header">
             <div class="card-heading">
-                <h2 class="card-title">Import Holiday Excel</h2>
-                <p class="card-subtitle">Upload Excel with columns: Month, Date, Day, Festival.</p>
+                <h2 class="card-title">Filters</h2>
+                <p class="card-subtitle">Filter holidays by year, month, and status.</p>
             </div>
         </div>
 
         <div class="card-body">
-            <form asp-action="ImportExcel" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+            <form asp-action="Index" method="get" class="filter-form-row">
 
-                @Html.AntiForgeryToken()
-
-                <input type="hidden" name="year" value="@selectedYear" />
-
-                <div class="col-md-8">
-                    <label class="form-label">Holiday Excel</label>
-                    <input type="file" name="file" class="app-input" accept=".xlsx" required />
+                <div class="form-group">
+                    <label class="form-label">Year</label>
+                    <input type="number" name="year" value="@selectedYear" class="app-input" />
                 </div>
 
-                <div class="col-md-4">
-                    <button type="submit" class="btn-app btn-primary-app w-100">
-                        <i class="bi bi-upload"></i>
-                        Import Holidays
+                <div class="form-group">
+                    <label class="form-label">Month</label>
+                    <select name="month" class="app-input">
+                        <option value="">All Months</option>
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m" selected="@(selectedMonth == m)">
+                                @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                @if (canManageHolidays)
+                {
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="app-input">
+                            <option value="All" selected="@(selectedStatus == "All")">All</option>
+                            <option value="Active" selected="@(selectedStatus == "Active")">Active</option>
+                            <option value="Inactive" selected="@(selectedStatus == "Inactive")">Inactive</option>
+                        </select>
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label class="form-label">Sort By</label>
+                    <select name="sortBy" class="app-input">
+                        <option value="HolidayDate" selected="@(sortBy == "HolidayDate")">Date</option>
+                        <option value="HolidayName" selected="@(sortBy == "HolidayName")">Holiday Name</option>
+                        <option value="HolidayType" selected="@(sortBy == "HolidayType")">Type</option>
+                        <option value="Status" selected="@(sortBy == "Status")">Status</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Order</label>
+                    <select name="sortOrder" class="app-input">
+                        <option value="asc" selected="@(sortOrder == "asc")">Ascending</option>
+                        <option value="desc" selected="@(sortOrder == "desc")">Descending</option>
+                    </select>
+                </div>
+
+                <div class="filter-form-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-funnel"></i>
+                        Apply
                     </button>
+
+                    <a asp-action="Index" class="btn-app btn-secondary-app">
+                        Reset
+                    </a>
                 </div>
             </form>
         </div>
     </div>
-}
 
-<div class="app-card">
-    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div class="card-heading">
-            <h2 class="card-title">Holiday List</h2>
-            <p class="card-subtitle">@totalRecords holiday(s) found.</p>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            <!-- View Switcher -->
-            <div class="btn-group" role="group">
-                <button type="button" class="btn-app btn-outline-app btn-sm-app active" id="btnHolidayCards"
-                        onclick="switchHolidayView('cards')">
-                    <i class="bi bi-grid-fill"></i> Cards
-                </button>
-                <button type="button" class="btn-app btn-outline-app btn-sm-app" id="btnHolidayTable"
-                        onclick="switchHolidayView('table')">
-                    <i class="bi bi-table"></i> Table
-                </button>
+    @if (canManageHolidays && !isMaster)
+    {
+        <div class="app-card mb-3">
+            <div class="card-header">
+                <div class="card-heading">
+                    <h2 class="card-title">Import Holiday Excel</h2>
+                    <p class="card-subtitle">Upload Excel with columns: Month, Date, Day, Festival.</p>
+                </div>
             </div>
 
-            @if (canManageHolidays)
-            {
-                <button type="button" class="btn-app btn-primary-app btn-sm-app" data-bs-toggle="modal"
-                        data-bs-target="#addHolidayModal">
-                    <i class="bi bi-plus-lg"></i>
-                    Add Holiday
-                </button>
-            }
-        </div>
-    </div>
+            <div class="card-body">
+                <form asp-action="ImportExcel" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
 
-    <div class="card-body">
-        @if (!Model.Any())
-        {
-            <div class="text-center py-5 text-muted">
-                <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary"></i>
-                <h5>No holidays found</h5>
-                <p class="small">No office holidays recorded for the selected period.</p>
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden" name="year" value="@selectedYear" />
+
+                    <div class="col-md-8">
+                        <label class="form-label">Holiday Excel</label>
+                        <input type="file" name="file" class="app-input" accept=".xlsx" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <button type="submit" class="btn-app btn-primary-app w-100">
+                            <i class="bi bi-upload"></i>
+                            Import Holidays
+                        </button>
+                    </div>
+                </form>
             </div>
-        }
-        else
-        {
-            <!-- Cards View (Default) -->
-            <div id="holidayCardsView" class="holiday-grid">
-                @foreach (var item in Model)
+        </div>
+    }
+
+    <div class="app-card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="card-heading">
+                <h2 class="card-title">Holiday List</h2>
+                <p class="card-subtitle">@totalRecords holiday(s) found.</p>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <!-- View Switcher -->
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn-app btn-outline-app btn-sm-app active" id="btnHolidayCards"
+                            onclick="switchHolidayView('cards')">
+                        <i class="bi bi-grid-fill"></i> Cards
+                    </button>
+                    <button type="button" class="btn-app btn-outline-app btn-sm-app" id="btnHolidayTable"
+                            onclick="switchHolidayView('table')">
+                        <i class="bi bi-table"></i> Table
+                    </button>
+                </div>
+
+                @if (canManageHolidays)
                 {
-                    <div class="holiday-card">
-                        <!-- Top Row: Icon, Title & Date Pill -->
-                        <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-                            <div class="d-flex align-items-center gap-3">
-                                @{
-                                    var theme = GetHolidayTheme(item.HolidayName);
-                                }
-                                <div class="holiday-icon-box"
-                                     style="background: @theme.bgGradient; color: @theme.iconColor; box-shadow: 0 4px 10px rgba(0,0,0,0.06);">
-                                    <i class="bi @theme.icon"></i>
-                                </div>
-                                <div>
-                                    <h5 class="fw-bold mb-1 text-dark" style="font-size: 16px;">@item.HolidayName</h5>
-                                    <span class="badge-neutral">
-                                        @item.HolidayType
-                                    </span>
-                                </div>
-                            </div>
-                            <span class="holiday-date-pill">
-                                <i class="bi bi-calendar3"></i> @item.HolidayDate.ToString("dd MMM") (@item.DayName)
-                            </span>
-                        </div>
+                    <button type="button" class="btn-app btn-primary-app btn-sm-app" data-bs-toggle="modal"
+                            data-bs-target="#addHolidayModal">
+                        <i class="bi bi-plus-lg"></i>
+                        Add Holiday
+                    </button>
+                }
+            </div>
+        </div>
 
-                        <!-- Bottom Row: Badges & Actions -->
-                        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                            <div class="d-flex gap-2 align-items-center">
-                                @if (!item.IsActive)
-                                {
-                                    <span class="badge-danger">
-                                        <i class="bi bi-x-circle me-1"></i> Cancelled
-                                    </span>
-                                }
-                                <span class="@(item.IsConfirmed ? "badge-success" : "badge-warning")">
-                                    <i class="bi @(item.IsConfirmed ? "bi-shield-check" : "bi-clock-history") me-1"></i>
-                                    @(item.IsConfirmed ? "Confirmed" : "Pending")
+        <div class="card-body">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary"></i>
+                    <h5>No holidays found</h5>
+                    <p class="small">No office holidays recorded for the selected period.</p>
+                </div>
+            }
+            else
+            {
+                <!-- Cards View (Default) -->
+                <div id="holidayCardsView" class="holiday-grid">
+                    @foreach (var item in Model)
+                    {
+                        <div class="holiday-card">
+                            <!-- Top Row: Icon, Title & Date Pill -->
+                            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    @{
+                                        var theme = GetHolidayTheme(item.HolidayName);
+                                    }
+                                    <div class="holiday-icon-box"
+                                         style="background: @theme.bgGradient; color: @theme.iconColor; box-shadow: 0 4px 10px rgba(0,0,0,0.06);">
+                                        <i class="bi @theme.icon"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="fw-bold mb-1 text-dark" style="font-size: 16px;">@item.HolidayName</h5>
+                                        <span class="badge-neutral">
+                                            @item.HolidayType
+                                        </span>
+                                    </div>
+                                </div>
+                                <span class="holiday-date-pill">
+                                    <i class="bi bi-calendar3"></i> @item.HolidayDate.ToString("dd MMM") (@item.DayName)
                                 </span>
                             </div>
 
-                            @if (canManageHolidays)
-                            {
-                                <div class="table-actions d-inline-flex gap-1 justify-content-end">
-                                    @if (!item.IsConfirmed && item.IsActive)
+                            <!-- Bottom Row: Badges & Actions -->
+                            <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                                <div class="d-flex gap-2 align-items-center">
+                                    @if (!item.IsActive)
                                     {
-                                        <button type="button" class="btn-app btn-icon btn-success-app js-quick-confirm-holiday"
-                                                data-id="@item.HolidayId" data-name="@item.HolidayName"
-                                                data-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")" title="Confirm Holiday">
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
+                                        <span class="badge-danger">
+                                            <i class="bi bi-x-circle me-1"></i> Cancelled
+                                        </span>
                                     }
-                                    <button type="button" class="btn-app btn-icon btn-secondary-app js-open-shift-modal"
-                                            data-id="@item.HolidayId" data-name="@item.HolidayName"
-                                            data-date="@item.HolidayDate.ToString("yyyy-MM-dd")"
-                                            data-display-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")" title="Shift / Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-
-            <!-- Table View (Hidden by default) -->
-            <div id="holidayTableView" class="table-responsive d-none">
-                <table class="app-table mb-0">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Date</th>
-                            <th>Day</th>
-                            <th>Month</th>
-                            <th>Holiday Name</th>
-                            <th>Type</th>
-                            <th>Status</th>
-                            <th>Confirmation</th>
-                            @if (canManageHolidays)
-                            {
-                                <th class="text-end">Actions</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for (int index = 0; index < Model.Count; index++)
-                        {
-                            var item = Model[index];
-                            int serialNumber = ((currentPage - 1) * pageSize) + index + 1;
-                            <tr>
-                                <td>@serialNumber</td>
-                                <td>@item.HolidayDate.ToString("dd-MMM-yyyy")</td>
-                                <td>@item.DayName</td>
-                                <td>@item.MonthName</td>
-                                <td>@item.HolidayName</td>
-                                <td>@item.HolidayType</td>
-                                <td>
-                                    <span class="@(item.IsActive ? "badge-success" : "badge-danger")">
-                                        @(item.IsActive ? "Active" : "Inactive")
-                                    </span>
-                                </td>
-                                <td>
                                     <span class="@(item.IsConfirmed ? "badge-success" : "badge-warning")">
+                                        <i class="bi @(item.IsConfirmed ? "bi-shield-check" : "bi-clock-history") me-1"></i>
                                         @(item.IsConfirmed ? "Confirmed" : "Pending")
                                     </span>
-                                </td>
+                                </div>
+
                                 @if (canManageHolidays)
                                 {
-                                    <td class="text-end">
-                                        <div class="table-actions d-inline-flex gap-1 justify-content-end">
-                                            @if (!item.IsConfirmed && item.IsActive)
-                                            {
-                                                <button type="button" class="btn-app btn-icon btn-success-app js-quick-confirm-holiday"
-                                                        data-id="@item.HolidayId" data-name="@item.HolidayName"
-                                                        data-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")" title="Confirm Holiday">
-                                                    <i class="bi bi-check-lg"></i>
-                                                </button>
-                                            }
-                                            <button type="button" class="btn-app btn-icon btn-secondary-app js-open-shift-modal"
+                                    <div class="table-actions d-inline-flex gap-1 justify-content-end">
+                                        @if (!item.IsConfirmed && item.IsActive)
+                                        {
+                                            <button type="button" class="btn-app btn-icon btn-success-app js-quick-confirm-holiday"
                                                     data-id="@item.HolidayId" data-name="@item.HolidayName"
-                                                    data-date="@item.HolidayDate.ToString("yyyy-MM-dd")"
-                                                    data-display-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")"
-                                                    title="Shift / Edit">
-                                                <i class="bi bi-pencil"></i>
+                                                    data-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")" title="Confirm Holiday">
+                                                <i class="bi bi-check-lg"></i>
                                             </button>
-                                        </div>
-                                    </td>
+                                        }
+                                        <button type="button" class="btn-app btn-icon btn-secondary-app js-open-shift-modal"
+                                                data-id="@item.HolidayId" data-name="@item.HolidayName"
+                                                data-date="@item.HolidayDate.ToString("yyyy-MM-dd")"
+                                                data-display-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")"
+                                                title="Shift / Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Table View (Hidden by default) -->
+                <div id="holidayTableView" class="table-responsive d-none">
+                    <table class="app-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Month</th>
+                                <th>Holiday Name</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Confirmation</th>
+                                @if (canManageHolidays)
+                                {
+                                    <th class="text-end">Actions</th>
                                 }
                             </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @for (int index = 0; index < Model.Count; index++)
+                            {
+                                var item = Model[index];
+                                int serialNumber = ((currentPage - 1) * pageSize) + index + 1;
+                                <tr>
+                                    <td>@serialNumber</td>
+                                    <td>@item.HolidayDate.ToString("dd-MMM-yyyy")</td>
+                                    <td>@item.DayName</td>
+                                    <td>@item.MonthName</td>
+                                    <td>@item.HolidayName</td>
+                                    <td>@item.HolidayType</td>
+                                    <td>
+                                        <span class="@(item.IsActive ? "badge-success" : "badge-danger")">
+                                            @(item.IsActive ? "Active" : "Inactive")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="@(item.IsConfirmed ? "badge-success" : "badge-warning")">
+                                            @(item.IsConfirmed ? "Confirmed" : "Pending")
+                                        </span>
+                                    </td>
+                                    @if (canManageHolidays)
+                                    {
+                                        <td class="text-end">
+                                            <div class="table-actions d-inline-flex gap-1 justify-content-end">
+                                                @if (!item.IsConfirmed && item.IsActive)
+                                                {
+                                                    <button type="button"
+                                                            class="btn-app btn-icon btn-success-app js-quick-confirm-holiday"
+                                                            data-id="@item.HolidayId" data-name="@item.HolidayName"
+                                                            data-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")"
+                                                            title="Confirm Holiday">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                }
+                                                <button type="button" class="btn-app btn-icon btn-secondary-app js-open-shift-modal"
+                                                        data-id="@item.HolidayId" data-name="@item.HolidayName"
+                                                        data-date="@item.HolidayDate.ToString("yyyy-MM-dd")"
+                                                        data-display-date="@item.HolidayDate.ToString("dddd, dd-MMM-yyyy")"
+                                                        title="Shift / Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
 
-            <partial name="_Pagination" model="pagination" />
-        }
+                <partial name="_Pagination" model="pagination" />
+            }
+        </div>
     </div>
-</div>
 
 </div>
 

@@ -21,9 +21,7 @@
 
     <div class="module-header-actions">
 
-        <a asp-controller="Project"
-           asp-action="Details"
-           asp-route-id="@Model.Project.Id"
+        <a asp-controller="Project" asp-action="Details" asp-route-id="@Model.Project.Id"
            class="btn-app btn-secondary-app">
 
             <i class="bi bi-arrow-left"></i>
@@ -31,9 +29,7 @@
 
         </a>
 
-        <a asp-controller="Project"
-           asp-action="Dashboard"
-           asp-route-id="@Model.Project.Id"
+        <a asp-controller="Project" asp-action="Dashboard" asp-route-id="@Model.Project.Id"
            class="btn-app btn-primary-app">
 
             <i class="bi bi-kanban"></i>
@@ -57,17 +53,17 @@
 
         <div class="row g-3">
 
-            <div class="col-md-3">
+            <div class="form-group">
                 <strong>Project Manager</strong>
                 <div>@Model.ProjectManagerName</div>
             </div>
 
-            <div class="col-md-3">
+            <div class="form-group">
                 <strong>Status</strong>
                 <div>@Model.Project.Status</div>
             </div>
 
-            <div class="col-md-3">
+            <div class="form-group">
                 <strong>Start Date</strong>
                 <div>
                     @(Model.Project.StartDate?.ToString("dd MMM yyyy")
@@ -75,7 +71,7 @@
                 </div>
             </div>
 
-            <div class="col-md-3">
+            <div class="form-group">
                 <strong>End Date</strong>
                 <div>
                     @(Model.Project.EndDate?.ToString("dd MMM yyyy")
@@ -99,22 +95,17 @@
 
     <div class="card-body">
 
-        <form asp-action="Index"
-              method="get"
-              class="row g-3 align-items-end">
+        <form asp-action="Index" method="get" class="filter-form-row">
 
-            <input type="hidden"
-                   name="projectId"
-                   value="@Model.Project.Id" />
+            <input type="hidden" name="projectId" value="@Model.Project.Id" />
 
-            <div class="col-md-3">
+            <div class="form-group">
 
                 <label class="form-label">
                     Event Type
                 </label>
 
-                <select name="eventType"
-                        class="form-select">
+                <select name="eventType" class="form-select">
 
                     <option value="">
                         All Events
@@ -123,8 +114,7 @@
                     @foreach (var eventType
                                         in Model.EventTypes)
                     {
-                        <option value="@eventType"
-                                selected="@(Model.SelectedEventType == eventType)">
+                        <option value="@eventType" selected="@(Model.SelectedEventType == eventType)">
                             @eventType
                         </option>
                     }
@@ -139,9 +129,7 @@
                     From Date
                 </label>
 
-                <input type="date"
-                       name="fromDate"
-                       value="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")"
                        class="form-control" />
 
             </div>
@@ -152,10 +140,7 @@
                     To Date
                 </label>
 
-                <input type="date"
-                       name="toDate"
-                       value="@Model.ToDate?.ToString("yyyy-MM-dd")"
-                       class="form-control" />
+                <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" />
 
             </div>
 
@@ -165,16 +150,13 @@
                     Order
                 </label>
 
-                <select name="sortOrder"
-                        class="form-select">
+                <select name="sortOrder" class="form-select">
 
-                    <option value="oldest"
-                            selected="@(Model.SortOrder == "oldest")">
+                    <option value="oldest" selected="@(Model.SortOrder == "oldest")">
                         Oldest First
                     </option>
 
-                    <option value="newest"
-                            selected="@(Model.SortOrder == "newest")">
+                    <option value="newest" selected="@(Model.SortOrder == "newest")">
                         Newest First
                     </option>
 
@@ -182,19 +164,16 @@
 
             </div>
 
-            <div class="col-md-3 d-flex gap-2">
+            <div class="form-group d-flex gap-2">
 
-                <button type="submit"
-                        class="btn-app btn-primary-app">
+                <button type="submit" class="btn-app btn-primary-app">
 
                     <i class="bi bi-funnel"></i>
                     Apply
 
                 </button>
 
-                <a asp-action="Index"
-                   asp-route-projectId="@Model.Project.Id"
-                   class="btn-app btn-secondary-app">
+                <a asp-action="Index" asp-route-projectId="@Model.Project.Id" class="btn-app btn-secondary-app">
 
                     Reset
 
@@ -353,18 +332,18 @@
 
                                                 @item.EventDate.ToString(
                                                 "hh:mm tt")
-                                </div>
+                                            </div>
 
-                            </div>
+                                        </div>
 
-                            <span class="timeline-event-badge">
-                                @item.EventType
-                            </span>
+                                        <span class="timeline-event-badge">
+                                            @item.EventType
+                                        </span>
 
-                        </div>
+                                    </div>
 
-                        @if (!string.IsNullOrWhiteSpace(
-                                                item.EventDescription))
+                                    @if (!string.IsNullOrWhiteSpace(
+                                                            item.EventDescription))
                                     {
                                         <p class="timeline-description">
                                             @item.EventDescription
@@ -405,27 +384,27 @@
                                         </div>
                                     }
 
-                                <div class="timeline-footer">
+                                    <div class="timeline-footer">
 
-                                    <span>
-                                        <i class="bi bi-person"></i>
-                                        @(item.CreatedByName ?? "System")
-                                    </span>
+                                        <span>
+                                            <i class="bi bi-person"></i>
+                                            @(item.CreatedByName ?? "System")
+                                        </span>
 
-                                    <span>
-                                        <i class="bi bi-gear"></i>
+                                        <span>
+                                            <i class="bi bi-gear"></i>
 
-                                        @(item.IsSystemGenerated
-                                                                        ? "System generated"
-                                                                        : "Manual update")
-                            </span>
+                                            @(item.IsSystemGenerated
+                                                                            ? "System generated"
+                                                                            : "Manual update")
+                                        </span>
 
                                     </div>
 
                                 </div>
 
                             </div>
-                                }
+                        }
 
                     </div>
                 }

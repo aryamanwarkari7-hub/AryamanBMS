@@ -235,45 +235,43 @@
     <!-- Period Selector & Day Breakdown -->
     <section class="app-card">
         <div class="card-body">
-            <form method="get" class="monthly-att-filter-bar">
-                <div class="monthly-att-filter-fields">
-                    <div class="form-group">
-                        <label for="monthSelect" class="form-label">Month</label>
-                        <select id="monthSelect" name="month" class="app-select">
-                            @for (int monthNumber = 1; monthNumber <= 12; monthNumber++)
+            <form method="get" class="filter-form-row filter-form-compact">
+                <div class="form-group">
+                    <label for="monthSelect" class="form-label">Month</label>
+                    <select id="monthSelect" name="month" class="app-select">
+                        @for (int monthNumber = 1; monthNumber <= 12; monthNumber++)
+                        {
+                            var monthName = new DateTime(2000, monthNumber, 1).ToString("MMMM");
+                            if (monthNumber == selectedMonth)
                             {
-                                var monthName = new DateTime(2000, monthNumber, 1).ToString("MMMM");
-                                if (monthNumber == selectedMonth)
-                                {
-                                    <option value="@monthNumber" selected>@monthName</option>
-                                }
-                                else
-                                {
-                                    <option value="@monthNumber">@monthName</option>
-                                }
+                                <option value="@monthNumber" selected>@monthName</option>
                             }
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="yearSelect" class="form-label">Year</label>
-                        <select id="yearSelect" name="year" class="app-select">
-                            @for (int yearValue = DateTime.Today.Year - 5; yearValue <= DateTime.Today.Year + 1; yearValue++)
+                            else
                             {
-                                if (yearValue == selectedYear)
-                                {
-                                    <option value="@yearValue" selected>@yearValue</option>
-                                }
-                                else
-                                {
-                                    <option value="@yearValue">@yearValue</option>
-                                }
+                                <option value="@monthNumber">@monthName</option>
                             }
-                        </select>
-                    </div>
+                        }
+                    </select>
                 </div>
 
-                <div class="monthly-att-nav-group">
+                <div class="form-group">
+                    <label for="yearSelect" class="form-label">Year</label>
+                    <select id="yearSelect" name="year" class="app-select">
+                        @for (int yearValue = DateTime.Today.Year - 5; yearValue <= DateTime.Today.Year + 1; yearValue++)
+                        {
+                            if (yearValue == selectedYear)
+                            {
+                                <option value="@yearValue" selected>@yearValue</option>
+                            }
+                            else
+                            {
+                                <option value="@yearValue">@yearValue</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-form-actions">
                     <a asp-action="MyMonthly"
                        asp-route-month="@prevMonth.Month"
                        asp-route-year="@prevMonth.Year"

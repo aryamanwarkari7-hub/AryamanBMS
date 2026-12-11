@@ -16,55 +16,45 @@
 <div class="app-card mb-3">
     <div class="card-body">
 
-        <form method="get"
-              class="row g-3 align-items-end">
+        <form method="get" class="filter-form-row">
 
             <!-- Search -->
-            <div class="col-md-3">
+            <div class="form-group">
                 <label class="form-label">
                     Search
                 </label>
 
-                <input type="text"
-                       name="searchText"
-                       value="@Model.SearchText"
-                       class="form-control"
+                <input type="text" name="searchText" value="@Model.SearchText" class="form-control"
                        placeholder="Username, employee or IP address" />
             </div>
 
             <!-- Event -->
-            <div class="col-md-2">
+            <div class="form-group">
                 <label class="form-label">
                     Event Type
                 </label>
 
-                <select name="eventType"
-                        class="form-select">
+                <select name="eventType" class="form-select">
 
                     <option value="">All events</option>
 
-                    <option value="Login"
-                            selected="@(Model.EventType == "Login")">
+                    <option value="Login" selected="@(Model.EventType == "Login")">
                         Successful Login
                     </option>
 
-                    <option value="InvalidPassword"
-                            selected="@(Model.EventType == "InvalidPassword")">
+                    <option value="InvalidPassword" selected="@(Model.EventType == "InvalidPassword")">
                         Invalid Password
                     </option>
 
-                    <option value="UnknownUser"
-                            selected="@(Model.EventType == "UnknownUser")">
+                    <option value="UnknownUser" selected="@(Model.EventType == "UnknownUser")">
                         Unknown User
                     </option>
 
-                    <option value="InactiveAccount"
-                            selected="@(Model.EventType == "InactiveAccount")">
+                    <option value="InactiveAccount" selected="@(Model.EventType == "InactiveAccount")">
                         Inactive Account
                     </option>
 
-                    <option value="AccountLocked"
-                            selected="@(Model.EventType == "AccountLocked")">
+                    <option value="AccountLocked" selected="@(Model.EventType == "AccountLocked")">
                         Account Locked
                     </option>
 
@@ -72,23 +62,20 @@
             </div>
 
             <!-- Result -->
-            <div class="col-md-2">
+            <div class="form-group">
                 <label class="form-label">
                     Result
                 </label>
 
-                <select name="result"
-                        class="form-select">
+                <select name="result" class="form-select">
 
                     <option value="">All</option>
 
-                    <option value="Success"
-                            selected="@(Model.Result == "Success")">
+                    <option value="Success" selected="@(Model.Result == "Success")">
                         Success
                     </option>
 
-                    <option value="Failed"
-                            selected="@(Model.Result == "Failed")">
+                    <option value="Failed" selected="@(Model.Result == "Failed")">
                         Failed
                     </option>
 
@@ -96,13 +83,12 @@
             </div>
 
             <!-- Month -->
-            <div class="col-md-2">
+            <div class="form-group">
                 <label class="form-label">
                     Month
                 </label>
 
-                <select name="month"
-                        class="form-select">
+                <select name="month" class="form-select">
 
                     <option value="">All months</option>
 
@@ -116,8 +102,7 @@
                                 .DateTimeFormat
                                 .GetMonthName(monthNumber);
 
-                        <option value="@monthNumber"
-                                selected="@(Model.Month == monthNumber)">
+                        <option value="@monthNumber" selected="@(Model.Month == monthNumber)">
                             @monthName
                         </option>
                     }
@@ -126,20 +111,18 @@
             </div>
 
             <!-- Year -->
-            <div class="col-md-2">
+            <div class="form-group">
                 <label class="form-label">
                     Year
                 </label>
 
-                <select name="year"
-                        class="form-select">
+                <select name="year" class="form-select">
 
                     <option value="">All years</option>
 
                     @foreach (var availableYear in Model.AvailableYears)
                     {
-                        <option value="@availableYear"
-                                selected="@(Model.Year == availableYear)">
+                        <option value="@availableYear" selected="@(Model.Year == availableYear)">
                             @availableYear
                         </option>
                     }
@@ -148,16 +131,14 @@
             </div>
 
             <!-- Actions -->
-            <div class="col-md-3">
+            <div class="filter-form-actions">
 
-                <button type="submit"
-                        class="btn-app btn-primary-app">
+                <button type="submit" class="btn-app btn-primary-app">
                     <i class="bi bi-search"></i>
                     Search
                 </button>
 
-                <a asp-action="Index"
-                   class="btn-app btn-secondary-app">
+                <a asp-action="Index" class="btn-app btn-secondary-app">
                     Reset
                 </a>
 
@@ -315,8 +296,7 @@
 
                                 <!-- Device Id -->
                                 <td>
-                                    <span class="login-device-id"
-                                          title="@record.DeviceId">
+                                    <span class="login-device-id" title="@record.DeviceId">
                                         @(record.DeviceId ?? "-")
                                     </span>
                                 </td>
@@ -392,8 +372,7 @@
             <!-- Pagination -->
             @if (Model.TotalPages > 1)
             {
-                <nav class="mt-3"
-                     aria-label="Login history pagination">
+                <nav class="mt-3" aria-label="Login history pagination">
 
                     <ul class="pagination justify-content-center">
 
@@ -403,17 +382,12 @@
                         {
                             <li class="page-item
                                 @(i == Model.CurrentPage
-                                    ? "active"
-                                    : "")">
+? "active"
+: "")">
 
-                                <a class="page-link"
-                                   asp-action="Index"
-                                   asp-route-page="@i"
-                                   asp-route-searchText="@Model.SearchText"
-                                   asp-route-eventType="@Model.EventType"
-                                   asp-route-result="@Model.Result"
-                                   asp-route-month="@Model.Month"
-                                   asp-route-year="@Model.Year">
+                                <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-searchText="@Model.SearchText"
+                                   asp-route-eventType="@Model.EventType" asp-route-result="@Model.Result"
+                                   asp-route-month="@Model.Month" asp-route-year="@Model.Year">
                                     @i
                                 </a>
 

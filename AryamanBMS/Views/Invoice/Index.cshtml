@@ -78,19 +78,16 @@
 
         <form method="get" asp-action="Index">
 
-            <div class="row g-3">
+            <div class="filter-form-row">
 
-                <div class="col-md-4">
+                <div class="form-group">
                     <label class="form-label">Search</label>
 
-                    <input type="text"
-                           name="search"
-                           value="@currentSearch"
-                           class="app-input"
+                    <input type="text" name="search" value="@currentSearch" class="app-input"
                            placeholder="Invoice, client or project" />
                 </div>
 
-                <div class="col-md-3">
+                <div class="form-group">
                     <label class="form-label">Client</label>
 
                     <select name="clientId" class="app-select">
@@ -114,7 +111,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="form-group">
                     <label class="form-label">Invoice Status</label>
 
                     <select name="invoiceStatus" class="app-select">
@@ -134,7 +131,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-3">
+                <div class="form-group">
                     <label class="form-label">Payment Status</label>
 
                     <select name="paymentStatus" class="app-select">
@@ -154,7 +151,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="form-group">
                     <label class="form-label">Month</label>
 
                     <select name="month" class="app-select">
@@ -184,7 +181,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-2">
+                <div class="form-group">
                     <label class="form-label">Year</label>
 
                     <select name="year" class="app-select">
@@ -204,16 +201,14 @@
                     </select>
                 </div>
 
-                <div class="col-md-8 d-flex align-items-end justify-content-end gap-2">
+                <div class="filter-form-actions">
 
-                    <button type="submit"
-                            class="btn-app btn-primary-app">
+                    <button type="submit" class="btn-app btn-primary-app">
                         <i class="bi bi-search"></i>
                         Apply
                     </button>
 
-                    <a asp-action="Index"
-                       class="btn-app btn-secondary-app">
+                    <a asp-action="Index" class="btn-app btn-secondary-app">
                         Reset
                     </a>
 
@@ -234,8 +229,7 @@
     <div class="card-body table-responsive">
 
 
-        <table class="app-table"
-               id="invoiceTable">
+        <table class="app-table" id="invoiceTable">
 
 
             <thead>
@@ -357,35 +351,30 @@
                         <td>
 
                             <div class="table-actions">
-                                   <a asp-action="Details"
-                                      asp-route-id="@item.InvoiceId"
-                                      class="btn-app btn-icon btn-primary-app">
-                                   
-                                       <i class="bi bi-eye"></i>
-                                   
-                                   </a>
+                                <a asp-action="Details" asp-route-id="@item.InvoiceId"
+                                   class="btn-app btn-icon btn-primary-app">
+
+                                    <i class="bi bi-eye"></i>
+
+                                </a>
 
 
                                 @if (item.InvoiceStatus == "Draft")
                                 {
-                                    <a asp-action="Edit"
-                                       asp-route-id="@item.InvoiceId"
-                                       class="btn-action btn-icon btn-secondary-app"
-                                       title="Edit">
+                                    <a asp-action="Edit" asp-route-id="@item.InvoiceId"
+                                       class="btn-action btn-icon btn-secondary-app" title="Edit">
 
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                 }
-                            
-                            
+
+
 
                                 @if (item.InvoiceStatus != "Cancelled" &&
                                                             item.PaymentStatus != "Paid")
                                 {
-                                    <a asp-action="Cancel"
-                                       asp-route-id="@item.InvoiceId"
-                                       class="btn-action btn-icon btn-danger-app"
-                                       title="Cancel Invoice">
+                                    <a asp-action="Cancel" asp-route-id="@item.InvoiceId"
+                                       class="btn-action btn-icon btn-danger-app" title="Cancel Invoice">
 
                                         <i class="bi bi-x-circle"></i>
                                     </a>
@@ -393,13 +382,12 @@
 
 
 
-                            <a asp-action="Print"
-                               asp-route-id="@item.InvoiceId"
-                               class="btn-app btn-icon btn-success-app">
+                                <a asp-action="Print" asp-route-id="@item.InvoiceId"
+                                   class="btn-app btn-icon btn-success-app">
 
-                                <i class="bi bi-printer"></i>
+                                    <i class="bi bi-printer"></i>
 
-                            </a>
+                                </a>
                             </div>
 
 
@@ -421,4 +409,3 @@
 
 
 </div>
-

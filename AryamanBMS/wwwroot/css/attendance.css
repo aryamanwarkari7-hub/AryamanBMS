@@ -485,34 +485,6 @@
 }
 
 /* Filter + Breakdown Card */
-.monthly-att-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
-.monthly-att-filter-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-sm);
-  flex: 1 1 auto;
-}
-
-.monthly-att-filter-fields .form-group {
-  min-width: 150px;
-  flex: 0 1 190px;
-}
-
-.monthly-att-nav-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
 .monthly-att-breakdown-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -791,28 +763,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .monthly-att-filter-fields .form-group {
-    flex: 1 1 140px;
-  }
-
-  .monthly-att-nav-group {
-    width: 100%;
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 576px) {
-  .monthly-att-filter-fields {
-    width: 100%;
-  }
-
-  .monthly-att-filter-fields .form-group {
-    flex: 1 1 100%;
-  }
-
-  .monthly-att-nav-group .btn-app {
-    flex: 1 1 auto;
-  }
 }
 
 .attendance-summary-filter-header {
@@ -904,6 +854,10 @@
 
 .daily-attendance-scroll th:first-child {
   min-width: 11rem;
+}
+
+.daily-attendance-scroll .app-table thead th:not(:first-child) {
+  text-align: center;
 }
 
 .daily-attendance-scroll .app-table thead th {

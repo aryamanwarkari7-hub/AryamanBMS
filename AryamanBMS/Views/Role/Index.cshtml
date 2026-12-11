@@ -14,8 +14,7 @@
         </p>
     </div>
 
-    <a asp-action="Create"
-       class="btn-app btn-primary-app">
+    <a asp-action="Create" class="btn-app btn-primary-app">
 
         <i class="bi bi-plus-lg"></i>
         Add Role
@@ -32,30 +31,25 @@
 
     <div class="card-body">
 
-        <form asp-action="Index"
-              method="get"
-              class="row g-3 align-items-end">
+        <form asp-action="Index" method="get" class="filter-form-row filter-form-compact">
 
-            <div class="col-md-4">
+            <div class="form-group">
 
                 <label class="form-label">
                     Role Status
                 </label>
 
-                <select name="status"
-                        class="form-select">
+                <select name="status" class="form-select">
 
                     <option value="">
                         All Roles
                     </option>
 
-                    <option value="Active"
-                            selected="@(ViewBag.Status == "Active")">
+                    <option value="Active" selected="@(ViewBag.Status == "Active")">
                         Active
                     </option>
 
-                    <option value="Inactive"
-                            selected="@(ViewBag.Status == "Inactive")">
+                    <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">
                         Inactive
                     </option>
 
@@ -63,18 +57,16 @@
 
             </div>
 
-            <div class="col-md-4 d-flex gap-2">
+            <div class="filter-form-actions">
 
-                <button type="submit"
-                        class="btn-app btn-primary-app">
+                <button type="submit" class="btn-app btn-primary-app">
 
                     <i class="bi bi-funnel"></i>
                     Apply
 
                 </button>
 
-                <a asp-action="Index"
-                   class="btn-app btn-secondary-app">
+                <a asp-action="Index" class="btn-app btn-secondary-app">
 
                     <i class="bi bi-arrow-counterclockwise"></i>
                     Reset
@@ -168,9 +160,7 @@
                                     }
                                     else if (!role.CanDelete)
                                     {
-                                        <button type="button"
-                                                class="btn-app btn-danger-app btn-icon"
-                                                disabled
+                                        <button type="button" class="btn-app btn-danger-app btn-icon" disabled
                                                 title="Users are assigned to this role">
 
                                             <i class="bi bi-trash"></i>
@@ -179,18 +169,13 @@
                                     }
                                     else
                                     {
-                                        <form asp-action="Delete"
-                                              method="post"
-                                              onsubmit="return confirm('Delete this role?');">
+                                        <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this role?');">
 
                                             @Html.AntiForgeryToken()
 
-                                            <input type="hidden"
-                                                   name="id"
-                                                   value="@role.RoleId" />
+                                            <input type="hidden" name="id" value="@role.RoleId" />
 
-                                            <button type="submit"
-                                                    class="btn-app btn-danger-app btn-icon">
+                                            <button type="submit" class="btn-app btn-danger-app btn-icon">
 
                                                 <i class="bi bi-trash"></i>
 

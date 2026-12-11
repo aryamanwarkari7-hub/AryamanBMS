@@ -36,8 +36,8 @@
 
 <div class="app-card mb-3">
     <div class="card-body">
-        <form asp-action="Index" method="get" class="row g-3 align-items-end">
-            <div class="col-md-3">
+        <form asp-action="Index" method="get" class="filter-form-row">
+            <div class="form-group">
                 <label class="form-label">Status</label>
                 <select name="status" class="app-input">
                     <option value="All" selected="@(selectedStatus == "All")">All</option>
@@ -45,7 +45,7 @@
                     <option value="Inactive" selected="@(selectedStatus == "Inactive")">Inactive</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="form-group">
                 <label class="form-label">Sort By</label>
                 <select name="sortBy" class="app-input">
                     <option value="OverrideDate" selected="@(sortBy == "OverrideDate")">Date</option>
@@ -53,15 +53,15 @@
                     <option value="Status" selected="@(sortBy == "Status")">Status</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="form-group">
                 <label class="form-label">Order</label>
                 <select name="sortOrder" class="app-input">
                     <option value="asc" selected="@(sortOrder == "asc")">Ascending</option>
                     <option value="desc" selected="@(sortOrder == "desc")">Descending</option>
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn-app btn-primary-app flex-fill">
+            <div class="filter-form-actions">
+                <button type="submit" class="btn-app btn-primary-app">
                     <i class="bi bi-funnel"></i>
                     Apply
                 </button>

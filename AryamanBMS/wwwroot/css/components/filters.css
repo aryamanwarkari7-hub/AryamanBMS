@@ -1,0 +1,95 @@
+/* Filter layouts */
+
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-md);
+}
+
+.filter-form > .form-group {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.filter-form-row,
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-sm);
+}
+
+:is(.filter-form-row, .filter-row) > :not(.filter-form-actions, .filter-actions, [type="hidden"]) {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.filter-row > .filter-field-wide {
+  flex-basis: 360px;
+}
+
+.filter-form-row .app-input,
+.filter-form-row .app-select,
+.filter-form-row .form-control,
+.filter-form-row .form-select,
+.filter-form-row .form-group,
+.filter-row .app-input,
+.filter-row .app-select,
+.filter-row .form-control,
+.filter-row .form-select,
+.filter-row .filter-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.filter-form-actions,
+.filter-actions {
+  display: flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: flex-end;
+
+  white-space: nowrap;
+}
+
+@media (min-width: 577px) {
+  .filter-form-row.filter-form-compact > .form-group {
+    flex: 0 1 12rem;
+  }
+
+  .filter-form-compact > .filter-form-actions {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  .filter-form > .form-group,
+  .filter-form > .filter-actions {
+    flex-basis: 100%;
+  }
+
+  .filter-form-actions,
+  .filter-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  :is(.filter-form-row, .filter-row)
+    > :not(.filter-form-actions, .filter-actions, [type="hidden"]) {
+    flex-basis: 100%;
+  }
+
+  .filter-form-actions .btn-app,
+  .filter-form-actions .btn,
+  .filter-actions .btn-app,
+  .filter-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

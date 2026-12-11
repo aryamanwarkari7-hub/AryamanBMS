@@ -56,86 +56,84 @@
 
     <div class="card-body">
 
-        <form asp-action="Index" method="get">
+        <form asp-action="Index" method="get" class="filter-form-row">
 
-            <div class="form-grid-2">
 
-                <div class="form-group">
+            <div class="form-group">
 
-                    <label>Project</label>
+                <label>Project</label>
 
-                    <select name="projectId"
-                            class="app-select">
+                <select name="projectId"
+                        class="app-select">
 
-                        <option value="">All Projects</option>
+                    <option value="">All Projects</option>
 
-                        @foreach (var project in projects)
-                        {
-                            <option value="@project.Id"
-                                    selected="@(ViewBag.ProjectId == project.Id)">
+                    @foreach (var project in projects)
+                    {
+                        <option value="@project.Id"
+                                selected="@(ViewBag.ProjectId == project.Id)">
 
-                                @project.ProjectCode -
-                                @project.ProjectName
+                            @project.ProjectCode -
+                            @project.ProjectName
 
-                            </option>
-                        }
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Status</label>
-
-                    <select name="status"
-                            class="app-select">
-
-                        <option value="">All Statuses</option>
-                        <option value="Scheduled"
-                                selected="@(ViewBag.Status == "Scheduled")">
-                            Scheduled
                         </option>
-                        <option value="Completed"
-                                selected="@(ViewBag.Status == "Completed")">
-                            Completed
-                        </option>
-                        <option value="Cancelled"
-                                selected="@(ViewBag.Status == "Cancelled")">
-                            Cancelled
-                        </option>
+                    }
 
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Search</label>
-
-                    <input type="text"
-                           name="searchText"
-                           value="@ViewBag.SearchText"
-                           class="app-input"
-                           placeholder="Title, agenda or project" />
-
-                </div>
-
-                <div class="form-group d-flex flex-row align-items-end gap-2">
-
-                    <button type="submit"
-                            class="btn-app btn-primary-app">
-                        Filter
-                    </button>
-
-                    <a asp-action="Index"
-                       class="btn-app btn-secondary-app">
-                        Reset
-                    </a>
-
-                </div>
+                </select>
 
             </div>
+
+            <div class="form-group">
+
+                <label>Status</label>
+
+                <select name="status"
+                        class="app-select">
+
+                    <option value="">All Statuses</option>
+                    <option value="Scheduled"
+                            selected="@(ViewBag.Status == "Scheduled")">
+                        Scheduled
+                    </option>
+                    <option value="Completed"
+                            selected="@(ViewBag.Status == "Completed")">
+                        Completed
+                    </option>
+                    <option value="Cancelled"
+                            selected="@(ViewBag.Status == "Cancelled")">
+                        Cancelled
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Search</label>
+
+                <input type="text"
+                       name="searchText"
+                       value="@ViewBag.SearchText"
+                       class="app-input"
+                       placeholder="Title, agenda or project" />
+
+            </div>
+
+            <div class="filter-form-actions">
+
+                <button type="submit"
+                        class="btn-app btn-primary-app">
+                    Filter
+                </button>
+
+                <a asp-action="Index"
+                   class="btn-app btn-secondary-app">
+                    Reset
+                </a>
+
+            </div>
+
 
         </form>
 
