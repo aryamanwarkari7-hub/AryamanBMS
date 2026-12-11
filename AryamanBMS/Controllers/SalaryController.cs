@@ -83,7 +83,10 @@ namespace AryamanBMS.Controllers
             int? month,
             int? year,
             int page = 1,
-            string? dashboardFilter = null
+            string? dashboardFilter = null,
+            string? employeeSearch = null,
+            string? payrollStatus = null,
+            string? paymentStatus = null
         )
         {
             const int pageSize = 10;
@@ -140,6 +143,45 @@ namespace AryamanBMS.Controllers
                 }
             }
 
+            employeeSearch = employeeSearch?.Trim();
+            string[] payrollStatuses = ["Draft", "Generated", "Verified", "Finalized", "Reopened"];
+            string[] paymentStatuses = ["Pending", "Processing", "Paid"];
+            payrollStatus = Array.Find(payrollStatuses, status =>
+                string.Equals(status, payrollStatus, StringComparison.OrdinalIgnoreCase));
+            paymentStatus = Array.Find(paymentStatuses, status =>
+                string.Equals(status, paymentStatus, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.IsNullOrEmpty(employeeSearch))
+            {
+                filteredQuery = filteredQuery.Where(x => x.Employee != null &&
+                    ((x.Employee.EmployeeCode ?? "").Contains(employeeSearch) ||
+                     ((x.Employee.FirstName ?? "") + " " + (x.Employee.MiddleName ?? "") + " " +
+                      (x.Employee.LastName ?? "")).Replace("  ", " ").Contains(employeeSearch)));
+            }
+
+            if (payrollStatus != null)
+                filteredQuery = filteredQuery.Where(x => x.PayrollStatus == payrollStatus);
+
+            if (paymentStatus != null)
+                filteredQuery = filteredQuery.Where(x => x.PaymentStatus == paymentStatus);
+
+            string? dashboardFilterLabel = dashboardFilter?.Trim().ToLowerInvariant() switch
+            {
+                "paid" => "Paid salaries",
+                "pending" => "Salaries awaiting payment",
+                "finalized" => "Finalized payroll",
+                "payslip-released" => "Released payslips",
+                "payslip-pending" => "Finalized payroll awaiting payslip release",
+                _ => null,
+            };
+
+            if (selectedPeriod <= currentPeriod &&
+                (!string.IsNullOrEmpty(employeeSearch) || payrollStatus != null ||
+                 paymentStatus != null || dashboardFilterLabel != null))
+            {
+                ViewBag.EmptyMessage = "No salary records match the selected filters.";
+            }
+
             var query = filteredQuery.OrderBy(x => x.Employee!.EmployeeCode).ThenBy(x => x.Id);
 
             var routeValues = new Dictionary<string, string>
@@ -152,6 +194,21 @@ namespace AryamanBMS.Controllers
             {
                 routeValues["dashboardFilter"] = dashboardFilter;
             }
+
+            if (!string.IsNullOrEmpty(employeeSearch))
+                routeValues["employeeSearch"] = employeeSearch;
+            if (payrollStatus != null)
+                routeValues["payrollStatus"] = payrollStatus;
+            if (paymentStatus != null)
+                routeValues["paymentStatus"] = paymentStatus;
+
+            ViewBag.EmployeeSearch = employeeSearch;
+            ViewBag.PayrollStatuses = payrollStatuses;
+            ViewBag.PaymentStatuses = paymentStatuses;
+            ViewBag.PayrollStatus = payrollStatus;
+            ViewBag.PaymentStatus = paymentStatus;
+            ViewBag.DashboardFilter = dashboardFilter;
+            ViewBag.DashboardFilterLabel = dashboardFilterLabel;
 
             var model = await query.ToPagedListAsync(page, pageSize, routeValues);
 
