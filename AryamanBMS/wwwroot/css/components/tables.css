@@ -344,9 +344,10 @@
 .app-table-scroll .app-table .app-table-key {
   position: sticky;
   inset-inline-start: 0;
+  min-width: 9rem;
   max-width: 12rem;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   box-shadow: 1px 0 0 var(--border-color);
 }
 
