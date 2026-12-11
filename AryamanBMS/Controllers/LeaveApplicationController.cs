@@ -1080,7 +1080,8 @@ namespace AryamanBMS.Controllers
                     employee,
                     leaveApplication.FromDate,
                     leaveApplication.NumberOfDays,
-                    leaveApplication.Id
+                    leaveApplication.Id,
+                    useLeaveDateBalance: true
                 );
 
                 leaveApplication.PaidDays = paidLeaveSnapshot.PaidDaysForRequest;
@@ -1289,7 +1290,8 @@ namespace AryamanBMS.Controllers
                     ViewBag.PaidLeaveSnapshot = await GetPaidLeaveBalanceSnapshotAsync(
                         employee,
                         referenceDate,
-                        0m
+                        0m,
+                        useLeaveDateBalance: true
                     );
 
                     ViewBag.IsEligibleForPaidLeave = employee.IsEligibleForPaidLeave;
@@ -3036,7 +3038,8 @@ namespace AryamanBMS.Controllers
             EmployeeModel employee,
             DateTime referenceDate,
             decimal requestedDays,
-            int? excludeLeaveApplicationId = null
+            int? excludeLeaveApplicationId = null,
+            bool useLeaveDateBalance = false
         )
         {
             DateTime fyStart = GetFinancialYearStart(referenceDate);
@@ -3166,6 +3169,37 @@ namespace AryamanBMS.Controllers
                 currentBalanceBeforePending - pendingPaidLeaveReserved
             ); // Till-Date available
 
+            DateTime? balanceAsOfDate = null;
+            if (useLeaveDateBalance && referenceDate.Date < today)
+            {
+                balanceAsOfDate = referenceDate.Date;
+                var requestMonth = monthlyCredits.Single(credit =>
+                    credit.MonthStart.Year == referenceDate.Year
+                    && credit.MonthStart.Month == referenceDate.Month);
+
+                // Start with the previous month's closing balance and credit the request month.
+                // Only dated usage through the request date can reduce this historical balance.
+                decimal usedInRequestMonth = approvedLeaves.Sum(leave =>
+                    LeaveUsageCalculator.GetUsage(
+                        leave, requestMonth.MonthStart, referenceDate.Date).PaidDays);
+                decimal pendingThroughRequestDate = await pendingLeavesQuery
+                    .Where(leave => leave.FromDate.Date <= referenceDate.Date)
+                    .SumAsync(leave => (decimal?)leave.NumberOfDays) ?? 0m;
+
+                accruedToDate = monthlyCredits
+                    .Where(credit => credit.MonthStart <= requestMonth.MonthStart)
+                    .Sum(credit => credit.Credit);
+                accrualMonthLabel = requestMonth.MonthLabel;
+                paidLeaveUsed = monthlyCredits
+                    .Where(credit => credit.MonthStart < requestMonth.MonthStart)
+                    .Sum(credit => credit.Used) + usedInRequestMonth;
+                decimal availableOnLeaveDate = employee.JoiningDate.Date > referenceDate.Date
+                    ? 0m
+                    : Math.Max(0m, requestMonth.StartingBalance + requestMonth.Credit - usedInRequestMonth);
+                pendingPaidLeaveReserved = Math.Min(pendingThroughRequestDate, availableOnLeaveDate);
+                currentBalance = availableOnLeaveDate - pendingPaidLeaveReserved;
+            }
+
             decimal paidDaysForRequest = Math.Min(requestedDays, currentBalance);
             decimal unpaidDaysForRequest = Math.Max(0, requestedDays - paidDaysForRequest);
 
@@ -3178,6 +3212,7 @@ namespace AryamanBMS.Controllers
                 ProratedEntitlement = proratedEntitlement,
                 AccruedToDateEntitlement = accruedToDate,
                 CurrentBalance = currentBalance,
+                BalanceAsOfDate = balanceAsOfDate,
                 AccrualMonthLabel = accrualMonthLabel,
                 CarryForwardDays = carryForwardDays,
                 PaidLeaveUsed = paidLeaveUsed,

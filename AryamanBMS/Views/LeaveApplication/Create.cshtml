@@ -76,7 +76,7 @@
                             <span>Earned / Pool</span>
                             <strong>@((paidLeaveSnapshot.AccruedToDateEntitlement +
                                                                                                                                                                                                                                                                                                                                                                                                                                                     paidLeaveSnapshot.CarryForwardDays).ToString("0.##"))</strong>
-                                <small>Till Date (@paidLeaveSnapshot.AccruedToDateEntitlement.ToString("0.##") +
+                                <small>@(paidLeaveSnapshot.BalanceAsOfDate.HasValue ? $"Through {paidLeaveSnapshot.AccrualMonthLabel}" : "Till Date") (@paidLeaveSnapshot.AccruedToDateEntitlement.ToString("0.##") +
                                     @paidLeaveSnapshot.CarryForwardDays.ToString("0.##") CF)</small>
                                 </div>
 
@@ -89,7 +89,7 @@
 
                                 <!-- 4. Available (Current) -->
                                 <div>
-                                    <span>Available (Current)</span>
+                                    <span>@(paidLeaveSnapshot.BalanceAsOfDate is DateTime balanceDate ? $"Available on {balanceDate:dd-MMM-yyyy}" : "Available (Current)")</span>
                                     <strong class="text-primary"
                                             id="summaryAvailableCurrent">@paidLeaveSnapshot.CurrentBalance.ToString("0.##")</strong>
                                     <small id="summaryAvailableYearEnd">Year-End:
@@ -100,7 +100,7 @@
                                     <div>
                                         <span>Used</span>
                                         <strong>@paidLeaveSnapshot.PaidLeaveUsed.ToString("0.##")</strong>
-                                        <small>Approved Leaves</small>
+                                        <small>@(paidLeaveSnapshot.BalanceAsOfDate.HasValue ? "Through Leave Date" : "Approved Leaves")</small>
                                     </div>
 
                                     <!-- 6. Pending Approvals -->
@@ -108,7 +108,7 @@
                                         <span>Pending Approvals</span>
                                         <strong
                                         id="summaryPendingApprovals">@paidLeaveSnapshot.PendingPaidLeaveReserved.ToString("0.##")</strong>
-                                        <small>Under Review</small>
+                                        <small>@(paidLeaveSnapshot.BalanceAsOfDate.HasValue ? "Through Leave Date" : "Under Review")</small>
                                     </div>
 
                                     <!-- 7. Birthday Leave -->

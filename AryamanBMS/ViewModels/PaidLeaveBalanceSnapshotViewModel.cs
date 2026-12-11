@@ -12,6 +12,7 @@ namespace AryamanBMS.ViewModels
         // --- NEW: Accrued till date properties ---
         public decimal AccruedToDateEntitlement { get; set; }
         public decimal CurrentBalance { get; set; }
+        public DateTime? BalanceAsOfDate { get; set; }
         public string AccrualMonthLabel { get; set; } = string.Empty;
 
         public decimal CarryForwardDays { get; set; }
