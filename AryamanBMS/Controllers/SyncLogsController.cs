@@ -12,7 +12,8 @@ namespace AryamanBMS.Controllers
     {
         [HttpGet]
         public async Task<IActionResult> Index(
-            int? financialYear, string? status, string? source, int page = 1
+            int? financialYear, string? status, string? source, int page = 1,
+            DateOnly? fromDate = null, DateOnly? toDate = null, string? startedBy = null
         )
         {
             var logs = context.SyncRunLogs.AsNoTracking();
@@ -24,7 +25,46 @@ namespace AryamanBMS.Controllers
             ViewBag.Status = status;
             ViewBag.Source = source;
 
+            startedBy = startedBy?.Trim();
+            ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            ViewBag.StartedBy = startedBy;
+
             var routeValues = new Dictionary<string, string>();
+            if (fromDate.HasValue)
+                routeValues["fromDate"] = ViewBag.FromDate;
+            if (toDate.HasValue)
+                routeValues["toDate"] = ViewBag.ToDate;
+
+            if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+                ModelState.AddModelError(nameof(toDate), "The end date must be on or after the start date.");
+
+            if (!ModelState.IsValid)
+            {
+                logs = logs.Where(x => false);
+            }
+            else
+            {
+                // Sync timestamps are stored in UTC. Filter by the IST calendar date shown in the table.
+                const int istOffsetMinutes = 330;
+                if (fromDate is DateOnly start && start > DateOnly.MinValue)
+                {
+                    var startUtc = start.ToDateTime(TimeOnly.MinValue).AddMinutes(-istOffsetMinutes);
+                    logs = logs.Where(x => x.StartedOn >= startUtc);
+                }
+
+                if (toDate is DateOnly end && end < DateOnly.MaxValue)
+                {
+                    var endUtc = end.AddDays(1).ToDateTime(TimeOnly.MinValue).AddMinutes(-istOffsetMinutes);
+                    logs = logs.Where(x => x.StartedOn < endUtc);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(startedBy))
+            {
+                logs = logs.Where(x => (x.StartedBy ?? x.StartedByUserId ?? "").Contains(startedBy));
+                routeValues["startedBy"] = startedBy;
+            }
             if (financialYear.HasValue)
             {
                 logs = logs.Where(x => x.FinancialYear == financialYear.Value);

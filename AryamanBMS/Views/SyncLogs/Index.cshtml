@@ -17,7 +17,7 @@
 
 <div class="app-card mb-3">
     <div class="card-body">
-        <form asp-action="Index" method="get" class="d-flex flex-wrap align-items-end gap-3">
+        <form asp-action="Index" method="get" class="filter-form">
             <div class="form-group">
                 <label for="financialYear" class="form-label">Financial Year</label>
                 <select id="financialYear" name="financialYear" class="app-select">
@@ -48,9 +48,24 @@
                     }
                 </select>
             </div>
-            <button type="submit" class="btn-app btn-primary-app">Search</button>
-            <a asp-action="Index" class="btn-app btn-secondary-app">Reset</a>
+            <div class="form-group">
+                <label for="fromDate" class="form-label">Run Date From (IST)</label>
+                <input id="fromDate" name="fromDate" type="date" class="app-input" value="@ViewBag.FromDate" />
+            </div>
+            <div class="form-group">
+                <label for="toDate" class="form-label">Run Date To (IST)</label>
+                <input id="toDate" name="toDate" type="date" class="app-input" value="@ViewBag.ToDate" />
+            </div>
+            <div class="form-group">
+                <label for="startedBy" class="form-label">Started By</label>
+                <input id="startedBy" name="startedBy" type="search" class="app-input" value="@ViewBag.StartedBy" />
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn-app btn-primary-app">Search</button>
+                <a asp-action="Index" class="btn-app btn-secondary-app">Reset</a>
+            </div>
         </form>
+        <div asp-validation-summary="All" class="text-danger mt-2"></div>
     </div>
 </div>
 
@@ -94,13 +109,14 @@
                                 <td>FY @log.FinancialYear–@(log.FinancialYear + 1)</td>
                                 <td><span class="@badge">@log.Status</span></td>
                                 <td>@log.EmployeesProcessed / @log.EmployeesTotal</td>
-                                <td><a asp-action="Details" asp-route-id="@log.Id" class="btn-app btn-secondary-app">View details</a></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <partial name="_Pagination" model="Model.Pagination" />
-        }
+                                <td><a asp-action="Details" asp-route-id="@log.Id" class="btn-app btn-secondary-app">View
+                                    details</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <partial name="_Pagination" model="Model.Pagination" />
+            }
+        </div>
     </div>
-</div>
