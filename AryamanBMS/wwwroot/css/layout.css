@@ -1,10 +1,14 @@
+:root {
+  --workspace-gutter: var(--space-xl);
+}
+
 /* ==========================================
    APP LAYOUT
 ========================================== */
 
 .app-layout {
-    display: flex;
-    min-height: 100vh;
+  display: flex;
+  min-height: 100vh;
 }
 
 /* ==========================================
@@ -12,11 +16,19 @@
 ========================================== */
 
 .main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: linear-gradient( 135deg, rgba(15, 23, 42, 0.035), rgba(37, 99, 235, 0.045) ), #f8fafc;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background:
+    linear-gradient(to bottom, rgba(71, 101, 138, 0.1) 1px, transparent 1px),
+    linear-gradient(to right, rgba(71, 101, 138, 0.1) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.035), rgba(37, 99, 235, 0.045)), #f8fafc;
+  background-size:
+    32px 32px,
+    32px 32px,
+    auto,
+    auto;
 }
 
 /* ==========================================
@@ -24,31 +36,33 @@
 ========================================== */
 
 .page-content {
-    position: relative;
-    flex: 1;
-    padding: var(--content-padding);
-    overflow-y: auto;
-    background: linear-gradient( rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.9) );
+  position: relative;
+  flex: 1;
+  padding: var(--content-padding);
+  overflow-y: auto;
+  background: linear-gradient(rgba(248, 250, 252, 0.82), rgba(248, 250, 252, 0.9));
 }
 
-    .page-content::before {
-        content: "";
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: var(--sidebar-width);
-        z-index: 0;
-        pointer-events: none;
-        background-image: linear-gradient( rgba(15, 23, 42, 0.035) 1px, transparent 1px ), linear-gradient( 90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px );
-        background-size: 44px 44px;
-        opacity: 0.75;
-    }
+.page-content::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--sidebar-width);
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.75;
+}
 
 .content-container {
-    position: relative;
-    z-index: 1;
-    width: 100%;
+  position: relative;
+  z-index: 1;
+  width: 100%;
 }
 
 /* ==========================================
@@ -56,7 +70,7 @@
 ========================================== */
 
 .content-container {
-    width: 100%;
+  width: 100%;
 }
 
 /* ==========================================
@@ -64,7 +78,7 @@
 ========================================== */
 
 .page-section {
-    margin-bottom: var(--space-2xl);
+  margin-bottom: var(--space-2xl);
 }
 
 /* ==========================================
@@ -74,11 +88,11 @@
    ========================================== */
 
 .workspace-shell {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-    margin: var(--space-xl);
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  margin: var(--space-xl) var(--workspace-gutter);
+  min-width: 0;
 }
 
 .workspace-shell > .module-header,
@@ -91,18 +105,17 @@
 .workspace-shell > .app-alert-warning,
 .workspace-shell > .app-alert-danger,
 .workspace-shell > .app-alert-success {
-    margin: 0;
+  margin: 0;
 }
 
-
 @media (width > 992px) {
-    .app-layout.sidebar-collapsed .sidebar {
-        display: none;
-    }
+  .app-layout.sidebar-collapsed .sidebar {
+    display: none;
+  }
 
-    .app-layout.sidebar-collapsed .page-content::before {
-        left: 0;
-    }
+  .app-layout.sidebar-collapsed .page-content::before {
+    left: 0;
+  }
 }
 
 /* ==========================================
@@ -110,26 +123,30 @@
 ========================================== */
 
 @media (max-width: 992px) {
-    .workspace-shell {
-        margin: var(--space-md);
-        gap: var(--space-md);
-    }
+  :root {
+    --workspace-gutter: var(--space-md);
+  }
 
-    .page-content {
-        padding: var(--space-lg);
-    }
+  .workspace-shell {
+    margin: var(--space-md) var(--workspace-gutter);
+    gap: var(--space-md);
+  }
 
-        .page-content::before {
-            left: 0;
-        }
+  .page-content {
+    padding: var(--space-lg);
+  }
+
+  .page-content::before {
+    left: 0;
+  }
 }
 
 @media (max-width: 576px) {
-    .page-content {
-        padding: var(--space-md);
-    }
+  .page-content {
+    padding: var(--space-md);
+  }
 
-    .page-section {
-        margin-bottom: var(--space-xl);
-    }
+  .page-section {
+    margin-bottom: var(--space-xl);
+  }
 }
