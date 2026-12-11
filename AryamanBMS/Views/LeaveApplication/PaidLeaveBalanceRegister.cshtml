@@ -55,7 +55,8 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="year" value="@selectedYear" />
                 <button type="submit" class="btn-app btn-primary-app"
-                        onclick="return confirm('Recalculate paid leave balances and sync attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">                    <i class="bi bi-arrow-repeat"></i> Sync FY Balances
+                        onclick="return confirm('Recalculate paid leave balances and sync attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">
+                    <i class="bi bi-arrow-repeat"></i> Sync FY Balances
                 </button>
             </form>
         </div>
@@ -64,7 +65,7 @@
 
 <div class="app-card mb-3">
     <div class="card-body">
-        <form method="get" class="form-grid-4">
+        <form method="get" class="filter-form-row">
             <div class="form-group">
                 <label class="form-label">Financial Year Start</label>
                 <input type="number" name="year" value="@selectedYear" class="app-input" />
@@ -88,22 +89,7 @@
                 <input type="text" name="searchText" value="@searchText" class="app-input" placeholder="Code or name" />
             </div>
 
-            <div class="form-group d-flex flex-row align-items-end gap-2">
-                <button type="submit" class="btn-app btn-primary-app">
-                    <i class="bi bi-search"></i>
-                    Apply
-                </button>
 
-                <a asp-action="PaidLeaveBalanceRegister" asp-controller="LeaveApplication"
-                   class="btn-app btn-secondary-app">
-                    <i class="bi bi-arrow-counterclockwise"></i>
-                    Reset
-                </a>
-
-                
-
-
-            </div>
 
             <div class="form-group">
                 <label class="form-label">Sort By</label>
@@ -111,7 +97,8 @@
                     <option value="EmployeeCode" selected="@(sortBy == "EmployeeCode")">Employee Code</option>
                     <option value="EmployeeName" selected="@(sortBy == "EmployeeName")">Employee Name</option>
                     <option value="JoiningDate" selected="@(sortBy == "JoiningDate")">Joining Date</option>
-                    <option value="PaidBalance" selected="@(sortBy == "PaidBalance")">Paid Balance</option>
+                    <option value="MonthlyClosingBalance" selected="@(sortBy == "MonthlyClosingBalance")">Monthly Closing Balance</option>
+                    <option value="PaidBalance" selected="@(sortBy == "PaidBalance")">Yearly Paid Balance</option>
                     <option value="BirthdayLeave" selected="@(sortBy == "BirthdayLeave")">Birthday Leave</option>
                 </select>
             </div>
@@ -123,9 +110,22 @@
                     <option value="desc" selected="@(sortOrder == "desc")">Descending</option>
                 </select>
             </div>
+
+            <div class="filter-form-actions">
+                <button type="submit" class="btn-app btn-primary-app">
+                    <i class="bi bi-search"></i>
+                    Apply
+                </button>
+
+                <a asp-action="PaidLeaveBalanceRegister" asp-controller="LeaveApplication"
+                   class="btn-app btn-secondary-app">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Reset
+                </a>
+            </div>
         </form>
 
-        
+
     </div>
 </div>
 
@@ -163,7 +163,8 @@
     <div class="card-body">
         <h2 class="h5 mb-2">Monthly Leave Balance for @selectedMonth.ToString("MMMM yyyy")</h2>
         <p class="text-muted small">
-            April opens with the financial year carry-forward. Each later month opens with the previous month's closing balance.
+            April opens with the financial year carry-forward. Each later month opens with the previous month's closing
+            balance.
             Comp Off and Birthday Leave have separate balances.
             @if (ViewBag.IsProjectedMonth == true)
             {
@@ -187,7 +188,9 @@
                 <tbody>
                     @if (Model.Count == 0)
                     {
-                        <tr><td colspan="8" class="text-center text-muted">No matching employees found.</td></tr>
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">No matching employees found.</td>
+                        </tr>
                     }
                     @foreach (var employee in Model)
                     {
@@ -276,8 +279,8 @@
                                                     <input type="hidden" name="employeeId" value="@item.EmployeeId" />
                                                     <input type="hidden" name="year" value="@selectedYear" />
                                                     <input type="number" name="carryForwardDays"
-                                                           value="@item.CarryForwardDays.ToString("0.##")" min="0" step="0.5" class="app-input"
-                                                           style="max-width: 90px;" />
+                                                           value="@item.CarryForwardDays.ToString("0.##")" min="0" step="0.5"
+                                                           class="app-input" style="max-width: 90px;" />
                                                     <button type="submit" class="btn-app btn-secondary-app btn-icon"
                                                             title="Update carry forward">
                                                         <i class="bi bi-check-lg"></i>
@@ -439,20 +442,20 @@
                         totalUnpaid += item.unpaidDays;
 
                         rows += `
-                                                                            <tr>
-                                                                                <td class="fw-bold">${item.applicationNumber}</td>
-                                                                                <td>${item.leaveType}</td>
-                                                                                <td><small>${item.fromDate} to ${item.toDate}</small></td>
-                                                                                <td class="text-end">${item.numberOfDays}</td>
-                                                                                <td class="text-end fw-bold text-primary">${item.paidDays}</td>
-                                                                                <td class="text-end ${item.unpaidDays > 0 ? 'text-danger fw-bold' : 'text-muted'}">${item.unpaidDays}</td>
-                                                                                <td class="text-center">
-                                                                                    <a href="/LeaveApplication/Details/${item.id}" target="_blank" class="btn btn-icon btn-primary-app" title="View Application Details">
-                                                                                        <i class="bi bi-eye"></i> 
-                                                                                    </a>
-                                                                                </td>
-                                                                            </tr>
-                                                                        `;
+                                                                                            <tr>
+                                                                                                <td class="fw-bold">${item.applicationNumber}</td>
+                                                                                                <td>${item.leaveType}</td>
+                                                                                                <td><small>${item.fromDate} to ${item.toDate}</small></td>
+                                                                                                <td class="text-end">${item.numberOfDays}</td>
+                                                                                                <td class="text-end fw-bold text-primary">${item.paidDays}</td>
+                                                                                                <td class="text-end ${item.unpaidDays > 0 ? 'text-danger fw-bold' : 'text-muted'}">${item.unpaidDays}</td>
+                                                                                                <td class="text-center">
+                                                                                                    <a href="/LeaveApplication/Details/${item.id}" target="_blank" class="btn btn-icon btn-primary-app" title="View Application Details">
+                                                                                                        <i class="bi bi-eye"></i>
+                                                                                                    </a>
+                                                                                                </td>
+                                                                                            </tr>
+                                                                                        `;
                     });
 
                     tbody.innerHTML = rows;

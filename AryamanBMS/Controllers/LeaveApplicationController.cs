@@ -2106,6 +2106,7 @@ namespace AryamanBMS.Controllers
             {
                 "EmployeeName" => "EmployeeName",
                 "JoiningDate" => "JoiningDate",
+                "MonthlyClosingBalance" => "MonthlyClosingBalance",
                 "PaidBalance" => "PaidBalance",
                 "BirthdayLeave" => "BirthdayLeave",
                 _ => "EmployeeCode",
@@ -2122,6 +2123,9 @@ namespace AryamanBMS.Controllers
                 "JoiningDate" => sortOrder == "desc"
                     ? model.OrderByDescending(x => x.JoiningDate).ToList()
                     : model.OrderBy(x => x.JoiningDate).ToList(),
+                "MonthlyClosingBalance" => sortOrder == "desc"
+                    ? model.OrderByDescending(x => x.SelectedMonthBalance.BalanceLeft).ToList()
+                    : model.OrderBy(x => x.SelectedMonthBalance.BalanceLeft).ToList(),
                 "PaidBalance" => sortOrder == "desc"
                     ? model.OrderByDescending(x => x.PaidBalance).ToList()
                     : model.OrderBy(x => x.PaidBalance).ToList(),
