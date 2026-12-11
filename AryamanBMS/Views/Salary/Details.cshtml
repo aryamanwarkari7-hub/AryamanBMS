@@ -9,7 +9,6 @@
     string periodText =
         new DateTime(Model.Year, Model.Month, 1).ToString("MMMM yyyy");
 
-    bool isPaid = Model.PaymentStatus == "Paid";
 }
 
 <div class="module-header">
@@ -52,14 +51,7 @@
         <div class="detail-summary-item">
             <div class="detail-summary-label">Payment Status</div>
             <div class="detail-summary-value">
-                @if (isPaid)
-                {
-                    <span class="badge-success">Paid</span>
-                }
-                else
-                {
-                    <span class="badge-warning">Pending</span>
-                }
+                <partial name="_SalaryPaymentBadge" model="Model.PaymentStatus" />
             </div>
         </div>
 
@@ -119,14 +111,7 @@
                     <div class="detail-info-row">
                         <span class="detail-info-label">Payment Status</span>
                         <strong class="detail-info-value">
-                            @if (isPaid)
-                            {
-                                <span class="badge-success">Paid</span>
-                            }
-                            else
-                            {
-                                <span class="badge-warning">Pending</span>
-                            }
+                            <partial name="_SalaryPaymentBadge" model="Model.PaymentStatus" />
                         </strong>
                     </div>
 

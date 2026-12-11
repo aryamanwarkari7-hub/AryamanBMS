@@ -260,14 +260,14 @@
         }
         else
         {
-            <div class="table-responsive">
+            <div class="table-responsive app-table-scroll" tabindex="0" role="region" aria-label="Salary register">
 
                 <table class="app-table">
 
                     <thead>
 
                         <tr>
-                            <th>Employee</th>
+                            <th scope="col" class="app-table-key">Employee</th>
                             <th>Actual Salary</th>
                             <th>Pay Days</th>
                             <th>Gross Salary</th>
@@ -286,9 +286,16 @@
 
                         @foreach (var salary in Model.Items)
                         {
+                            var payrollBadge = salary.PayrollStatus switch
+                            {
+                                "Verified" or "Finalized" => "badge-success",
+                                "Generated" => "badge-info",
+                                "Reopened" => "badge-warning",
+                                _ => "badge-neutral",
+                            };
                             <tr>
 
-                                <td>
+                                <td class="app-table-key">
 
                                     <strong>
                                         @(salary.Employee?.FullName ?? "-")
@@ -331,25 +338,14 @@
                                 </td>
 
                                 <td>
-                                    <span class="badge-secondary">
+                                    <span class="@payrollBadge">
                                         @salary.PayrollStatus
                                     </span>
                                 </td>
 
                                 <td>
 
-                                    @if (salary.PaymentStatus == "Paid")
-                                    {
-                                        <span class="badge-success">
-                                            Paid
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge-warning">
-                                            Pending
-                                        </span>
-                                    }
+                                    <partial name="_SalaryPaymentBadge" model="salary.PaymentStatus" />
 
                                 </td>
 

@@ -1,0 +1,13 @@
+@model string
+
+@{
+    var badge = Model switch
+    {
+        "Paid" => "badge-success",
+        "Processing" => "badge-info",
+        "Pending" => "badge-warning",
+        _ => "badge-neutral",
+    };
+}
+
+<span class="@badge">@(string.IsNullOrWhiteSpace(Model) ? "-" : Model)</span>

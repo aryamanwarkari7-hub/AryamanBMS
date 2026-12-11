@@ -81,11 +81,11 @@
         }
         else
         {
-            <div class="table-responsive-app">
+            <div class="table-responsive-app app-table-scroll" tabindex="0" role="region" aria-label="Monthly attendance totals">
                 <table class="app-table attendance-summary-table">
                     <thead>
                         <tr>
-                            <th scope="col" class="text-start">Employee</th>
+                            <th scope="col" class="text-start app-table-key">Employee</th>
                             <th scope="col" class="text-end th-group-paid">Present</th>
                             <th scope="col" class="text-end th-group-paid">On Duty</th>
                             <th scope="col" class="text-end th-group-paid">Paid Leave</th>
@@ -100,7 +100,7 @@
                         @foreach (var employee in Model)
                         {
                             <tr>
-                                <td>
+                                <td class="app-table-key">
                                     <strong>@employee.EmployeeName</strong>
                                     <small class="d-block text-muted">@employee.EmployeeCode</small>
                                 </td>
@@ -111,12 +111,12 @@
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <span class="@(employee.OnDutyCount > 0 ? "badge-success" : "text-muted")">
+                                    <span class="@(employee.OnDutyCount > 0 ? "badge-info" : "text-muted")">
                                         @employee.OnDutyCount.ToString("0.##")
                                     </span>
                                 </td>
                                 <td class="text-end">
-                                    <span class="@(employee.PaidLeaveCount > 0 ? "badge-success" : "text-muted")">
+                                    <span class="@(employee.PaidLeaveCount > 0 ? "badge-primary" : "text-muted")">
                                         @employee.PaidLeaveCount.ToString("0.##")
                                     </span>
                                 </td>

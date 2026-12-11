@@ -171,12 +171,12 @@
                 <strong>This month shows projected accrual.</strong>
             }
         </p>
-        <div class="table-responsive">
+        <div class="table-responsive app-table-scroll" tabindex="0" role="region" aria-label="Monthly paid leave balances">
             <table class="table app-table">
                 <thead>
                     <tr>
                         <th scope="col">Employee Code</th>
-                        <th scope="col">Employee Name</th>
+                        <th scope="col" class="app-table-key">Employee Name</th>
                         <th scope="col" class="text-end">Opening Balance</th>
                         <th scope="col" class="text-end">Comp Off Earned</th>
                         <th scope="col" class="text-end">Paid Leave Credit</th>
@@ -197,7 +197,7 @@
                         var balance = employee.SelectedMonthBalance;
                         <tr>
                             <td>@employee.EmployeeCode</td>
-                            <td class="fw-semibold">@employee.EmployeeName</td>
+                            <td class="fw-semibold app-table-key">@employee.EmployeeName</td>
                             <td class="text-end">@balance.StartingBalance.ToString("0.##")</td>
                             <td class="text-end">@balance.CompOffEarned.ToString("0.##")</td>
                             <td class="text-end">@balance.Credit.ToString("0.##")</td>

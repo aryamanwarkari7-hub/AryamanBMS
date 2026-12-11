@@ -217,7 +217,7 @@
         }
         else
         {
-            <div class="table-responsive">
+            <div class="table-responsive app-table-scroll" tabindex="0" role="region" aria-label="Attendance register">
 
                 <table class="app-table">
 
@@ -227,7 +227,7 @@
                             <th>ID</th>
                             <th>Date</th>
                             <th>Employee Code</th>
-                            <th>Employee Name</th>
+                            <th scope="col" class="app-table-key">Employee Name</th>
                             <th>Department</th>
                             <th>Status</th>
                             <th>Recorded Day Value</th>
@@ -262,7 +262,7 @@
                                       ?? "-")
                                 </td>
 
-                                <td>
+                                <td class="app-table-key">
                                     @(attendance.Employee?.FullName
                                       ?? "-")
                                 </td>
@@ -280,11 +280,11 @@
                                                     <span class="badge-success">0.5 Present</span>
                                                     @if (remainder.PaidLeave > 0m)
                                                     {
-                                                        <span class="badge-success">@remainder.PaidLeave.ToString("0.##") Paid Leave</span>
+                                                        <span class="badge-primary">@remainder.PaidLeave.ToString("0.##") Paid Leave</span>
                                                     }
                                                     @if (remainder.UnpaidLeave > 0m)
                                                     {
-                                                        <span class="badge-warning">@remainder.UnpaidLeave.ToString("0.##") Unpaid Leave</span>
+                                                        <span class="badge-danger">@remainder.UnpaidLeave.ToString("0.##") Unpaid Leave</span>
                                                     }
                                                     @if (remainder.Absent > 0m)
                                                     {
@@ -305,19 +305,19 @@
                                             break;
 
                                         case "M":
-                                            <span class="badge-danger">
+                                            <span class="badge-warning">
                                                 Missing
                                             </span>
                                             break;
 
                                         case "L":
-                                            <span class="badge-warning">
+                                            <span class="badge-primary">
                                                 Leave
                                             </span>
                                             break;
 
                                         case "H":
-                                            <span class="badge-primary">
+                                            <span class="badge-secondary">
                                                 Holiday
                                             </span>
                                             break;

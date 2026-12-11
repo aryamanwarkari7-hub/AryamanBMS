@@ -91,18 +91,7 @@
                                 </td>
 
                                 <td>
-                                    @if (salary.PaymentStatus == "Paid")
-                                    {
-                                        <span class="badge-success">
-                                            Paid
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge-warning">
-                                            Pending
-                                        </span>
-                                    }
+                                    <partial name="_SalaryPaymentBadge" model="salary.PaymentStatus" />
                                 </td>
 
                                 <td>

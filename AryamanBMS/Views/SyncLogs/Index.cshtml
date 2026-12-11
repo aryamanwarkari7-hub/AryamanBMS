@@ -77,11 +77,11 @@
         }
         else
         {
-            <div class="table-responsive">
+            <div class="table-responsive app-table-scroll" tabindex="0" role="region" aria-label="Sync runs">
                 <table class="app-table">
                     <thead>
                         <tr>
-                            <th scope="col">Started On (IST)</th>
+                            <th scope="col" class="app-table-key">Started On (IST)</th>
                             <th scope="col">Finished On (IST)</th>
                             <th scope="col">Started By</th>
                             <th scope="col">Started From</th>
@@ -99,10 +99,11 @@
                                 "Completed" => "badge-success",
                                 "Stopped" => "badge-danger",
                                 "Completed with Review Items" => "badge-warning",
-                                _ => "badge-info",
+                                "Running" => "badge-info",
+                                _ => "badge-neutral",
                             };
                             <tr>
-                                <td>@log.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm")</td>
+                                <td class="app-table-key">@log.StartedOn.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm")</td>
                                 <td>@(log.FinishedOn?.AddMinutes(330).ToString("dd-MMM-yyyy HH:mm") ?? "-")</td>
                                 <td>@(log.StartedBy ?? log.StartedByUserId ?? "-")</td>
                                 <td>@log.StartedFrom</td>

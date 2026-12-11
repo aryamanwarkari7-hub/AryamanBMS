@@ -319,3 +319,41 @@
     gap: 10px;
   }
 }
+
+/* Opt-in scrolling for wide tables with a single header row. */
+.app-table-scroll {
+  max-height: clamp(14rem, 65vh, 36rem);
+  overflow: auto;
+}
+
+.app-table-scroll:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.app-table-scroll .app-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:where(.app-table-scroll) .app-table thead th {
+  background-color: var(--table-th-bg, var(--page-bg));
+}
+
+.app-table-scroll .app-table .app-table-key {
+  position: sticky;
+  inset-inline-start: 0;
+  max-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 1px 0 0 var(--border-color);
+}
+
+.app-table-scroll .app-table tbody .app-table-key {
+  z-index: 1;
+}
+
+.app-table-scroll .app-table thead .app-table-key {
+  z-index: 3;
+}
