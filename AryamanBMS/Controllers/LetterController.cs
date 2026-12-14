@@ -37,18 +37,49 @@ namespace AryamanBMS.Controllers
             _environment = environment;
         }
 
-        public async Task<IActionResult> Index(int page = 1)
+        public async Task<IActionResult> Index(
+            int page = 1, string? searchText = null, string? letterType = null,
+            DateTime? issuedFrom = null, DateTime? issuedTo = null)
         {
             const int pageSize = 10;
 
-            var query = _letterRepository.Letters
-                .AsNoTracking()
-                .OrderByDescending(x => x.IssuedOn)
-                .ThenByDescending(x => x.Id);
+            var query = _letterRepository.Letters.AsNoTracking();
+            ViewBag.LetterTypes = await query.Select(letter => letter.LetterType)
+                .Where(type => type != "").Distinct().OrderBy(type => type).ToListAsync();
 
-            var model = await query.ToPagedListAsync(
-                page,
-                pageSize);
+            var routeValues = new Dictionary<string, string>();
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.Trim();
+                query = query.Where(letter => letter.LetterNumber.Contains(searchText)
+                    || letter.Subject.Contains(searchText)
+                    || (letter.Employee != null &&
+                        ((letter.Employee.EmployeeCode ?? "").Contains(searchText)
+                        || ((letter.Employee.FirstName ?? "") + " " + (letter.Employee.LastName ?? ""))
+                            .Contains(searchText))));
+                routeValues["searchText"] = searchText;
+            }
+
+            if (!string.IsNullOrWhiteSpace(letterType))
+            {
+                query = query.Where(letter => letter.LetterType == letterType);
+                routeValues["letterType"] = letterType;
+            }
+
+            if (issuedFrom.HasValue)
+            {
+                query = query.Where(letter => letter.IssuedOn.Date >= issuedFrom.Value.Date);
+                routeValues["issuedFrom"] = issuedFrom.Value.ToString("yyyy-MM-dd");
+            }
+
+            if (issuedTo.HasValue)
+            {
+                query = query.Where(letter => letter.IssuedOn.Date <= issuedTo.Value.Date);
+                routeValues["issuedTo"] = issuedTo.Value.ToString("yyyy-MM-dd");
+            }
+
+            var model = await query.OrderByDescending(letter => letter.IssuedOn)
+                .ThenByDescending(letter => letter.Id).ToPagedListAsync(page, pageSize, routeValues);
 
             model.Pagination.ControllerName = "Letter";
             model.Pagination.ActionName = nameof(Index);

@@ -17,12 +17,31 @@ namespace AryamanBMS.Controllers
                 passwordChangeLogService;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? searchText, string? changeType, DateTime? changedFrom, DateTime? changedTo)
         {
-            var logs =
-                await _passwordChangeLogService.GetAllAsync();
+            var logs = await _passwordChangeLogService.GetAllAsync();
+            var results = logs.AsEnumerable();
 
-            return View(logs);
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var term = searchText.Trim();
+                results = results.Where(log =>
+                    (log.UserName ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (log.Email ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (log.ChangedByUserName ?? "").Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (changeType is "SelfChange" or "AdminReset")
+                results = results.Where(log => log.ChangeType == changeType);
+
+            if (changedFrom.HasValue)
+                results = results.Where(log => log.ChangedOn.Date >= changedFrom.Value.Date);
+
+            if (changedTo.HasValue)
+                results = results.Where(log => log.ChangedOn.Date <= changedTo.Value.Date);
+
+            return View(results.ToList());
         }
     }
 }

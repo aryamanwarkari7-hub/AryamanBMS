@@ -3,6 +3,12 @@
 @{
     var employee = Model.Employee;
     ViewData["Title"] = "Employee Details";
+    var employeeListUrl = Url.Action("Index", "Employee")!;
+    var listQuery = Context.Request.Query["listQuery"].ToString();
+    if (listQuery.StartsWith('?'))
+    {
+        employeeListUrl += listQuery;
+    }
 
     var isMaster = User.IsInRole("Master");
     var canUploadStatutory = !isMaster && (User.IsInRole("Admin") || User.IsInRole("HR"));
@@ -34,9 +40,9 @@
             </a>
         }
 
-        <a asp-action="Index" class="btn-app btn-secondary-app">
-            <i class="bi bi-arrow-left"></i>
-            Back
+        <a href="@employeeListUrl" class="btn-app btn-secondary-app">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Back to Employee List
         </a>
     </div>
 </div>

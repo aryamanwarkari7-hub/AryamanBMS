@@ -37,13 +37,23 @@ namespace AryamanBMS.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchText, string? status)
         {
-            var templates =
-                await _templateRepository
-                    .GetAllAsync();
+            var templates = await _templateRepository.GetAllAsync();
+            var results = templates.AsEnumerable();
 
-            return View(templates);
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var term = searchText.Trim();
+                results = results.Where(template =>
+                    template.TemplateName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || template.OriginalFileName.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (status is "Active" or "Inactive")
+                results = results.Where(template => template.IsActive == (status == "Active"));
+
+            return View(results.ToList());
         }
 
         [HttpGet]

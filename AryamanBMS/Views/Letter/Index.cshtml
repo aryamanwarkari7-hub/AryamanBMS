@@ -27,6 +27,49 @@
 </div>
 
 
+<div class="app-card mb-3">
+    <div class="card-header">
+        <h5 class="card-title">Filters</h5>
+    </div>
+    <div class="card-body">
+        <form asp-action="Index" method="get">
+            <div class="filter-form-row">
+                <div class="form-group">
+                    <label for="filter-searchText" class="form-label">Search</label>
+                    <input id="filter-searchText" name="searchText" type="search" class="app-input"
+                           value="@Context.Request.Query["searchText"]" placeholder="Letter number, employee or subject" />
+                </div>
+                <div class="form-group">
+                    <label for="filter-letterType" class="form-label">Letter Type</label>
+                    <select id="filter-letterType" name="letterType" class="app-select">
+                        <option value="">All Letter Types</option>
+                        @foreach (string type in ViewBag.LetterTypes)
+                        {
+                            <option value="@type" selected="@(Context.Request.Query["letterType"] == type)">@type</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filter-issuedFrom" class="form-label">Issued From</label>
+                    <input id="filter-issuedFrom" name="issuedFrom" type="date" class="app-input"
+                           value="@Context.Request.Query["issuedFrom"]" />
+                </div>
+                <div class="form-group">
+                    <label for="filter-issuedTo" class="form-label">Issued To</label>
+                    <input id="filter-issuedTo" name="issuedTo" type="date" class="app-input"
+                           value="@Context.Request.Query["issuedTo"]" />
+                </div>
+                <div class="filter-form-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-search" aria-hidden="true"></i> Search
+                    </button>
+                    <a asp-action="Index" class="btn-app btn-secondary-app">Reset</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="app-card table-card">
 
     <div class="card-header">
