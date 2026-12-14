@@ -61,38 +61,98 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Map backend record types to the module, badge, and icon shown in results.
   const recordTypes = {
-    "invoice": { module: "ACCOUNTS", label: "Invoice", icon: "bi-file-earmark-text" },
-    "client": { module: "ACCOUNTS", label: "Client", icon: "bi-file-earmark-text" },
-    "vendor": { module: "ACCOUNTS", label: "Vendor", icon: "bi-file-earmark-text" },
+    invoice: { module: "ACCOUNTS", label: "Invoice", icon: "bi-file-earmark-text" },
+    client: { module: "ACCOUNTS", label: "Client", icon: "bi-file-earmark-text" },
+    vendor: { module: "ACCOUNTS", label: "Vendor", icon: "bi-file-earmark-text" },
     "purchase-order": { module: "ACCOUNTS", label: "Purchase Order", icon: "bi-file-earmark-text" },
-    "payment-receipt": { module: "ACCOUNTS", label: "Payment Receipt", icon: "bi-file-earmark-text" },
-    "advance-receipt": { module: "ACCOUNTS", label: "Advance Receipt", icon: "bi-file-earmark-text" },
+    "payment-receipt": {
+      module: "ACCOUNTS",
+      label: "Payment Receipt",
+      icon: "bi-file-earmark-text",
+    },
+    "advance-receipt": {
+      module: "ACCOUNTS",
+      label: "Advance Receipt",
+      icon: "bi-file-earmark-text",
+    },
     "credit-note": { module: "ACCOUNTS", label: "Credit Note", icon: "bi-file-earmark-text" },
     "debit-note": { module: "ACCOUNTS", label: "Debit Note", icon: "bi-file-earmark-text" },
     "vendor-payment": { module: "ACCOUNTS", label: "Vendor Payment", icon: "bi-file-earmark-text" },
-    "proposal": { module: "ACCOUNTS", label: "Proposal", icon: "bi-file-earmark-text" },
-    "proposal-template": { module: "ACCOUNTS", label: "Proposal Template", icon: "bi-file-earmark-text" },
-    "audit-document": { module: "ACCOUNTS", label: "Financial Audit Document", icon: "bi-file-earmark-text" },
-    "notice": { module: "ACCOUNTS", label: "Notice", icon: "bi-file-earmark-text" },
-    "asset": { module: "ACCOUNTS", label: "Office Asset", icon: "bi-file-earmark-text" },
-    "company-document": { module: "ACCOUNTS", label: "Company Document", icon: "bi-file-earmark-text" },
-    "client-communication": { module: "ACCOUNTS", label: "Client Communication", icon: "bi-file-earmark-text" },
-    "expense-voucher": { module: "ACCOUNTS", label: "Expense Voucher", icon: "bi-file-earmark-text" },
-    "letter": { module: "ADMINISTRATION", label: "Letter", icon: "bi-file-earmark-text" },
-    "salary-advance": { module: "ADMINISTRATION", label: "Salary Advance", icon: "bi-file-earmark-text" },
-    "settlement": { module: "ADMINISTRATION", label: "Full and Final Settlement", icon: "bi-file-earmark-text" },
-    "payment-batch": { module: "ADMINISTRATION", label: "Salary Payment Batch", icon: "bi-file-earmark-text" },
-    "work-report": { module: "ADMINISTRATION", label: "Daily Work Report", icon: "bi-file-earmark-text" },
+    proposal: { module: "ACCOUNTS", label: "Proposal", icon: "bi-file-earmark-text" },
+    "proposal-template": {
+      module: "ACCOUNTS",
+      label: "Proposal Template",
+      icon: "bi-file-earmark-text",
+    },
+    "audit-document": {
+      module: "ACCOUNTS",
+      label: "Financial Audit Document",
+      icon: "bi-file-earmark-text",
+    },
+    notice: { module: "ACCOUNTS", label: "Notice", icon: "bi-file-earmark-text" },
+    asset: { module: "ACCOUNTS", label: "Office Asset", icon: "bi-file-earmark-text" },
+    "company-document": {
+      module: "ACCOUNTS",
+      label: "Company Document",
+      icon: "bi-file-earmark-text",
+    },
+    "client-communication": {
+      module: "ACCOUNTS",
+      label: "Client Communication",
+      icon: "bi-file-earmark-text",
+    },
+    "expense-voucher": {
+      module: "ACCOUNTS",
+      label: "Expense Voucher",
+      icon: "bi-file-earmark-text",
+    },
+    letter: { module: "ADMINISTRATION", label: "Letter", icon: "bi-file-earmark-text" },
+    "salary-advance": {
+      module: "ADMINISTRATION",
+      label: "Salary Advance",
+      icon: "bi-file-earmark-text",
+    },
+    settlement: {
+      module: "ADMINISTRATION",
+      label: "Full and Final Settlement",
+      icon: "bi-file-earmark-text",
+    },
+    "payment-batch": {
+      module: "ADMINISTRATION",
+      label: "Salary Payment Batch",
+      icon: "bi-file-earmark-text",
+    },
+    "work-report": {
+      module: "ADMINISTRATION",
+      label: "Daily Work Report",
+      icon: "bi-file-earmark-text",
+    },
     "comp-off": { module: "ADMINISTRATION", label: "Comp Off", icon: "bi-file-earmark-text" },
     "off-day-work": { module: "ADMINISTRATION", label: "Off-Day Work", icon: "bi-calendar-event" },
-    "risk": { module: "PROJECT MGMT", label: "Risk", icon: "bi-file-earmark-text" },
-    "meeting": { module: "PROJECT MGMT", label: "Meeting / MOM", icon: "bi-file-earmark-text" },
-    "project-communication": { module: "PROJECT MGMT", label: "Project Communication", icon: "bi-file-earmark-text" },
+    risk: { module: "PROJECT MGMT", label: "Risk", icon: "bi-file-earmark-text" },
+    meeting: { module: "PROJECT MGMT", label: "Meeting / MOM", icon: "bi-file-earmark-text" },
+    "project-communication": {
+      module: "PROJECT MGMT",
+      label: "Project Communication",
+      icon: "bi-file-earmark-text",
+    },
     "task-update": { module: "PROJECT MGMT", label: "Task Update", icon: "bi-file-earmark-text" },
     "project-flow": { module: "PROJECT MGMT", label: "Project Flow", icon: "bi-file-earmark-text" },
-    "my-expense-voucher": { module: "MY WORKSPACE", label: "Expense Voucher", icon: "bi-file-earmark-text" },
-    "my-work-report": { module: "MY WORKSPACE", label: "Daily Work Report", icon: "bi-file-earmark-text" },
-    "my-off-day-work": { module: "MY WORKSPACE", label: "Off-Day Work", icon: "bi-file-earmark-text" },
+    "my-expense-voucher": {
+      module: "MY WORKSPACE",
+      label: "Expense Voucher",
+      icon: "bi-file-earmark-text",
+    },
+    "my-work-report": {
+      module: "MY WORKSPACE",
+      label: "Daily Work Report",
+      icon: "bi-file-earmark-text",
+    },
+    "my-off-day-work": {
+      module: "MY WORKSPACE",
+      label: "Off-Day Work",
+      icon: "bi-file-earmark-text",
+    },
     "my-comp-off": { module: "MY WORKSPACE", label: "Comp Off", icon: "bi-file-earmark-text" },
     leave: { module: "ADMINISTRATION", label: "Leave Application", icon: "bi-calendar-event" },
     project: { module: "PROJECT MGMT", label: "Project", icon: "bi-kanban" },
@@ -158,24 +218,58 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderResults() {
     cancelRecordSearch();
 
-    const query = search.value.trim();
-    // A prefix such as leave: limits the request to one result type.
-    const prefix = /^([a-z-]+):\s*/i.exec(query);
-    const prefixType = prefix?.[1].toLowerCase();
-    const typedRecord = Object.hasOwn(recordTypes, prefixType)
-      && !["sync", "salary", "payslip"].includes(prefixType);
-    const typeMatch = prefixType === "page" || typedRecord ? prefix : null;
-    const explicitType = typeMatch?.[1].toLowerCase() ?? "";
-    let term = query.slice(typeMatch?.[0].length ?? 0).trim();
+    const query = search.value.trim().replace(/\s+/g, " ");
+    const prefix = /^([a-z-]+)\s*:\s*/i.exec(query);
+    const prefixType = prefix?.[1].toLowerCase() ?? "";
+    const usesKeyword = ["sync", "salary", "payslip"].includes(prefixType);
+    const isTypedSearch = prefixType === "page" || Object.hasOwn(recordTypes, prefixType);
 
-    // Accept an employee followed by "attendance", with an optional ISO date.
-    const attendanceSuffix = !explicitType && /^(.+?)\s+attendance(?:\s+(\d{4}-\d{2}-\d{2}))?$/i.exec(term);
-    if (attendanceSuffix) term = [attendanceSuffix[1], attendanceSuffix[2]].filter(Boolean).join(" ");
+    const explicitType = isTypedSearch && !usesKeyword ? prefixType : "";
+    let term = query;
+
+    if (isTypedSearch) {
+      const value = query.slice(prefix[0].length).trim();
+      term = usesKeyword ? `${prefixType} ${value}`.trim() : value;
+    }
+
+    // Keep page searches such as "Attendance Register" available.
+    const attendancePage = /^attendance (register|summary|overview|daily logs)$/i.test(term);
+    const leadingAttendance =
+      !isTypedSearch && !attendancePage ? /^attendance\s+(.+)$/i.exec(term) : null;
+    const trailingAttendance = !isTypedSearch
+      ? /^(.+?)\s+attendance(?:\s+(\d{4}-\d{1,2}-\d{1,2}))?$/i.exec(term)
+      : null;
+
+    if (leadingAttendance) {
+      term = leadingAttendance[1];
+    } else if (trailingAttendance) {
+      term = [trailingAttendance[1], trailingAttendance[2]].filter(Boolean).join(" ");
+    }
 
     const dateMatch =
-      !explicitType || explicitType === "attendance" ? /\s+(\d{4}-\d{2}-\d{2})$/.exec(term) : null;
-    const type = explicitType || (attendanceSuffix || dateMatch ? "attendance" : "");
-    if (dateMatch) term = term.slice(0, dateMatch.index).trim();
+      !explicitType || explicitType === "attendance"
+        ? /\s+(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(term)
+        : null;
+
+    const type =
+      explicitType || (leadingAttendance || trailingAttendance || dateMatch ? "attendance" : "");
+
+    let attendanceDate;
+    if (dateMatch) {
+      const [, year, month, day] = dateMatch;
+      attendanceDate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      const parsedDate = new Date(`${attendanceDate}T00:00:00Z`);
+
+      if (
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== attendanceDate
+      ) {
+        renderMatches([], "Enter a valid attendance date, such as 2026-12-03.");
+        return;
+      }
+
+      term = term.slice(0, dateMatch.index).trim();
+    }
 
     const terms = term.toLowerCase().split(/\s+/).filter(Boolean);
     highlightTerms = terms;
@@ -220,9 +314,10 @@ document.addEventListener("DOMContentLoaded", () => {
       url.searchParams.set("q", term);
       if (type) url.searchParams.set("type", type);
       if (module) url.searchParams.set("module", module);
-      if (dateMatch) url.searchParams.set("date", dateMatch[1]);
+      if (attendanceDate) url.searchParams.set("date", attendanceDate);
 
       let records;
+      let isPartial = false;
       try {
         const response = await fetch(url, {
           headers: { Accept: "application/json" },
@@ -230,6 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (!response.ok) throw new Error("Record search failed.");
         records = await response.json();
+        isPartial = response.headers.get("X-Command-Palette-Partial") === "true";
       } catch (error) {
         if (!request.signal.aborted) {
           renderMatches(
@@ -265,7 +361,10 @@ document.addEventListener("DOMContentLoaded", () => {
         (left, right) => Number(Boolean(right.exactMatch)) - Number(Boolean(left.exactMatch))
       );
 
-      renderMatches(rankedMatches);
+      renderMatches(
+        rankedMatches,
+        isPartial ? "Some record searches are unavailable. Try again for complete results." : ""
+      );
     }, 180);
   }
 

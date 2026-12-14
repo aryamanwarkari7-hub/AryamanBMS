@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Data.Common;
 using AryamanBMS.Data;
 using AryamanBMS.Database.Context;
 using AryamanBMS.Services.Interfaces;
@@ -13,7 +14,8 @@ public sealed class CommandPaletteRecordSearch(
     FinancialAuditDocumentDbContext auditDocuments,
     NoticeDbContext notices,
     DailyWorkReportDbContext workReports,
-    IProjectAccessService projectAccess)
+    IProjectAccessService projectAccess,
+ILogger<CommandPaletteRecordSearch> logger)
 {
     public sealed record Match(
         string Type, string Label, string? Detail, bool ExactMatch,
@@ -27,10 +29,12 @@ public sealed class CommandPaletteRecordSearch(
         public string? Detail { get; init; }
     }
 
-    public async Task<IReadOnlyList<Match>> SearchAsync(
-        ClaimsPrincipal user, string term, string? type, string? module, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<Match> Matches, bool IsPartial)> SearchAsync(
+    ClaimsPrincipal user, string term, string? type, string? module,
+    CancellationToken cancellationToken)
     {
         var matches = new List<Match>();
+        bool isPartial = false;
         var admin = user.IsInRole("Admin");
         var hr = user.IsInRole("HR");
         var master = user.IsInRole("Master");
@@ -51,13 +55,30 @@ public sealed class CommandPaletteRecordSearch(
             if (!Wants(kind, section))
                 return;
 
-            var rows = await query
-                .Where(x => x.Label.Contains(term) || (x.Key != null && x.Key.Contains(term)))
-                .OrderByDescending(x => x.Key == term || x.Label == term)
-                .ThenBy(x => x.Label)
-                .ThenBy(x => x.Id)
-                .Take(6)
-                .ToListAsync(cancellationToken);
+            List<Candidate> rows;
+
+            try
+            {
+                if (kind == "payment-batch")
+                {
+                    throw new InvalidOperationException("Local test: payment batch lookup failed.");
+                }
+                rows = await query
+                    .Where(x => x.Label.Contains(term) || (x.Key != null && x.Key.Contains(term)))
+                    .OrderByDescending(x => x.Key == term || x.Label == term)
+                    .ThenBy(x => x.Label)
+                    .ThenBy(x => x.Id)
+                    .Take(6)
+                    .ToListAsync(cancellationToken);
+            }
+            catch (Exception ex) when (
+                !cancellationToken.IsCancellationRequested &&
+                (ex is DbException or InvalidOperationException))
+            {
+                isPartial = true;
+                logger.LogWarning(ex, "Command Palette lookup failed for {RecordType}.", kind);
+                return;
+            }
 
             foreach (var row in rows)
             {
@@ -460,6 +481,6 @@ public sealed class CommandPaletteRecordSearch(
             }
         }
 
-        return matches;
+        return (matches, isPartial);
     }
 }

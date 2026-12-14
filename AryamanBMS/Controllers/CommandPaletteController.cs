@@ -346,7 +346,13 @@ namespace AryamanBMS.Controllers
                 }
             }
 
-            var additionalMatches = await recordSearch.SearchAsync(User, term, type, module, cancellationToken);
+            var (additionalMatches, isPartial) = await recordSearch.SearchAsync(
+    User, term, type, module, cancellationToken);
+
+            if (isPartial)
+            {
+                Response.Headers["X-Command-Palette-Partial"] = "true";
+            }
             results.AddRange(additionalMatches.Select(match => new
             {
                 type = match.Type,
