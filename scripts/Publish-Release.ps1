@@ -12,7 +12,7 @@
 
 [CmdletBinding()]
 param(
-    [string]$OutputRoot = (Join-Path $env:TEMP "AryamanBMS-Releases"),
+    [string]$OutputRoot = 'E:\warkari\5. AryamanBMS Publish Zips',
     [string]$Runtime = "win-x64",
     [switch]$SkipArchitectureCheck,
     [switch]$SkipRestore,
