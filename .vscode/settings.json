@@ -1,14 +1,170 @@
 {
+  // ==========================================================
+  // .NET SOLUTION CONFIGURATION
+  // ==========================================================
+
   "dotnet.defaultSolution": "AryamanBMS.slnx",
+
+  // ==========================================================
+  // FILE EXPLORER EXCLUSIONS
+  // Hide generated build and publish directories
+  // ==========================================================
+
   "files.exclude": {
     "**/bin": true,
     "**/obj": true,
     "Publish": true
   },
+
+  // ==========================================================
+  // SEARCH EXCLUSIONS
+  // Exclude generated files and internal tooling directories
+  // ==========================================================
+
   "search.exclude": {
     "**/bin": true,
     "**/obj": true,
     "Publish": true,
     ".code-review-graph": true
+  },
+
+  // ==========================================================
+  // AUTOMATIC CODE FORMATTING
+  // ==========================================================
+
+  // Automatically format documents when saved
+  "editor.formatOnSave": true,
+
+  // Automatically format supported code while typing
+  "editor.formatOnType": true,
+
+  // Automatically format supported code when pasted
+  "editor.formatOnPaste": true,
+
+  // Format the entire document when saving
+  "editor.formatOnSaveMode": "file",
+
+  // Use spaces instead of tab characters
+  "editor.insertSpaces": true,
+
+  // Prevent automatic detection from overriding indentation settings
+  "editor.detectIndentation": false,
+
+  // ==========================================================
+  // LANGUAGE-SPECIFIC FORMATTERS
+  // ==========================================================
+
+  // C# — Microsoft C# formatter
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp",
+    "editor.tabSize": 4
+  },
+
+  // ASP.NET Core Razor Views (.cshtml)
+  "[aspnetcorerazor]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp",
+    "editor.tabSize": 4
+  },
+
+  // HTML — Prettier
+  "[html]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // CSS — Prettier
+  "[css]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // SCSS — Prettier
+  "[scss]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // JavaScript — Prettier
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // TypeScript — Prettier
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // JSON — Prettier
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // JSON with comments — Prettier
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.tabSize": 2
+  },
+
+  // ==========================================================
+  // PRETTIER FORMATTING CONFIGURATION
+  // ==========================================================
+
+  // Preferred maximum line length
+  "prettier.printWidth": 100,
+
+  // Number of spaces per indentation level
+  "prettier.tabWidth": 2,
+
+  // Use spaces instead of tabs
+  "prettier.useTabs": false,
+
+  // Add semicolons where applicable
+  "prettier.semi": true,
+
+  // Prefer double quotes
+  "prettier.singleQuote": false,
+
+  // Add trailing commas where supported by ES5
+  "prettier.trailingComma": "es5",
+
+  // Add spaces inside object literal brackets
+  "prettier.bracketSpacing": true,
+
+  // Preserve existing line-ending style
+  "prettier.endOfLine": "auto",
+
+  // ==========================================================
+  // FILE CLEANUP
+  // ==========================================================
+
+  // Remove unnecessary trailing whitespace
+  "files.trimTrailingWhitespace": true,
+
+  // Ensure files end with a newline
+  "files.insertFinalNewline": true,
+
+  // Remove unnecessary blank lines at the end of files
+  "files.trimFinalNewlines": true,
+
+  // ==========================================================
+  // WORKSPACE WINDOW APPEARANCE
+  // Preserves the existing editor theme and syntax highlighting
+  // ==========================================================
+
+  "workbench.colorCustomizations": {
+    // Title bar when the window is active
+    "titleBar.activeBackground": "#1E3A5F",
+
+    // Title bar when the window is inactive
+    "titleBar.inactiveBackground": "#172B46",
+
+    // Outer background surrounding floating panels
+    "modernUI.shellBackground": "#1E3A5F",
+
+    // Outer background when the window is inactive
+    "modernUI.inactiveShellBackground": "#172B46"
   }
 }
