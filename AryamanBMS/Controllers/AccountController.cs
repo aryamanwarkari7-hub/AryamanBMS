@@ -203,7 +203,13 @@ namespace AryamanBMS.Controllers
                 await PrepareBirthdayCelebrationAsync(user);
                 await PrepareUpcomingHolidayPopupAsync(user);
                 await PrepareAdminHolidayConfirmationAsync(user);
-                await SetEmployeeLoginWelcomeMessageAsync(user);
+
+                if (!alreadyLoggedToday)
+                {
+                    await SetEmployeeLoginWelcomeMessageAsync(user);
+                }
+
+                TempData["ShowUnreadNotificationsOnLogin"] = true;
 
                 return await RedirectByRoleAsync(user);
             }

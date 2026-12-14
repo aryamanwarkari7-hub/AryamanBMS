@@ -38,6 +38,8 @@ namespace AryamanBMS.Models
 
         public DateTime? ReadOn { get; set; }
 
+        public DateTime? DismissedOn { get; set; }
+
         [ForeignKey(nameof(UserId))]
         public ApplicationUserModel? User { get; set; }
     }

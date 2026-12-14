@@ -1,0 +1,9 @@
+@model int
+
+<form asp-controller="Notification" asp-action="Dismiss" asp-route-id="@Model" method="post" asp-antiforgery="true"
+      class="notification-dismiss-form">
+    <button type="submit" class="btn-app btn-secondary-app btn-icon" aria-label="Dismiss notification"
+            title="Dismiss notification">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+</form>

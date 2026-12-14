@@ -202,6 +202,7 @@ builder.Services.AddScoped<IPasswordChangeLogRepository, PasswordChangeLogReposi
 
 // Notification repositories
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<AryamanBMS.Business.Services.NotificationDismissalService>();
 
 //Calendar repositories
 builder.Services.AddScoped<ICalendarManualEventRepository, CalendarManualEventRepository>();

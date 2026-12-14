@@ -41,7 +41,7 @@ namespace AryamanBMS.Repositories.Implementations
         {
             return await _context.TableNotification
                 .AsNoTracking()
-                .Where(x => x.UserId == userId)
+                .Where(x => x.UserId == userId && x.DismissedOn == null)
                 .OrderByDescending(x => x.CreatedOn)
                 .Take(count)
                 .ToListAsync();
@@ -52,7 +52,7 @@ namespace AryamanBMS.Repositories.Implementations
         {
             return await _context.TableNotification
                 .AsNoTracking()
-                .Where(x => x.UserId == userId)
+                .Where(x => x.UserId == userId && x.DismissedOn == null)
                 .OrderByDescending(x => x.CreatedOn)
                 .ToListAsync();
         }
@@ -65,7 +65,8 @@ namespace AryamanBMS.Repositories.Implementations
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
                     x.Id == notificationId &&
-                    x.UserId == userId);
+                    x.UserId == userId &&
+                    x.DismissedOn == null);
         }
 
         public async Task<int> GetUnreadCountAsync(
@@ -75,7 +76,8 @@ namespace AryamanBMS.Repositories.Implementations
                 .AsNoTracking()
                 .CountAsync(x =>
                     x.UserId == userId &&
-                    !x.IsRead);
+                    !x.IsRead &&
+                    x.DismissedOn == null);
         }
 
         public async Task<bool> MarkAsReadAsync(
@@ -85,7 +87,8 @@ namespace AryamanBMS.Repositories.Implementations
             var notification = await _context.TableNotification
                 .FirstOrDefaultAsync(x =>
                     x.Id == notificationId &&
-                    x.UserId == userId);
+                    x.UserId == userId &&
+                    x.DismissedOn == null);
 
             if (notification == null)
             {
@@ -103,13 +106,29 @@ namespace AryamanBMS.Repositories.Implementations
             return true;
         }
 
+        public async Task<bool> DismissAsync(int notificationId, string userId)
+        {
+            var ownedNotification = _context.TableNotification
+                .Where(x => x.Id == notificationId && x.UserId == userId);
+
+            var dismissedOn = DateTime.Now;
+
+            var updated = await ownedNotification
+                .Where(x => x.DismissedOn == null)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(x => x.DismissedOn, (DateTime?)dismissedOn));
+
+            // Treat a repeat dismissal of the same owned notification as success.
+            return updated > 0 || await ownedNotification.AnyAsync();
+        }
+
         public async Task<int> MarkAllAsReadAsync(
             string userId)
         {
             var notifications = await _context.TableNotification
                 .Where(x =>
                     x.UserId == userId &&
-                    !x.IsRead)
+                    !x.IsRead && x.DismissedOn == null)
                 .ToListAsync();
 
             if (notifications.Count == 0)
@@ -145,14 +164,14 @@ namespace AryamanBMS.Repositories.Implementations
                     x.ReferenceId == referenceId);
         }
 
-                public async Task<(List<NotificationModel> Records, int TotalRecords)>
-            SearchForUserAsync(
-                string userId,
-                string? searchText,
-                string? notificationType,
-                string? readStatus,
-                int page,
-                int pageSize)
+        public async Task<(List<NotificationModel> Records, int TotalRecords)>
+    SearchForUserAsync(
+        string userId,
+        string? searchText,
+        string? notificationType,
+        string? readStatus,
+        int page,
+        int pageSize)
         {
             if (page < 1)
             {
@@ -166,7 +185,7 @@ namespace AryamanBMS.Repositories.Implementations
 
             var query = _context.TableNotification
                 .AsNoTracking()
-                .Where(x => x.UserId == userId);
+                .Where(x => x.UserId == userId && x.DismissedOn == null);
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
@@ -223,7 +242,7 @@ namespace AryamanBMS.Repositories.Implementations
 
             if (!string.IsNullOrWhiteSpace(userId))
             {
-                query = query.Where(x => x.UserId == userId);
+                query = query.Where(x => x.UserId == userId && x.DismissedOn == null);
             }
 
             return await query

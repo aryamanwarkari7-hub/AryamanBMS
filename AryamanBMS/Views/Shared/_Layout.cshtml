@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="~/css/components/cards.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components/buttons.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components/forms.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components/filters.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components/page-header.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components/tables.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/components/badges.css" asp-append-version="true" />
@@ -66,14 +67,10 @@
         <partial name="_Sidebar" />
         <div class="sidebar-backdrop" data-sidebar-close></div>
 
-        <button class="desktop-sidebar-toggle"
-        type="button"
-        aria-controls="appSidebar"
-        aria-expanded="true"
-        aria-label="Hide navigation"
-        data-desktop-sidebar-toggle>
-    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-</button>
+        <button class="desktop-sidebar-toggle" type="button" aria-controls="appSidebar" aria-expanded="true"
+                aria-label="Hide navigation" data-desktop-sidebar-toggle>
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
 
         <div class="main-content">
 
@@ -146,14 +143,23 @@
                 </div>
             }
 
+            @if (User.Identity?.IsAuthenticated == true &&
+     TempData["ShowUnreadNotificationsOnLogin"] is true)
+            {
+                <span id="showUnreadNotificationsOnLogin" hidden></span>
+            }
+
             @RenderBody()
 
         </div>
-        
+
 
     </div>
+    <partial name="_CommandPalette" />
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
     @if (User.Identity?.IsAuthenticated == true)
     {
         var layoutUser = await UserManager.GetUserAsync(User);
@@ -177,14 +183,16 @@
         <script src="~/js/notification-realtime.js" asp-append-version="true"></script>
     }
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/list-return.js" asp-append-version="true"></script>
     <script src="~/js/birthday-celebration.js" asp-append-version="true"></script>
     <script src="~/js/holiday-celebration.js" asp-append-version="true"></script>
     <script src="~/js/admin-holiday-confirm.js" asp-append-version="true"></script>
     <script src="~/js/employee-welcome.js" asp-append-version="true"></script>
+    <script src="~/js/command-palette.js" asp-append-version="true"></script>
 
     @* /* Profile cropper */ *@
     <script src="~/lib/cropper/cropper.min.js" asp-append-version="true"></script>
-    
+
     @await RenderSectionAsync("Scripts", required: false)
     @if (User.Identity?.IsAuthenticated == true)
     {

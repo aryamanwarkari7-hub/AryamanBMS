@@ -32,6 +32,8 @@ namespace AryamanBMS.Repositories.Interfaces
             string referenceType,
             int referenceId);
 
+        Task<bool> DismissAsync(int notificationId, string userId);
+
         Task<(List<NotificationModel> Records, int TotalRecords)>
             SearchForUserAsync(
                 string userId,

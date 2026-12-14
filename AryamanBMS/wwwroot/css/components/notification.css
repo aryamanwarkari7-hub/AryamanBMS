@@ -3,64 +3,69 @@
 ========================================= */
 
 .notification-dropdown {
-    position: relative;
+  position: relative;
 }
 
 .navbar-icon-button {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid rgba(146, 64, 14, 0.34);
-    border-radius: var(--radius-md);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), transparent), #FFF3BF;
-    color: #92400E;
-    font-size: 20px;
-    cursor: pointer;
-    box-shadow: 0 8px 18px rgba(146, 64, 14, 0.12);
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast);
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(146, 64, 14, 0.34);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), transparent), #fff3bf;
+  color: #92400e;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(146, 64, 14, 0.12);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast);
 }
 
-    .navbar-icon-button:hover {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent), #FDE68A;
-        border-color: rgba(146, 64, 14, 0.56);
-        color: #78350F;
-        box-shadow: 0 12px 24px rgba(146, 64, 14, 0.18);
-        transform: translateY(-1px);
-    }
+.navbar-icon-button:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent), #fde68a;
+  border-color: rgba(146, 64, 14, 0.56);
+  color: #78350f;
+  box-shadow: 0 12px 24px rgba(146, 64, 14, 0.18);
+  transform: translateY(-1px);
+}
 
-    .navbar-icon-button:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
-    }
+.navbar-icon-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+}
 
 .notification-bell-button i {
-    color: #F59E0B;
-    -webkit-text-stroke: 0.7px #7C2D12;
-    filter: drop-shadow(0 1px 0 rgba(124, 45, 18, 0.25));
+  color: #f59e0b;
+  -webkit-text-stroke: 0.7px #7c2d12;
+  filter: drop-shadow(0 1px 0 rgba(124, 45, 18, 0.25));
 }
 
 .notification-count {
-    position: absolute;
-    top: -7px;
-    right: -8px;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 6px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 3px solid var(--navbar-bg);
-    border-radius: var(--radius-pill);
-    background: var(--danger-color);
-    color: var(--text-light);
-    font-size: 11px;
-    font-weight: var(--fw-bold);
-    line-height: 1;
-    box-shadow: 0 6px 14px rgba(239, 68, 68, 0.28);
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--navbar-bg);
+  border-radius: var(--radius-pill);
+  background: var(--danger-color);
+  color: var(--text-light);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  box-shadow: 0 6px 14px rgba(239, 68, 68, 0.28);
 }
 
 /* =========================================
@@ -68,248 +73,255 @@
 ========================================= */
 
 .notification-menu {
-    width: 370px;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--border-muted);
-    border-radius: var(--radius-lg);
-    background: var(--card-bg);
-    box-shadow: var(--shadow-dropdown);
+  width: 370px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  box-shadow: var(--shadow-dropdown);
 }
 
 .notification-menu-header {
-    padding: var(--space-md) var(--space-lg);
-    border-bottom: 1px solid var(--border-muted);
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(255, 255, 255, 0.98)), var(--card-bg);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-muted);
+  background:
+    linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(255, 255, 255, 0.98)), var(--card-bg);
 }
 
 .notification-header-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
 }
 
-    .notification-header-row > div {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
+.notification-header-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 .notification-menu-header strong {
-    color: var(--text-primary);
-    font-size: var(--font-sm);
-    font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  font-weight: var(--fw-bold);
 }
 
 .notification-menu-header small {
-    color: var(--text-secondary);
-    font-size: 11px;
-    white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .notification-list {
-    max-height: 390px;
-    overflow-y: auto;
+  max-height: 390px;
+  overflow-y: auto;
 }
 
 .notification-item {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    padding: 13px var(--space-lg);
-    border-bottom: 1px solid var(--border-muted);
-    background: var(--card-bg);
-    color: inherit;
-    text-decoration: none;
-    transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px var(--space-lg);
+  border-bottom: 1px solid var(--border-muted);
+  background: var(--card-bg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-    .notification-item:last-child {
-        border-bottom: 0;
-    }
+.notification-item:last-child {
+  border-bottom: 0;
+}
 
-    .notification-item:hover {
-        background: var(--primary-accent-tint);
-        color: inherit;
-        box-shadow: inset 3px 0 0 var(--primary-color);
-    }
+.notification-item:hover {
+  background: var(--primary-accent-tint);
+  color: inherit;
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
 
 .notification-unread {
-    background: linear-gradient(90deg, rgba(32, 114, 175, 0.08), transparent 46%), var(--card-bg);
+  background: linear-gradient(90deg, rgba(32, 114, 175, 0.08), transparent 46%), var(--card-bg);
 }
 
 .notification-icon {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-md);
-    background: var(--primary-soft);
-    color: var(--primary-soft-text);
-    font-size: 15px;
-    border: 1px solid rgba(29, 78, 216, 0.14);
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+  font-size: 15px;
+  border: 1px solid rgba(29, 78, 216, 0.14);
 }
 
 .notification-birthday .notification-icon {
-    background:
-        radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.72), transparent 24%),
-        linear-gradient(135deg, rgba(251, 207, 232, 0.96), rgba(254, 243, 199, 0.98));
-    color: #be185d;
-    border-color: rgba(219, 39, 119, 0.28);
-    box-shadow: 0 8px 18px rgba(219, 39, 119, 0.14);
+  background:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.72), transparent 24%),
+    linear-gradient(135deg, rgba(251, 207, 232, 0.96), rgba(254, 243, 199, 0.98));
+  color: #be185d;
+  border-color: rgba(219, 39, 119, 0.28);
+  box-shadow: 0 8px 18px rgba(219, 39, 119, 0.14);
 }
 
 .notification-birthday .notification-icon i {
-    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.72));
 }
 
 .notification-content {
-    min-width: 0;
-    flex: 1;
-    padding-right: 10px;
+  min-width: 0;
+  flex: 1;
+  padding-right: 10px;
 }
 
 .notification-title {
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: var(--fw-bold);
-    line-height: 1.3;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: var(--fw-bold);
+  line-height: 1.3;
 }
 
 .notification-message {
-    margin-top: 3px;
-    color: var(--text-secondary);
-    font-size: var(--font-xs);
-    line-height: 1.45;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .notification-time {
-    margin-top: 6px;
-    color: var(--text-muted);
-    font-size: 10px;
-    line-height: 1.2;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 .notification-unread-dot {
-    position: absolute;
-    top: 17px;
-    right: 10px;
-    width: 8px;
-    height: 8px;
-    border-radius: var(--radius-pill);
-    background: var(--info-color);
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  position: absolute;
+  top: 17px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--info-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
 }
 
 .notification-empty {
-    min-height: 150px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-sm);
-    color: var(--text-muted);
-    font-size: 13px;
-    text-align: center;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
-    .notification-empty i {
-        font-size: 25px;
-    }
+.notification-empty i {
+  font-size: 25px;
+}
 
 .notification-menu-footer {
-    padding: 11px var(--space-lg);
-    border-top: 1px solid var(--border-muted);
-    background: var(--table-th-bg);
-    text-align: center;
+  padding: 11px var(--space-lg);
+  border-top: 1px solid var(--border-muted);
+  background: var(--table-th-bg);
+  text-align: center;
 }
 
-    .notification-menu-footer a {
-        color: var(--primary-color);
-        font-size: var(--font-xs);
-        font-weight: var(--fw-bold);
-        text-decoration: none;
-        transition: color var(--transition-fast);
-    }
+.notification-menu-footer a {
+  color: var(--primary-color);
+  font-size: var(--font-xs);
+  font-weight: var(--fw-bold);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
 
-        .notification-menu-footer a:hover {
-            color: var(--primary-hover);
-        }
+.notification-menu-footer a:hover {
+  color: var(--primary-hover);
+}
 
 /* =========================================
    FULL NOTIFICATION PAGE
 ========================================= */
 
 .notification-page-list {
-    display: flex;
-    flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+  align-items: stretch;
+  gap: var(--space-md);
 }
 
 .notification-page-item {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-md);
-    padding: var(--space-lg) 18px;
-    border-bottom: 1px solid var(--border-muted);
-    background: var(--card-bg);
-    color: inherit;
-    text-decoration: none;
-    transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg) 18px;
+  border-bottom: 1px solid var(--border-muted);
+  background: var(--card-bg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-    .notification-page-item:last-child {
-        border-bottom: 0;
-    }
+.notification-page-item:last-child {
+  border-bottom: 0;
+}
 
-    .notification-page-item:hover {
-        background: var(--primary-accent-tint);
-        color: inherit;
-        box-shadow: inset 3px 0 0 var(--primary-color);
-    }
+.notification-page-item:hover {
+  background: var(--primary-accent-tint);
+  color: inherit;
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
 
 .notification-page-unread {
-    background: linear-gradient(90deg, rgba(32, 114, 175, 0.08), transparent 42%), var(--card-bg);
+  background: linear-gradient(90deg, rgba(32, 114, 175, 0.08), transparent 42%), var(--card-bg);
 }
 
 .notification-page-item .notification-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-md);
-    font-size: 16px;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  font-size: 16px;
 }
 
 .notification-page-item .notification-content {
-    padding-right: var(--space-xl);
+  padding-right: var(--space-xl);
 }
 
 .notification-page-item .notification-title {
-    font-size: var(--font-sm);
+  font-size: var(--font-sm);
 }
 
 .notification-page-item .notification-message {
-    margin-top: 3px;
-    font-size: 13px;
-    display: block;
-    overflow: visible;
+  margin-top: 3px;
+  font-size: 13px;
+  display: block;
+  overflow: visible;
 }
 
 .notification-page-item .notification-time {
-    margin-top: 6px;
-    font-size: 11px;
+  margin-top: 6px;
+  font-size: 11px;
 }
 
 .notification-page-item .notification-unread-dot {
-    top: 20px;
-    right: var(--space-lg);
+  top: 20px;
+  right: var(--space-lg);
 }
 
 /* =========================================
@@ -317,34 +329,34 @@
 ========================================= */
 
 .notification-read-all-form {
-    margin: 0;
+  margin: 0;
 }
 
 .notification-read-all-button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--primary-color);
-    font-size: var(--font-xs);
-    font-weight: var(--fw-bold);
-    cursor: pointer;
-    transition: color var(--transition-fast);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  font-size: var(--font-xs);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
-    .notification-read-all-button:hover {
-        color: var(--primary-hover);
-        text-decoration: underline;
-    }
+.notification-read-all-button:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
 
 /* =========================================
    NAVBAR ALIGNMENT
 ========================================= */
 
 .navbar-actions {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: var(--space-lg);
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
 }
 
 /* =========================================
@@ -352,110 +364,112 @@
 ========================================= */
 
 .notification-list::-webkit-scrollbar {
-    width: 6px;
+  width: 6px;
 }
 
 .notification-list::-webkit-scrollbar-track {
-    background: var(--page-bg);
+  background: var(--page-bg);
 }
 
 .notification-list::-webkit-scrollbar-thumb {
-    background: var(--border-muted);
-    border-radius: var(--radius-pill);
+  background: var(--border-muted);
+  border-radius: var(--radius-pill);
 }
 
-    .notification-list::-webkit-scrollbar-thumb:hover {
-        background: var(--secondary-color);
-    }
+.notification-list::-webkit-scrollbar-thumb:hover {
+  background: var(--secondary-color);
+}
 
 /* =========================================
    LIVE TOAST
 ========================================= */
 
 .notification-toast-host {
-    position: fixed;
-    top: 86px;
-    right: var(--space-lg);
-    z-index: 1080;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-    pointer-events: none;
+  position: fixed;
+  top: 86px;
+  right: var(--space-lg);
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  pointer-events: none;
 }
 
 .notification-toast {
-    width: min(370px, calc(100vw - 32px));
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-md);
-    padding: var(--space-md);
-    border: 1px solid var(--border-muted);
-    border-left: 4px solid var(--primary-color);
-    border-radius: var(--radius-md);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.96)), var(--card-bg);
-    box-shadow: var(--shadow-dropdown);
-    color: var(--text-primary);
-    opacity: 0;
-    transform: translateY(-14px);
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
-    pointer-events: auto;
+  width: min(370px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--border-muted);
+  border-left: 4px solid var(--primary-color);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.96)), var(--card-bg);
+  box-shadow: var(--shadow-dropdown);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(-14px);
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
+  pointer-events: auto;
 }
 
-    .notification-toast.show {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.notification-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
 
-    .notification-toast .notification-icon {
-        width: 32px;
-        height: 32px;
-    }
+.notification-toast .notification-icon {
+  width: 32px;
+  height: 32px;
+}
 
 .notification-toast-close {
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
-    line-height: 1;
-    padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
 }
 
 .notification-toast-birthday {
-    border-left-color: #db2777;
-    background:
-        radial-gradient(circle at 12% 18%, rgba(219, 39, 119, 0.14), transparent 24%),
-        radial-gradient(circle at 82% 14%, rgba(245, 158, 11, 0.16), transparent 24%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(253, 242, 248, 0.96)),
-        var(--card-bg);
-    animation: birthdayToastPulse 1.4s ease-in-out 2;
+  border-left-color: #db2777;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(219, 39, 119, 0.14), transparent 24%),
+    radial-gradient(circle at 82% 14%, rgba(245, 158, 11, 0.16), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(253, 242, 248, 0.96)), var(--card-bg);
+  animation: birthdayToastPulse 1.4s ease-in-out 2;
 }
 
 .notification-toast-birthday .notification-icon {
-    background: rgba(219, 39, 119, 0.12);
-    color: #be185d;
-    animation: birthdayIconPop 0.72s ease-in-out 2;
+  background: rgba(219, 39, 119, 0.12);
+  color: #be185d;
+  animation: birthdayIconPop 0.72s ease-in-out 2;
 }
 
 @keyframes birthdayToastPulse {
-    0%,
-    100% {
-        box-shadow: var(--shadow-dropdown);
-    }
+  0%,
+  100% {
+    box-shadow: var(--shadow-dropdown);
+  }
 
-    50% {
-        box-shadow: 0 18px 48px rgba(219, 39, 119, 0.22);
-    }
+  50% {
+    box-shadow: 0 18px 48px rgba(219, 39, 119, 0.22);
+  }
 }
 
 @keyframes birthdayIconPop {
-    0%,
-    100% {
-        transform: scale(1);
-    }
+  0%,
+  100% {
+    transform: scale(1);
+  }
 
-    50% {
-        transform: scale(1.14) rotate(-6deg);
-    }
+  50% {
+    transform: scale(1.14) rotate(-6deg);
+  }
 }
 
 /* =========================================
@@ -463,25 +477,145 @@
 ========================================= */
 
 @media (max-width: 576px) {
-    .notification-menu {
-        width: min(340px, calc(100vw - 24px));
-    }
+  .notification-menu {
+    width: min(340px, calc(100vw - 24px));
+  }
 
-    .notification-page-item {
-        padding: var(--space-md);
-    }
+  .notification-page-item {
+    padding: var(--space-md);
+  }
 
-    .navbar-actions {
-        gap: var(--space-sm);
-    }
+  .navbar-actions {
+    gap: var(--space-sm);
+  }
 
-    .notification-toast-host {
-        top: 78px;
-        right: var(--space-md);
-        left: var(--space-md);
-    }
+  .notification-toast-host {
+    top: 78px;
+    right: var(--space-md);
+    left: var(--space-md);
+  }
 
-    .notification-toast {
-        width: 100%;
-    }
+  .notification-toast {
+    width: 100%;
+  }
+}
+
+.notification-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-right: var(--space-md);
+  border-bottom: 1px solid var(--border-muted);
+  background: var(--card-bg);
+}
+
+.notification-row:last-child {
+  border-bottom: 0;
+}
+
+.notification-row:has(.notification-unread, .notification-page-unread) {
+  background: linear-gradient(90deg, rgba(32, 114, 175, 0.08), transparent 65%), var(--card-bg);
+}
+
+.notification-row:hover,
+.notification-row:focus-within {
+  background: var(--primary-accent-tint);
+  box-shadow: inset 3px 0 0 var(--primary-color);
+}
+
+.notification-row > .notification-item,
+.notification-row > .notification-page-item {
+  min-width: 0;
+  padding-right: 0;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.notification-dismiss-form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-dismiss-form .btn-icon {
+  flex-shrink: 0;
+}
+
+/* Inbox cards */
+.notification-page-list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.notification-page-list .notification-page-item {
+  align-items: center;
+}
+
+.notification-page-list .notification-dismiss-form {
+  margin-top: 0;
+}
+
+.notification-page-list > .notification-row {
+  align-items: center;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.notification-page-list .notification-title,
+.notification-page-list .notification-message {
+  overflow-wrap: anywhere;
+}
+
+.notification-page-list > .notification-row:has(.notification-page-unread) {
+  border-left: 3px solid var(--primary-color);
+}
+
+.notification-page-list .notification-dismiss-form {
+  margin-top: var(--space-md);
+}
+
+.notification-page-list .notification-message,
+.notification-toast .notification-message {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+notification-page-item .notification-unread-dot {
+  top: 50%;
+  right: var(--space-lg);
+  transform: translateY(-50%);
+}
+
+/* Live notifications enter below the navbar */
+.notification-toast-host {
+  top: calc(var(--navbar-height) + var(--space-sm));
+}
+
+.notification-toast {
+  width: min(420px, calc(100vw - 32px));
+  background: var(--card-bg);
+  transform: translateY(-20px);
+}
+
+.notification-toast.show {
+  transform: translateY(0);
+}
+
+@media (max-width: 575.98px) {
+  .notification-toast {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-toast {
+    transform: none;
+    transition: none;
+  }
 }

@@ -1,6 +1,7 @@
 
 using AryamanBMS.Extensions;
 using AryamanBMS.Models;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -108,6 +109,27 @@ namespace AryamanBMS.Controllers
             }
 
             return Redirect(notification.ActionUrl);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Dismiss(
+    int id,
+    [FromServices] NotificationDismissalService dismissalService)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return Unauthorized();
+            }
+
+            var unreadCount = await dismissalService.DismissAsync(id, user.Id);
+            if (!unreadCount.HasValue)
+            {
+                return NotFound();
+            }
+
+            return Json(new { unreadCount = unreadCount.Value });
         }
 
         [HttpPost]
