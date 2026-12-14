@@ -3,7 +3,7 @@
 ========================================== */
 
 .app-card {
-  /* margin: var(--space-md) var(--workspace-gutter); */
+  margin: var(--space-md) var(--workspace-gutter);
   border-radius: var(--radius-xl);
 }
 
