@@ -25,12 +25,15 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Index(
     string? search,
     string sortBy = "VendorName",
-    string sortOrder = "asc")
+    string sortOrder = "asc", int? recordId = null)
         {
             var vendors = await _vendorService.GetActiveAsync(
                 search,
                 sortBy,
                 sortOrder);
+
+            if (recordId.HasValue)
+                vendors = vendors.Where(x => x.VendorId == recordId.Value).ToList();
 
             ViewBag.Search = search;
             ViewBag.SortBy = sortBy;

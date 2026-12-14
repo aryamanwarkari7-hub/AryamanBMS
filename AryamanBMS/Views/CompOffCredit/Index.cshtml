@@ -40,6 +40,58 @@
 
 
 
+<div class="app-card mb-3">
+    <div class="card-header">
+        <h5 class="card-title">Filters</h5>
+    </div>
+    <div class="card-body">
+        <form asp-action="Index" method="get">
+            @if (Context.Request.Query["mine"] == "true")
+            {
+                <input type="hidden" name="mine" value="true" />
+            }
+            @if (!string.IsNullOrWhiteSpace(Context.Request.Query["dashboardFilter"]))
+            {
+                <input type="hidden" name="dashboardFilter" value="@Context.Request.Query["dashboardFilter"]" />
+            }
+            <div class="filter-form-row">
+                <div class="form-group">
+                    <label for="filter-searchText" class="form-label">Employee</label>
+                    <input id="filter-searchText" name="searchText" type="search" class="app-input"
+                           value="@Context.Request.Query["searchText"]" placeholder="Employee name or code" />
+                </div>
+                <div class="form-group">
+                    <label for="filter-status" class="form-label">Status</label>
+                    <select id="filter-status" name="status" class="app-select">
+                        <option value="">All Statuses</option>
+                        <option value="Pending" selected="@(Context.Request.Query["status"] == "Pending")">Pending</option>
+                        <option value="Available" selected="@(Context.Request.Query["status"] == "Available")">Available</option>
+                        <option value="Used" selected="@(Context.Request.Query["status"] == "Used")">Used</option>
+                        <option value="Expired" selected="@(Context.Request.Query["status"] == "Expired")">Expired</option>
+                        <option value="Rejected" selected="@(Context.Request.Query["status"] == "Rejected")">Rejected</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filter-workedFrom" class="form-label">Worked From</label>
+                    <input id="filter-workedFrom" name="workedFrom" type="date" class="app-input"
+                           value="@Context.Request.Query["workedFrom"]" />
+                </div>
+                <div class="form-group">
+                    <label for="filter-workedTo" class="form-label">Worked To</label>
+                    <input id="filter-workedTo" name="workedTo" type="date" class="app-input"
+                           value="@Context.Request.Query["workedTo"]" />
+                </div>
+                <div class="filter-form-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        <i class="bi bi-search" aria-hidden="true"></i> Search
+                    </button>
+                    <a asp-action="Index" asp-route-mine="@(Context.Request.Query["mine"] == "true" ? "true" : null)" class="btn-app btn-secondary-app">Reset</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="app-card table-card">
 
     <div class="card-header">

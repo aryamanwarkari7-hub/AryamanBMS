@@ -27,7 +27,7 @@ namespace AryamanBMS.Controllers
         #region Employee Actions
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? recordId = null)
         {
             var user = await _userManager.GetUserAsync(User);
 
@@ -48,7 +48,7 @@ namespace AryamanBMS.Controllers
 
             var requests = await _repository.Requests
                 .AsNoTracking()
-                .Where(x => x.EmployeeId == employee.Id)
+                .Where(x => x.EmployeeId == employee.Id && (!recordId.HasValue || x.Id == recordId.Value))
                 .OrderByDescending(x => x.WorkDate)
                 .ToListAsync();
 
@@ -160,10 +160,11 @@ namespace AryamanBMS.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,HR,Master")]
-        public async Task<IActionResult> Manage()
+        public async Task<IActionResult> Manage(int? recordId = null)
         {
             var requests = await _repository.Requests
                 .AsNoTracking()
+                .Where(x => !recordId.HasValue || x.Id == recordId.Value)
                 .Include(x => x.Employee)
                 .OrderByDescending(x => x.RequestedOn)
                 .ToListAsync();

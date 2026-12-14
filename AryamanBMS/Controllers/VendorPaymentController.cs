@@ -38,7 +38,7 @@ namespace AryamanBMS.Controllers
             DateTime? toDate,
             string sortBy = "PaymentDate",
             string sortOrder = "desc",
-            int page = 1)
+            int page = 1, int? recordId = null)
         {
             var payments = await _vendorPaymentService.GetAllAsync(
                 vendorId,
@@ -47,6 +47,9 @@ namespace AryamanBMS.Controllers
                 toDate,
                 sortBy,
                 sortOrder);
+
+            if (recordId.HasValue)
+                payments = payments.Where(x => x.VendorPaymentId == recordId.Value).ToList();
 
             const int pageSize = 20;
             int totalRecords = payments.Count;

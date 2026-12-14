@@ -51,7 +51,7 @@
         {
             <a asp-action="ExportExcel" asp-route-searchText="@ViewBag.SearchText" asp-route-fromDate="@ViewBag.FromDate"
                asp-route-toDate="@ViewBag.ToDate" asp-route-statusFilter="@ViewBag.StatusFilter"
-               asp-route-departmentId="@ViewBag.DepartmentId"
+               asp-route-departmentId="@ViewBag.DepartmentId" asp-route-employeeId="@ViewBag.EmployeeId"
                class="btn-app btn-success-app">
 
                 <i class="bi bi-file-earmark-excel"></i>
@@ -64,20 +64,28 @@
 
 </div>
 
-<div class="app-card mb-3">
+<div class="app-card mb-3 filter-popover-card">
+    <div class="card-header">
+        <h5 class="card-title">Attendance Filters</h5>
+    </div>
 
     <div class="card-body">
 
         <form asp-action="Register" method="get">
+            @if (ViewBag.EmployeeId != null)
+            {
+                <input type="hidden" name="employeeId" value="@ViewBag.EmployeeId" />
+            }
 
             <div class="filter-form-row">
 
                 <div class="flex-grow-1">
-                    <label class="form-label">
+                    <label for="attendanceEmployee" class="form-label">
                         Employee
                     </label>
 
-                    <input type="text" name="searchText" value="@ViewBag.SearchText" class="app-input w-100"
+                    <input type="text" id="attendanceEmployee" name="searchText" value="@ViewBag.SearchText" class="app-input w-100"
+                           oninput="this.form.elements.namedItem('employeeId')?.remove()"
                            placeholder="Employee Code / Name / Mobile / Email" autocomplete="off" />
                 </div>
 
@@ -95,56 +103,74 @@
                 </div>
 
                 <div>
-                    <label class="form-label">
+                    <label for="attendanceFrom" class="form-label">
                         From
                     </label>
 
-                    <input type="date" name="fromDate" value="@ViewBag.FromDate" class="app-input" />
+                    <input type="date" id="attendanceFrom" name="fromDate" value="@ViewBag.FromDate" class="app-input" />
                 </div>
 
                 <div>
-                    <label class="form-label">
+                    <label for="attendanceTo" class="form-label">
                         To
                     </label>
 
-                    <input type="date" name="toDate" value="@ViewBag.ToDate" class="app-input" />
-                </div>
-
-                <div>
-                    <label class="form-label">Status</label>
-                    <select name="statusFilter" class="app-select">
-                        <option value="">All Statuses</option>
-                        <option value="P" selected="@(ViewBag.StatusFilter == "P")">Present</option>
-                        <option value="A" selected="@(ViewBag.StatusFilter == "A")">Absent</option>
-                        <option value="M" selected="@(ViewBag.StatusFilter == "M")">Missing</option>
-                        <option value="L" selected="@(ViewBag.StatusFilter == "L")">Leave</option>
-                        <option value="H" selected="@(ViewBag.StatusFilter == "H")">Holiday</option>
-                        <option value="WO" selected="@(ViewBag.StatusFilter == "WO")">Week Off</option>
-                        <option value="OD" selected="@(ViewBag.StatusFilter == "OD")">On Duty</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="form-label">Sort By</label>
-                    <select name="sortBy" class="app-select">
-                        <option value="AttendanceDate" selected="@(ViewBag.SortBy == "AttendanceDate")">Date</option>
-                        <option value="Employee" selected="@(ViewBag.SortBy == "Employee")">Employee</option>
-                        <option value="Status" selected="@(ViewBag.SortBy == "Status")">Status</option>
-                        <option value="AttendanceValue" selected="@(ViewBag.SortBy == "AttendanceValue")">
-                            Day Value
-                        </option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="form-label">Order</label>
-                    <select name="sortOrder" class="app-select">
-                        <option value="desc" selected="@(ViewBag.SortOrder == "desc")">Descending</option>
-                        <option value="asc" selected="@(ViewBag.SortOrder == "asc")">Ascending</option>
-                    </select>
+                    <input type="date" id="attendanceTo" name="toDate" value="@ViewBag.ToDate" class="app-input" />
                 </div>
 
                 <div class="filter-form-actions">
+                    <div class="dropdown">
+                        <button id="attendanceMoreFilters" type="button"
+                                class="btn-app btn-secondary-app dropdown-toggle"
+                                data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                data-bs-boundary="viewport" aria-expanded="false">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                            More Filters@(string.IsNullOrEmpty((string?)ViewBag.StatusFilter) ? "" : " (1)")
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end filter-popover-menu"
+                             aria-labelledby="attendanceMoreFilters">
+                            <div class="filter-form-grid">
+                            <div class="form-group">
+                                <label for="attendanceStatus" class="form-label">Status</label>
+                                <select id="attendanceStatus" name="statusFilter" class="app-select">
+                                    <option value="">All Statuses</option>
+                                    <option value="P" selected="@(ViewBag.StatusFilter == "P")">Present</option>
+                                    <option value="A" selected="@(ViewBag.StatusFilter == "A")">Absent</option>
+                                    <option value="M" selected="@(ViewBag.StatusFilter == "M")">Missing</option>
+                                    <option value="L" selected="@(ViewBag.StatusFilter == "L")">Leave</option>
+                                    <option value="H" selected="@(ViewBag.StatusFilter == "H")">Holiday</option>
+                                    <option value="WO" selected="@(ViewBag.StatusFilter == "WO")">Week Off</option>
+                                    <option value="OD" selected="@(ViewBag.StatusFilter == "OD")">On Duty</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="attendanceSortBy" class="form-label">Sort By</label>
+                                <select id="attendanceSortBy" name="sortBy" class="app-select">
+                                    <option value="AttendanceDate" selected="@(ViewBag.SortBy == "AttendanceDate")">Date</option>
+                                    <option value="Employee" selected="@(ViewBag.SortBy == "Employee")">Employee</option>
+                                    <option value="Status" selected="@(ViewBag.SortBy == "Status")">Status</option>
+                                    <option value="AttendanceValue" selected="@(ViewBag.SortBy == "AttendanceValue")">
+                                        Day Value
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="attendanceSortOrder" class="form-label">Order</label>
+                                <select id="attendanceSortOrder" name="sortOrder" class="app-select">
+                                    <option value="desc" selected="@(ViewBag.SortOrder == "desc")">Descending</option>
+                                    <option value="asc" selected="@(ViewBag.SortOrder == "asc")">Ascending</option>
+                                </select>
+                            </div>
+                            </div>
+                            <div class="filter-form-actions mt-3">
+                                <button type="submit" class="btn-app btn-primary-app">Apply Filters</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn-app btn-primary-app">
 
                         <i class="bi bi-search"></i>

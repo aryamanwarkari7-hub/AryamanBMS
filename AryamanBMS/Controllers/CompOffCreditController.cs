@@ -71,7 +71,12 @@ namespace AryamanBMS.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(
             bool mine = false,
-            string? dashboardFilter = null)
+            string? dashboardFilter = null,
+            string? searchText = null,
+            string? status = null,
+            DateTime? workedFrom = null,
+            DateTime? workedTo = null,
+            int? recordId = null)
         {
             await UpdateExpiredCreditsAsync();
 
@@ -113,6 +118,9 @@ namespace AryamanBMS.Controllers
                     x.EmployeeId == employee.Id);
             }
 
+            if (recordId.HasValue)
+                query = query.Where(x => x.Id == recordId.Value);
+
             string? dashboardFilterLabel = dashboardFilter switch
             {
                 "pending" => "Pending Comp Off Requests",
@@ -149,6 +157,24 @@ namespace AryamanBMS.Controllers
                     _ => query
                 };
             }
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                searchText = searchText.Trim();
+                query = query.Where(credit => credit.Employee != null &&
+                    ((credit.Employee.EmployeeCode ?? "").Contains(searchText)
+                    || ((credit.Employee.FirstName ?? "") + " " + (credit.Employee.LastName ?? ""))
+                        .Contains(searchText)));
+            }
+
+            if (status is "Pending" or "Available" or "Used" or "Expired" or "Rejected")
+                query = query.Where(credit => credit.Status == status);
+
+            if (workedFrom.HasValue)
+                query = query.Where(credit => credit.WorkedDate.Date >= workedFrom.Value.Date);
+
+            if (workedTo.HasValue)
+                query = query.Where(credit => credit.WorkedDate.Date <= workedTo.Value.Date);
 
             var requests =
                 await query

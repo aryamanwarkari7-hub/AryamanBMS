@@ -169,7 +169,7 @@ currentController == "LeaveApplication" ||
          currentController == "CompOffCredit");
 
     bool isSalaryActive =
-        currentController == "Salary" ||
+        (currentController == "Salary" && currentAction is not ("MyPayslip" or "MySalary")) ||
         currentController == "SalaryStructure" ||
         currentController == "SalaryAdvance" ||
         currentController == "SalaryPaymentBatch" ||
@@ -286,13 +286,14 @@ currentController == "LeaveApplication" ||
     <div class="sidebar-header d-flex flex-column align-items-center justify-content-center ">
 
         <div class="brand-logo-wrap">
-            <img src="~/images/aryaman_logo.svg" alt="Aryaman Technologies Logo" class="sidebar-brand-logo" />
+            <img src="~/images/aryaman_combined_dark.svg" asp-append-version="true" alt="Aryaman Technologies"
+                 class="sidebar-brand-logo" />
         </div>
         <div class="brand-subtitle ">
             @ProductBrand.Name
         </div>
 
-        
+
     </div>
 
     <div class="sidebar-fy" id="sidebarFinancialYear">
@@ -301,7 +302,7 @@ currentController == "LeaveApplication" ||
 
     <div class="sidebar-menu" id="sidebarAccordion">
 
-        
+
         @*
         ==========================================
            DASHBOARD ENTRY
@@ -583,7 +584,7 @@ currentController == "LeaveApplication" ||
 
                                 </a>
 
-                           
+
 
                                 @* ============================================================
                                 COMP-OFF MANAGEMENT
@@ -716,13 +717,13 @@ currentController == "LeaveApplication" ||
                                     @* ==========================================
                                     DAILY WORK REPORT
                                 ========================================== *@
-                                   
+
                                     <a asp-controller="DailyWorkReport" asp-action="Index"
                                        class="submenu-item nested-item @(currentController == "DailyWorkReport" && Context.Request.Query["mine"] != "true" ? "active-menu" : "")">
                                         <i class="bi bi-journal-check"></i>
                                         <span>Daily Logs</span>
                                     </a>
-                                    
+
                                 }
 
                             </div>
@@ -829,27 +830,6 @@ currentController == "LeaveApplication" ||
                                         </a>
                                     }
 
-                                    @if (hasMyWorkspace && !isMaster)
-                                    {
-                                        @* ==========================================
-                                    EMPLOYEE SALARY PAYSLIP
-                                ========================================== *@
-                                        <a asp-controller="Salary" asp-action="MyPayslip"
-                                           class="submenu-item @(currentController == "Salary" && (currentAction == "MyPayslip" || currentAction == "Payslip") ? "active-menu" : "")">
-                                            <i class="bi bi-receipt"></i>
-                                            <span>My Payslip</span>
-                                        </a>
-
-                                        @* ==========================================
-                                    EMPLOYEE SALARY HISTORY
-                                ========================================== *@
-                                        <a asp-controller="Salary" asp-action="MySalary"
-                                           class="submenu-item @(currentController == "Salary" && currentAction == "MySalary" ? "active-menu" : "")">
-                                            <i class="bi bi-cash-stack"></i>
-                                            <span>My Salary</span>
-                                        </a>
-                                    }
-
                                 </div>
 
                             </div>
@@ -859,9 +839,9 @@ currentController == "LeaveApplication" ||
                         @if (isAdminHrOrMaster)
                         {
 
-                           
 
-                                    
+
+
                             @* ==========================================
                              HOLIDAYS
                          ========================================== *@
@@ -907,7 +887,7 @@ currentController == "LeaveApplication" ||
             </div>
         }
 
-       
+
         @* ==========================================
            PROJECT MANAGEMENT
            Management project navigation for Admin/HR/Master.
@@ -1060,7 +1040,7 @@ currentController == "LeaveApplication" ||
                                             <span>Task Updates</span>
                                         </a>
 
-                                        
+
                                     }
 
                                     @* ==========================================
@@ -1093,7 +1073,7 @@ currentController == "LeaveApplication" ||
         }
 
         @* ==========================================
-           ACCOUNTS 
+           ACCOUNTS
         ========================================== *@
         @if (canAccessAccounts)
         {
@@ -1220,7 +1200,7 @@ currentController == "LeaveApplication" ||
 
                         </div>
 
-                        
+
                         <div class="submenu-nested">
 
                             <button class="submenu-item submenu-toggle @(isAccountsBillingActive ? "active-menu" : "")"
@@ -1381,7 +1361,7 @@ currentController == "LeaveApplication" ||
 
                         </div>
 
-                        
+
 
                     </div>
 
@@ -1390,7 +1370,7 @@ currentController == "LeaveApplication" ||
             </div>
         }
 
-        
+
         @* ============================================================
    MY WORKSPACE
    Personal attendance, leave, expense, calendar, project,

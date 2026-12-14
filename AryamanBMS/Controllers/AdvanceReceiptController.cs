@@ -26,9 +26,12 @@ namespace AryamanBMS.Controllers
             _advanceReceiptRepository = advanceReceiptRepository;
         }
 
-        public async Task<IActionResult> Index(string? search, string sortBy = "ReceiptDate", string sortOrder = "desc")
+        public async Task<IActionResult> Index(string? search, string sortBy = "ReceiptDate", string sortOrder = "desc", int? recordId = null)
         {
             var receipts = await _queryService.GetAllAsync(search, sortBy, sortOrder);
+            if (recordId.HasValue)
+                receipts = receipts.Where(x => x.AdvanceReceiptId == recordId.Value).ToList();
+
             ViewBag.Search = search;
             ViewBag.SortBy = sortBy;
             ViewBag.SortOrder = sortOrder;

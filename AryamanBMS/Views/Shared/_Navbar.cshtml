@@ -45,7 +45,7 @@
         User.IsInRole("Employee") &&
         !isFinanceUser;
 
-    
+
 }
 
 @* =============================
@@ -53,18 +53,15 @@
    ============================= *@
 <div class="top-navbar">
 
-        <button class="sidebar-toggle"
-                type="button"
-                aria-label="Toggle navigation"
-                aria-controls="appSidebar"
-                data-sidebar-toggle>
-            <i class="bi bi-list" aria-hidden="true"></i>
-        </button>
+    <button class="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-controls="appSidebar"
+            data-sidebar-toggle>
+        <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
 
     <div class="navbar-left">
 
-        
-       
+
+
 
         <div class="navbar-welcome">
             <span class="navbar-greeting">Welcome,</span>
@@ -75,6 +72,12 @@
 
     </div>
 
+    <button type="button" class="btn-app btn-secondary-app navbar-palette-trigger" data-bs-toggle="modal"
+            data-bs-target="#commandPalette" aria-label="Search pages">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="d-none d-lg-inline">Search pages</span>
+    </button>
+
     @{
         var activityStatus = currentUser?.ActivityStatus ?? "Offline";
         var activityClass = activityStatus.ToLower().Replace(" ", "-");
@@ -84,29 +87,22 @@
        CALENDAR, NOTIFICATIONS, AND PROFILE
        ===================================== *@
     <div class="navbar-actions">
-        <a asp-controller="Calendar"
-           asp-action="Index"
-           class="navbar-icon-btn @(currentController == "Calendar" ? "active" : "")"
-           title="Calendar">
+        <a asp-controller="Calendar" asp-action="Index"
+           class="navbar-icon-btn @(currentController == "Calendar" ? "active" : "")" title="Calendar">
             <i class="bi bi-calendar2-week-fill"></i>
         </a>
 
         @await Component.InvokeAsync("NotificationBell")
-        
+
         <div class="navbar-user dropdown">
-        
-            <div class="activity-avatar"
-                 data-bs-toggle="dropdown"
-                 aria-expanded="false"
-                 role="button">
-        
+
+            <div class="activity-avatar" data-bs-toggle="dropdown" aria-expanded="false" role="button">
+
                 <div class="user-avatar">
-        
+
                     @if (!string.IsNullOrWhiteSpace(currentUser?.ProfilePhotoPath))
                     {
-                        <img src="@currentUser.ProfilePhotoPath"
-                             alt="@userName"
-                             class="user-avatar-img"
+                        <img src="@currentUser.ProfilePhotoPath" alt="@userName" class="user-avatar-img"
                              onerror="this.classList.add('d-none'); if(this.nextElementSibling) this.nextElementSibling.classList.remove('d-none');" />
                         <span class="d-none">@initials</span>
                     }
@@ -114,114 +110,96 @@
                     {
                         @initials
                     }
-        
+
                 </div>
-        
-                <span class="activity-dot activity-@activityClass"
-                      title="@activityStatus">
+
+                <span class="activity-dot activity-@activityClass" title="@activityStatus">
                 </span>
-        
+
             </div>
-        
+
             @if (!string.IsNullOrWhiteSpace(
                     currentUser?.ActivityStatusMessage))
             {
-                <div class="avatar-status-bubble"
-                     title="@currentUser.ActivityStatusMessage">
-        
+                <div class="avatar-status-bubble" title="@currentUser.ActivityStatusMessage">
+
                     @currentUser.ActivityStatusMessage
-        
+
                 </div>
             }
-        
+
             <div class="dropdown-menu dropdown-menu-end activity-status-menu">
-        
+
                 @* <div class="activity-menu-header">
-        
+
                     <strong>@userName</strong>
-        
+
                     <span>@activityStatus</span>
-        
+
                 </div> *@
-        
-                <form asp-controller="Account"
-                      asp-action="UpdateActivityStatus"
-                      method="post"
+
+                <form asp-controller="Account" asp-action="UpdateActivityStatus" method="post"
                       class="activity-status-form">
-        
+
                     @Html.AntiForgeryToken()
-        
-                    <input type="hidden"
-                           name="returnUrl"
-                           value="@Context.Request.Path@Context.Request.QueryString" />
-        
-                    <button type="submit"
-                            name="activityStatus"
-                            value="Available"
+
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+
+                    <button type="submit" name="activityStatus" value="Available"
                             class="dropdown-item activity-status-option">
-        
+
                         <span class="activity-menu-dot activity-available"></span>
-        
+
                         Available
-        
+
                     </button>
-        
-                    <button type="submit"
-                            name="activityStatus"
-                            value="Busy"
+
+                    <button type="submit" name="activityStatus" value="Busy"
                             class="dropdown-item activity-status-option">
-        
+
                         <span class="activity-menu-dot activity-busy"></span>
-        
+
                         Busy
-        
+
                     </button>
-        
-                    <button type="submit"
-                            name="activityStatus"
-                            value="Do Not Disturb"
+
+                    <button type="submit" name="activityStatus" value="Do Not Disturb"
                             class="dropdown-item activity-status-option">
-        
+
                         <span class="activity-menu-dot activity-do-not-disturb"></span>
-        
+
                         Do Not Disturb
-        
+
                     </button>
-        
+
                 </form>
-        
+
                 <div class="dropdown-divider"></div>
-        
-                <a asp-controller="Account"
-                   asp-action="Profile"
-                   class="dropdown-item profile-item">
-        
+
+                <a asp-controller="Account" asp-action="Profile" class="dropdown-item profile-item">
+
                     <i class="bi bi-person-circle"></i>
-        
+
                     Account Settings
-        
+
                 </a>
-        
-                <form asp-controller="Account"
-                      asp-action="Logout"
-                      method="post"
-                      class="navbar-logout-form">
-        
+
+                <form asp-controller="Account" asp-action="Logout" method="post" class="navbar-logout-form">
+
                     @Html.AntiForgeryToken()
-        
-                    <button type="submit"
-                            class="dropdown-item navbar-logout-item">
-        
+
+                    <button type="submit" class="dropdown-item navbar-logout-item">
+
                         <i class="bi bi-door-open"></i>
-        
+
                         Logout
-        
+
                     </button>
-        
+
                 </form>
-        
+
             </div>
-        
+
         </div>
     </div>
 

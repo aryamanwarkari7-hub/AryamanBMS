@@ -27,9 +27,12 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Index(
             string? search,
             string sortBy = "CreatedOn",
-            string sortOrder = "desc")
+            string sortOrder = "desc", int? recordId = null)
         {
             var notes = await _queryService.GetAllAsync(search, sortBy, sortOrder);
+            if (recordId.HasValue)
+                notes = notes.Where(x => x.CreditNoteId == recordId.Value).ToList();
+
             ViewBag.Search = search;
             ViewBag.SortBy = sortBy;
             ViewBag.SortOrder = sortOrder;

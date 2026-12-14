@@ -901,7 +901,8 @@ namespace AryamanBMS.Controllers
             string sortBy = "AttendanceDate",
             string sortOrder = "desc",
             int page = 1,
-            int? departmentId = null
+            int? departmentId = null,
+            int? employeeId = null
         )
         {
             const int pageSize = 10;
@@ -941,9 +942,10 @@ namespace AryamanBMS.Controllers
                 .ThenBy(d => d.Id)
                 .ToListAsync();
             ViewBag.DepartmentId = departmentId;
+            ViewBag.EmployeeId = employeeId;
 
             searchText = searchText?.Trim();
-            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId);
+            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId, employeeId);
 
             if (!ModelState.IsValid)
             {
@@ -1051,6 +1053,11 @@ namespace AryamanBMS.Controllers
             if (statusFilter != null)
             {
                 routeValues["statusFilter"] = statusFilter;
+            }
+
+            if (employeeId.HasValue)
+            {
+                routeValues["employeeId"] = employeeId.Value.ToString();
             }
 
             if (departmentId.HasValue)
@@ -1932,9 +1939,13 @@ namespace AryamanBMS.Controllers
         private static IQueryable<EmployeeModel> FilterRegisterEmployees(
             IQueryable<EmployeeModel> employees,
             string? searchText,
-            int? departmentId
+            int? departmentId,
+            int? employeeId
         )
         {
+            if (employeeId.HasValue)
+                employees = employees.Where(e => e.Id == employeeId.Value);
+
             if (departmentId.HasValue)
                 employees = employees.Where(e => e.DepartmentId == departmentId.Value);
 
@@ -2221,7 +2232,8 @@ namespace AryamanBMS.Controllers
             DateTime? fromDate,
             DateTime? toDate,
             string? statusFilter,
-            int? departmentId = null
+            int? departmentId = null,
+            int? employeeId = null
         )
         {
             statusFilter = NormalizeAttendanceStatusFilter(statusFilter);
@@ -2248,7 +2260,7 @@ namespace AryamanBMS.Controllers
                 .AsQueryable();
 
             searchText = searchText?.Trim();
-            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId);
+            employeeQuery = FilterRegisterEmployees(employeeQuery, searchText, departmentId, employeeId);
 
             var employees = await employeeQuery
                 .OrderBy(e => e.FirstName)

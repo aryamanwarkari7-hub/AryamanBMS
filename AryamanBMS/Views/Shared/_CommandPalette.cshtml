@@ -1,0 +1,43 @@
+<div class="modal fade" id="commandPalette" tabindex="-1" aria-labelledby="commandPaletteTitle"
+     data-search-url="@Url.Action("Search", "CommandPalette")" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-body">
+                <h2 id="commandPaletteTitle" class="visually-hidden">Search pages and records</h2>
+
+                <div class="command-palette-searchbar">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+
+                    <label for="commandPaletteSearch" class="visually-hidden">Search</label>
+                    <input id="commandPaletteSearch" type="search" class="command-palette-input" autocomplete="off"
+                           placeholder="Search pages, projects, tasks, or employees" />
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div id="commandPaletteModules" class="command-palette-modules" role="group"
+                     aria-label="Filter search results by module"></div>
+
+                <div class="command-palette-content">
+                    <div id="commandPaletteResults" class="command-palette-results" aria-label="Search results"></div>
+                    <aside id="commandPalettePreview" class="command-palette-preview" aria-label="Highlighted result"
+                           hidden>
+                        <div class="command-palette-preview-summary">
+                            <i class="bi command-palette-preview-icon" aria-hidden="true"></i>
+                            <span class="command-palette-preview-type"></span>
+                            <h3 class="command-palette-preview-title"></h3>
+                            <p class="command-palette-preview-context"></p>
+
+                        </div>
+                        <a class="btn-app btn-primary-app btn-sm-app command-palette-preview-open">
+                            Open <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </aside>
+
+                </aside>
+            </div>
+            <p id="commandPaletteStatus" class="small text-muted mt-2 mb-0" role="status"></p>
+        </div>
+    </div>
+</div>
+</div>

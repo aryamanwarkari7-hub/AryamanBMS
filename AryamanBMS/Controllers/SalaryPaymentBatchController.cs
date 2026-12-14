@@ -31,11 +31,12 @@ namespace AryamanBMS.Controllers
             _logger = logger;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int? recordId = null)
         {
             var batches =
                 await _context.SalaryPaymentBatches
                     .AsNoTracking()
+                    .Where(x => !recordId.HasValue || x.SalaryPaymentBatchId == recordId.Value)
                     .OrderByDescending(x => x.Year)
                     .ThenByDescending(x => x.Month)
                     .ThenByDescending(x => x.CreatedOn)

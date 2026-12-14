@@ -22,6 +22,7 @@ using QuestPDF.Infrastructure;
 // APPLICATION HOST AND CONFIGURATION
 // =============================
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<AryamanBMS.Services.CommandPaletteRecordSearch>();
 
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")

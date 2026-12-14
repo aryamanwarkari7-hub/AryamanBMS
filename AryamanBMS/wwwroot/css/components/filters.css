@@ -116,3 +116,31 @@
   margin-inline-start: 0;
   flex-wrap: wrap;
 }
+
+/* Keep an open filter dropdown above the results card. */
+.filter-popover-card:has(.filter-popover-menu.show) {
+  overflow: visible;
+  z-index: 3;
+}
+
+.dropdown-menu.filter-popover-menu {
+  width: min(38rem, calc(100vw - 2rem));
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--space-lg);
+  white-space: normal;
+}
+
+.filter-popover-menu .filter-form-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+
+@media (max-width: 576px) {
+  .filter-popover-card .filter-form-row > .filter-form-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filter-popover-card .dropdown-toggle {
+    white-space: normal;
+  }
+}
