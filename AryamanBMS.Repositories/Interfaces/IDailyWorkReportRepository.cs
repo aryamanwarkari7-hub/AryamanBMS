@@ -22,7 +22,15 @@ namespace AryamanBMS.Repositories.Interfaces
             DateTime beforeDate
         );
         Task<DailyWorkReportModel> CreateAsync(DailyWorkReportModel report);
-        Task<DailyWorkReportModel> UpdateAsync(DailyWorkReportModel report);
+        Task<DailyWorkReportModel> UpdateAsync(DailyWorkReportModel report, string? submittedByUserId = null);
+
+        Task<bool> UpdateEditWorkflowAsync(
+    int reportId,
+    int expectedVersion,
+    string newStatus,
+    string? unlockRequestReason,
+    string changedByUserId);
+
         Task DeleteAsync(int id);
         Task<bool> ExistsForDateAsync(int employeeId, DateTime date, int? excludeReportId = null);
     }

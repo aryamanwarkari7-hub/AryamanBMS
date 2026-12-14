@@ -1,6 +1,7 @@
 using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
+using AryamanBMS.Services.Interfaces;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -17,13 +18,17 @@ namespace AryamanBMS.Controllers
         private readonly IProjectRepository _projectRepository;
         private readonly IAttendanceRepository _attendanceRepository;
         private readonly UserManager<ApplicationUserModel> _userManager;
+        private readonly INotificationService _notificationService;
+        private readonly ILogger<DailyWorkReportController> _logger;
 
         public DailyWorkReportController(
             IDailyWorkReportService reportService,
             IEmployeeRepository employeeRepository,
             IProjectRepository projectRepository,
             IAttendanceRepository attendanceRepository,
-            UserManager<ApplicationUserModel> userManager
+            UserManager<ApplicationUserModel> userManager,
+            INotificationService notificationService,
+            ILogger<DailyWorkReportController> logger
         )
         {
             _reportService = reportService;
@@ -31,6 +36,8 @@ namespace AryamanBMS.Controllers
             _projectRepository = projectRepository;
             _attendanceRepository = attendanceRepository;
             _userManager = userManager;
+            _notificationService = notificationService;
+            _logger = logger;
         }
 
         private async Task<EmployeeModel?> GetCurrentEmployeeAsync()
@@ -232,6 +239,16 @@ namespace AryamanBMS.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(DailyWorkReportModel model, bool mine = false)
         {
+            if (model.DailyWorkReportId != 0)
+                return BadRequest();
+
+            model.EditWorkflowStatus = null;
+            model.UnlockRequestReason = null;
+            model.EditWorkflowChangedOn = null;
+            model.EditWorkflowChangedByUserId = null;
+            model.EditWorkflowVersion = 0;
+            model.IsActive = true;
+
             var user = await _userManager.GetUserAsync(User);
             var currentEmployee = await GetCurrentEmployeeAsync();
 
@@ -284,7 +301,7 @@ namespace AryamanBMS.Controllers
             var currentEmployee = await GetCurrentEmployeeAsync();
             var report = await _reportService.GetReportByIdAsync(id);
 
-            if (report == null)
+            if (report == null || !report.IsActive)
                 return NotFound();
 
             if (
@@ -295,10 +312,10 @@ namespace AryamanBMS.Controllers
                 return Forbid();
             }
 
-            if (!IsAdminOrManager() && report.ReportDate.Date < DateTime.Today)
+            if (!IsAdminOrManager() && !report.CanEmployeeEdit(DateTime.Today))
             {
                 TempData["Error"] =
-                    "Previous day work reports are locked and can only be viewed. Please contact Admin to request changes.";
+                    "This report is read-only. Check its edit status on the report details page.";
                 return RedirectToAction(nameof(Details), new { id, mine = mine ? (bool?)true : null });
             }
 
@@ -309,45 +326,57 @@ namespace AryamanBMS.Controllers
                     ? $"{currentEmployee.FirstName} {currentEmployee.LastName}"
                     : "Employee";
 
+            ViewBag.EditReportDateReadOnly = !IsAdminOrManager() || report.EditWorkflowStatus != null;
+            ViewBag.CanSubmitForReview =
+                currentEmployee?.Id == report.EmployeeId &&
+                report.EditWorkflowStatus == "Unlocked";
+
             return View(report);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(DailyWorkReportModel model, bool mine = false)
+        public async Task<IActionResult> Edit(
+            DailyWorkReportModel model, bool mine = false, bool submitForReview = false)
         {
             var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
             var currentEmployee = await GetCurrentEmployeeAsync();
-
-            if (
-                !IsAdminOrManager()
-                && (currentEmployee == null || model.EmployeeId != currentEmployee.Id)
-            )
-            {
-                return Forbid();
-            }
-
             var existingReport = await _reportService.GetReportByIdAsync(model.DailyWorkReportId);
-            if (existingReport == null)
+            if (existingReport == null || !existingReport.IsActive)
                 return NotFound();
 
-            if (
-                !IsAdminOrManager()
-                && (
-                    existingReport.ReportDate.Date < DateTime.Today
-                    || model.ReportDate.Date < DateTime.Today
-                )
-            )
+            bool canManage = IsAdminOrManager();
+            bool isOwner = currentEmployee?.Id == existingReport.EmployeeId;
+            if (!canManage && !isOwner)
+                return Forbid();
+
+            if (!canManage && !existingReport.CanEmployeeEdit(DateTime.Today))
             {
-                TempData["Error"] =
-                    "Previous day work reports are locked and cannot be edited. Please contact Admin to request changes.";
-                return RedirectToAction(
-                    nameof(Details),
-                    new { id = existingReport.DailyWorkReportId, mine = mine ? (bool?)true : null }
-                );
+                TempData["Error"] = "This report is read-only. Check its edit status on the report details page.";
+                return RedirectToAction(nameof(Details), new { id = existingReport.DailyWorkReportId, mine });
             }
 
-            var result = await _reportService.SaveReportAsync(model, user?.Id ?? string.Empty);
+            bool canSubmit = isOwner && existingReport.EditWorkflowStatus == "Unlocked";
+            if (submitForReview && !canSubmit)
+                return Forbid();
+
+            model.EmployeeId = existingReport.EmployeeId;
+            if (!canManage || existingReport.EditWorkflowStatus != null)
+                model.ReportDate = existingReport.ReportDate;
+
+            ModelState.Remove(nameof(model.EmployeeId));
+            ViewBag.EditReportDateReadOnly = !canManage || existingReport.EditWorkflowStatus != null;
+            if (ViewBag.EditReportDateReadOnly == true)
+                ModelState.Remove(nameof(model.ReportDate));
+
+            ViewBag.CanSubmitForReview = canSubmit;
+            ViewBag.IsMine = mine;
+            ViewBag.EmployeeName = currentEmployee?.FullName ?? "Employee";
+
+            var result = await _reportService.SaveReportAsync(model, user.Id, submitForReview);
             if (!result.Success)
             {
                 ModelState.AddModelError(
@@ -357,6 +386,13 @@ namespace AryamanBMS.Controllers
                 await LoadProjectLookups();
                 ViewBag.IsMine = mine;
                 return View(model);
+            }
+
+            if (submitForReview)
+            {
+                await NotifyReportWorkflowAsync(existingReport, "SubmitForReview", user.Id);
+                TempData["Success"] = "Daily Work Report submitted for review.";
+                return RedirectToAction(nameof(Details), new { id = existingReport.DailyWorkReportId, mine });
             }
 
             TempData["Success"] =
@@ -375,18 +411,109 @@ namespace AryamanBMS.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Details(int id)
+        public async Task<IActionResult> Details(int id, bool mine = false)
         {
             var report = await _reportService.GetReportByIdAsync(id);
-            if (report == null)
+            if (report == null || !report.IsActive)
                 return NotFound();
 
-            if (report.Employee == null && report.EmployeeId > 0)
-            {
+            var currentEmployee = await GetCurrentEmployeeAsync();
+            bool isOwner = currentEmployee?.Id == report.EmployeeId;
+            if (!IsAdminOrManager() && !isOwner)
+                return Forbid();
+
+            if (report.Employee == null)
                 report.Employee = await _employeeRepository.GetByIdAsync(report.EmployeeId);
+
+            ViewBag.IsMine = mine;
+            ViewBag.IsReportOwner = isOwner;
+            ViewBag.CanEditReport = IsAdminOrManager() ||
+                (isOwner && report.CanEmployeeEdit(DateTime.Today));
+            return View(report);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangeEditWorkflow(
+            int id, int expectedVersion, string workflowAction, string? reason, bool mine = false)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            var report = await _reportService.GetReportByIdAsync(id);
+            if (report == null || !report.IsActive)
+                return NotFound();
+
+            bool isAdmin = User.IsInRole("Admin");
+            var currentEmployee = await GetCurrentEmployeeAsync();
+            if (workflowAction == "RequestUnlock" ? currentEmployee?.Id != report.EmployeeId : !isAdmin)
+                return Forbid();
+
+            var result = await _reportService.ChangeEditWorkflowAsync(
+                id, expectedVersion, workflowAction, user.Id, currentEmployee?.Id, isAdmin, reason);
+            if (!result.Success)
+            {
+                TempData["Error"] = result.Error;
+                return RedirectToAction(nameof(Details), new { id, mine });
             }
 
-            return View(report);
+            await NotifyReportWorkflowAsync(report, workflowAction, user.Id);
+            TempData["Success"] = workflowAction switch
+            {
+                "RequestUnlock" => "Unlock request sent to Admin.",
+                "Unlock" => "Daily Work Report unlocked.",
+                "Lock" => "Daily Work Report locked.",
+                _ => "Daily Work Report returned for changes."
+            };
+            return RedirectToAction(nameof(Details), new { id, mine });
+        }
+
+        private async Task NotifyReportWorkflowAsync(
+            DailyWorkReportModel report, string workflowAction, string actorUserId)
+        {
+            try
+            {
+                var owner = report.Employee ?? await _employeeRepository.GetByIdAsync(report.EmployeeId);
+                var reportLabel = $"the Daily Work Report for {report.ReportDate:dd MMM yyyy}";
+                var employeeName = owner?.FullName ?? "The employee";
+                var actionUrl = Url.Action(nameof(Details), "DailyWorkReport",
+                    new { id = report.DailyWorkReportId });
+
+                if (workflowAction is "RequestUnlock" or "SubmitForReview")
+                {
+                    bool requested = workflowAction == "RequestUnlock";
+                    var admins = await _userManager.GetUsersInRoleAsync("Admin");
+                    foreach (var admin in admins.Where(admin => admin.IsActive && admin.Id != actorUserId))
+                    {
+                        await _notificationService.CreateAsync(admin.Id,
+                            requested ? "Daily Work Report unlock requested" : "Daily Work Report ready for review",
+                            requested
+                                ? $"{employeeName} requested an unlock for {reportLabel}."
+                                : $"{employeeName} submitted {reportLabel} for review.",
+                            "DailyWorkReport" + workflowAction, "DailyWorkReport",
+                            report.DailyWorkReportId, actionUrl);
+                    }
+                }
+                else if (owner?.ApplicationUserId is { Length: > 0 } ownerUserId && ownerUserId != actorUserId)
+                {
+                    var title = workflowAction switch
+                    {
+                        "Unlock" => "Daily Work Report unlocked",
+                        "Lock" => "Daily Work Report locked",
+                        _ => "Daily Work Report returned for changes"
+                    };
+                    await _notificationService.CreateAsync(ownerUserId, title,
+                        $"Admin updated {reportLabel}. Open the report to see its edit status.",
+                        "DailyWorkReport" + workflowAction, "DailyWorkReport",
+                        report.DailyWorkReportId, actionUrl);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not send the workflow notification for Daily Work Report {ReportId}.",
+                    report.DailyWorkReportId);
+            }
         }
 
         [HttpPost]
@@ -396,7 +523,8 @@ namespace AryamanBMS.Controllers
             if (!IsAdminOrManager())
             {
                 var existing = await _reportService.GetReportByIdAsync(id);
-                if (existing != null && existing.ReportDate.Date < DateTime.Today)
+                if (existing != null &&
+                    (existing.ReportDate.Date < DateTime.Today || existing.EditWorkflowStatus != null))
                 {
                     TempData["Error"] =
                         "Previous day work reports are locked and cannot be deleted. Please contact Admin.";

@@ -149,7 +149,7 @@ namespace AryamanBMS.Repositories.Implementations
             return report;
         }
 
-        public async Task<DailyWorkReportModel> UpdateAsync(DailyWorkReportModel report)
+        public async Task<DailyWorkReportModel> UpdateAsync(DailyWorkReportModel report, string? submittedByUserId = null)
         {
             var existing = await _context
                 .DailyWorkReports.Include(x => x.WorkDetails)
@@ -162,6 +162,22 @@ namespace AryamanBMS.Repositories.Implementations
                     $"Daily Work Report ID {report.DailyWorkReportId} not found."
                 );
             }
+
+            if (existing.EditWorkflowVersion != report.EditWorkflowVersion ||
+                (submittedByUserId != null && existing.EditWorkflowStatus != "Unlocked"))
+            {
+                throw new DbUpdateConcurrencyException(
+                    "The report changed after the edit page was opened.");
+            }
+
+            if (submittedByUserId != null)
+            {
+                existing.EditWorkflowStatus = "InReview";
+                existing.EditWorkflowChangedOn = DateTime.Now;
+                existing.EditWorkflowChangedByUserId = submittedByUserId;
+            }
+
+            existing.EditWorkflowVersion++;
 
             existing.ReportDate = report.ReportDate.Date;
             existing.GeneralRemarks = report.GeneralRemarks;
@@ -189,6 +205,30 @@ namespace AryamanBMS.Repositories.Implementations
 
             await _context.SaveChangesAsync();
             return existing;
+        }
+
+        public async Task<bool> UpdateEditWorkflowAsync(
+    int reportId,
+    int expectedVersion,
+    string newStatus,
+    string? unlockRequestReason,
+    string changedByUserId)
+        {
+            var changedOn = DateTime.Now;
+
+            var updated = await _context.DailyWorkReports
+                .Where(report =>
+                    report.DailyWorkReportId == reportId &&
+                    report.IsActive &&
+                    report.EditWorkflowVersion == expectedVersion)
+                .ExecuteUpdateAsync(update => update
+                    .SetProperty(report => report.EditWorkflowStatus, newStatus)
+                    .SetProperty(report => report.UnlockRequestReason, unlockRequestReason)
+                    .SetProperty(report => report.EditWorkflowChangedOn, (DateTime?)changedOn)
+                    .SetProperty(report => report.EditWorkflowChangedByUserId, changedByUserId)
+                    .SetProperty(report => report.EditWorkflowVersion, report => report.EditWorkflowVersion + 1));
+
+            return updated == 1;
         }
 
         public async Task DeleteAsync(int id)

@@ -595,5 +595,57 @@
         // Initialize state
         applyColumnVisibility();
         recalculateTotals();
+
+        // Compare submitted values so row additions, paste and imports count as edits.
+        const reportForm = document.getElementById("dailyReportForm");
+        if (!reportForm) return;
+
+        const snapshot = () => JSON.stringify(Array.from(new FormData(reportForm)));
+        const originalReport = snapshot();
+        let leaving = false;
+        let pendingUrl;
+        const dialog = document.getElementById("dwrUnsavedReportDialog");
+        const hasUnsavedChanges = () => !leaving && snapshot() !== originalReport;
+
+        window.addEventListener("submit", function (event) {
+            if (event.target === reportForm && !event.defaultPrevented) {
+                leaving = true;
+            }
+        });
+
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted) leaving = false;
+        });
+
+        window.addEventListener("beforeunload", function (event) {
+            if (!hasUnsavedChanges()) return;
+            event.preventDefault();
+            event.returnValue = "";
+        });
+
+        document.addEventListener("click", function (event) {
+            const link = event.target.closest("a[href]");
+            if (!link || link.target && link.target !== "_self" || link.hasAttribute("download") ||
+                event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+                event.altKey || event.shiftKey || !hasUnsavedChanges()) return;
+
+            const destination = new URL(link.href, window.location.href);
+            if (!["http:", "https:"].includes(destination.protocol)) return;
+            if (destination.hash && destination.origin === window.location.origin &&
+                destination.pathname === window.location.pathname &&
+                destination.search === window.location.search) return;
+
+            if (!dialog || !window.bootstrap?.Modal) return;
+
+            event.preventDefault();
+            pendingUrl = destination.href;
+            window.bootstrap.Modal.getOrCreateInstance(dialog).show();
+        });
+
+        dialog?.querySelector("[data-dwr-discard]")?.addEventListener("click", function () {
+            if (!pendingUrl) return;
+            leaving = true;
+            window.location.assign(pendingUrl);
+        });
     });
 })();

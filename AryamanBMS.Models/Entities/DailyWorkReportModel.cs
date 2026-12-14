@@ -34,6 +34,28 @@ namespace AryamanBMS.Models
 
         public bool IsActive { get; set; } = true;
 
+        [StringLength(30)]
+        public string? EditWorkflowStatus { get; set; }
+
+        [StringLength(500)]
+        public string? UnlockRequestReason { get; set; }
+
+        public DateTime? EditWorkflowChangedOn { get; set; }
+
+        [StringLength(450)]
+        public string? EditWorkflowChangedByUserId { get; set; }
+
+        [ConcurrencyCheck]
+        public int EditWorkflowVersion { get; set; }
+
+        public string GetEditStatus(DateTime today)
+        {
+            return EditWorkflowStatus ?? (ReportDate.Date < today.Date ? "Locked" : "Editable");
+        }
+
+        public bool CanEmployeeEdit(DateTime today) =>
+            IsActive && GetEditStatus(today) is "Editable" or "Unlocked";
+
         // Navigation
         [ForeignKey(nameof(EmployeeId))]
         [ValidateNever]

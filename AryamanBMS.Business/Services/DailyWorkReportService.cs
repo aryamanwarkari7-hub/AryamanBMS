@@ -1,7 +1,7 @@
 using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
-
+using Microsoft.EntityFrameworkCore;
 namespace AryamanBMS.Business.Services
 {
     public class DailyWorkReportService : IDailyWorkReportService
@@ -57,7 +57,7 @@ namespace AryamanBMS.Business.Services
             bool Success,
             string? Error,
             DailyWorkReportModel? Report
-        )> SaveReportAsync(DailyWorkReportModel model, string currentUserId)
+        )> SaveReportAsync(DailyWorkReportModel model, string currentUserId, bool submitForReview = false)
         {
             if (model.EmployeeId <= 0)
             {
@@ -133,8 +133,16 @@ namespace AryamanBMS.Business.Services
             if (model.DailyWorkReportId > 0)
             {
                 model.UpdatedOn = DateTime.Now;
-                var updated = await _reportRepository.UpdateAsync(model);
-                return (true, null, updated);
+                try
+                {
+                    var updated = await _reportRepository.UpdateAsync(
+                        model, submitForReview ? currentUserId : null);
+                    return (true, null, updated);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    return (false, "The report changed while you were editing it. Reload it before saving again.", null);
+                }
             }
             else
             {
@@ -143,6 +151,62 @@ namespace AryamanBMS.Business.Services
                 var created = await _reportRepository.CreateAsync(model);
                 return (true, null, created);
             }
+        }
+
+        public async Task<(bool Success, string? Error)> ChangeEditWorkflowAsync(
+            int reportId,
+            int expectedVersion,
+            string action,
+            string actorUserId,
+            int? actorEmployeeId,
+            bool isAdmin,
+            string? reason = null)
+        {
+            var report = await _reportRepository.GetByIdAsync(reportId, asNoTracking: true);
+            if (report == null || !report.IsActive)
+            {
+                return (false, "Daily Work Report not found.");
+            }
+
+            bool isUnlockRequest = action == "RequestUnlock";
+            if (string.IsNullOrWhiteSpace(actorUserId) ||
+                (isUnlockRequest ? actorEmployeeId != report.EmployeeId : !isAdmin))
+            {
+                return (false, "You do not have permission to change this report's edit status.");
+            }
+
+            if (report.EditWorkflowVersion != expectedVersion)
+            {
+                return (false, "The report status changed. Reload the report and try again.");
+            }
+
+            string currentStatus = report.GetEditStatus(DateTime.Today);
+            string? newStatus = (action, currentStatus) switch
+            {
+                ("RequestUnlock", "Locked") => "UnlockRequested",
+                ("Unlock", "UnlockRequested") => "Unlocked",
+                ("Lock", "InReview") => "Locked",
+                ("ReturnForChanges", "InReview") => "Unlocked",
+                _ => null
+            };
+
+            if (newStatus == null)
+            {
+                return (false, "This action is unavailable for the report's current status.");
+            }
+
+            string? requestReason = isUnlockRequest ? reason?.Trim() : report.UnlockRequestReason;
+            if (isUnlockRequest && (string.IsNullOrEmpty(requestReason) || requestReason.Length > 500))
+            {
+                return (false, "Enter an unlock reason of up to 500 characters.");
+            }
+
+            bool updated = await _reportRepository.UpdateEditWorkflowAsync(
+                reportId, expectedVersion, newStatus, requestReason, actorUserId);
+
+            return updated
+                ? (true, null)
+                : (false, "The report status changed. Reload the report and try again.");
         }
 
         public async Task<bool> DeleteReportAsync(int id, string currentUserId, bool isAdmin)

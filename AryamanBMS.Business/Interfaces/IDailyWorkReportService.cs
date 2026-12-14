@@ -23,8 +23,18 @@ namespace AryamanBMS.Business.Interfaces
         );
         Task<(bool Success, string? Error, DailyWorkReportModel? Report)> SaveReportAsync(
             DailyWorkReportModel model,
-            string currentUserId
+            string currentUserId,
+            bool submitForReview = false
         );
         Task<bool> DeleteReportAsync(int id, string currentUserId, bool isAdmin);
+
+        Task<(bool Success, string? Error)> ChangeEditWorkflowAsync(
+    int reportId,
+    int expectedVersion,
+    string action,
+    string actorUserId,
+    int? actorEmployeeId,
+    bool isAdmin,
+    string? reason = null);
     }
 }

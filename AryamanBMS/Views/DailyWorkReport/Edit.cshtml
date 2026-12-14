@@ -26,6 +26,7 @@
     }
 
     <input type="hidden" asp-for="DailyWorkReportId" />
+    <input type="hidden" asp-for="EditWorkflowVersion" />
     <input type="hidden" asp-for="EmployeeId" />
 
     <!-- CARD 1: Report Meta & Date Information -->
@@ -73,7 +74,7 @@
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="ReportDate" class="form-label">Report Date</label>
-                    <input type="date" asp-for="ReportDate" class="app-input" id="reportDateInput" required />
+                    <input type="date" asp-for="ReportDate" class="app-input" id="reportDateInput" readonly="@(ViewBag.EditReportDateReadOnly == true)" required />
                     <span asp-validation-for="ReportDate" class="validation-message"></span>
                 </div>
                 <div class="col-md-6">
@@ -286,12 +287,20 @@
                     Cancel
                 </a>
                 <button type="submit" class="btn-app btn-primary-app">
-                    <i class="bi bi-check-circle"></i> Update Daily Work Report
+                    <i class="bi bi-check-circle"></i> Save
                 </button>
+                @if (ViewBag.CanSubmitForReview == true)
+                {
+                    <button type="submit" name="submitForReview" value="true" class="btn-app btn-secondary-app">
+                        Submit for Review
+                    </button>
+                }
             </div>
         </div>
     </div>
 </form>
+
+<partial name="_UnsavedReportDialog" />
 
 <div class="modal fade" id="dwrExcelPasteModal" tabindex="-1" aria-labelledby="dwrExcelPasteModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
