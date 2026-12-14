@@ -511,7 +511,11 @@ namespace AryamanBMS.Controllers
                 leaveApplication.HalfDaySession = null;
             }
 
-            leaveApplication.NumberOfDays = await CalculateLeaveDaysAsync(leaveApplication);
+            var requestedDates = (await GetLeaveWorkingDatesAsync(leaveApplication)).ToHashSet();
+
+            leaveApplication.NumberOfDays = requestedDates.Count == 0
+                ? 0m
+                : leaveApplication.IsHalfDay ? 0.5m : requestedDates.Count;
 
             if (leaveApplication.FromDate > leaveApplication.ToDate)
             {
@@ -531,23 +535,25 @@ namespace AryamanBMS.Controllers
             }
 
             var overlappingLeaves = await _leaveApplicationRepository
-                .LeaveApplications.AsNoTracking()
-                .Where(x =>
-                    x.EmployeeId == leaveApplication.EmployeeId
-                    && x.Status != "Rejected"
-                    && x.Status != "Cancelled"
-                    && leaveApplication.FromDate <= x.ToDate
-                    && leaveApplication.ToDate >= x.FromDate
-                )
-                .ToListAsync();
+       .LeaveApplications.AsNoTracking()
+       .Include(x => x.LeaveDays)
+       .Where(x =>
+           x.EmployeeId == leaveApplication.EmployeeId
+           && x.Status != "Rejected"
+           && x.Status != "Cancelled"
+           && leaveApplication.FromDate <= x.ToDate
+           && leaveApplication.ToDate >= x.FromDate
+       )
+       .ToListAsync();
 
-            bool overlappingLeaveExists = overlappingLeaves.Any(x =>
-                IsLeaveOverlap(x, leaveApplication)
-            );
+            var conflictingLeave = overlappingLeaves.FirstOrDefault(existing =>
+                IsLeaveOverlap(existing, leaveApplication, requestedDates));
 
-            if (overlappingLeaveExists)
+            if (conflictingLeave != null)
             {
-                ModelState.AddModelError("", "Leave already exists for the selected date range.");
+                ModelState.AddModelError(
+                    string.Empty,
+                    $"Leave application {conflictingLeave.ApplicationNumber} already covers part of the selected date range.");
             }
 
             var selectedLeaveType = await _leaveTypeRepository
@@ -2671,10 +2677,31 @@ namespace AryamanBMS.Controllers
         // }
 
         private static bool IsLeaveOverlap(
-            LeaveApplicationModel existingLeave,
-            LeaveApplicationModel newLeave
-        )
+    LeaveApplicationModel existingLeave,
+    LeaveApplicationModel newLeave,
+    IReadOnlySet<DateTime> requestedDates)
         {
+
+            if (requestedDates.Count == 0)
+            {
+                return false;
+            }
+
+            if (existingLeave.LeaveDays.Count > 0)
+            {
+                return existingLeave.LeaveDays.Any(day =>
+                    requestedDates.Contains(day.LeaveDate.Date)
+                    && day.Status is ("Active" or "CancellationRequested")
+                    && (
+                        !newLeave.IsHalfDay
+                        || day.DayValue != 0.5m
+                        || string.IsNullOrWhiteSpace(day.HalfDaySession)
+                        || string.Equals(
+                            day.HalfDaySession,
+                            newLeave.HalfDaySession,
+                            StringComparison.OrdinalIgnoreCase)
+                    ));
+            }
             bool dateRangesOverlap =
                 newLeave.FromDate.Date <= existingLeave.ToDate.Date
                 && newLeave.ToDate.Date >= existingLeave.FromDate.Date;
