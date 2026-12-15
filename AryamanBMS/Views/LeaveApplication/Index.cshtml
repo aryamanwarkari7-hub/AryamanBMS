@@ -1,5 +1,27 @@
 @model PagedListViewModel<LeaveApplicationModel>
 
+@section Styles {
+    <style>
+        @@media (max-width: 576px) {
+            .leave-filter-actions {
+                position: relative;
+                width: 100%;
+            }
+
+            .leave-filter-actions > .dropdown {
+                position: static;
+            }
+
+            .leave-filter-actions .filter-popover-menu {
+                inset: calc(100% + 0.25rem) 0 auto !important;
+                transform: none !important;
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+}
+
 @{
     bool isAdminOrHr = User.IsInRole("Admin") || User.IsInRole("HR");
     bool isMaster = User.IsInRole("Master");
@@ -23,6 +45,41 @@
 
     LeaveDashboardSummary? leaveOverview =
         ViewBag.LeaveOverview as LeaveDashboardSummary;
+
+    var advancedFilterNames = new[]
+    {
+        "cancellationStatus", "leaveTypeId", "isHalfDay",
+        "leaveFrom", "leaveTo", "appliedFrom", "appliedTo"
+    };
+    var advancedFilters = ViewBag.AdvancedFilters as Dictionary<string, string?>
+        ?? advancedFilterNames.ToDictionary(
+            name => name,
+            name => (string?)Context.Request.Query[name].ToString());
+
+    var filterLeaveTypes = ViewBag.FilterLeaveTypes as IEnumerable<AryamanBMS.Models.LeaveTypeModel>
+        ?? Array.Empty<AryamanBMS.Models.LeaveTypeModel>();
+
+    var cancellationFilter = advancedFilters.GetValueOrDefault("cancellationStatus");
+    var leaveTypeFilter = advancedFilters.GetValueOrDefault("leaveTypeId");
+    var durationFilter = advancedFilters.GetValueOrDefault("isHalfDay");
+
+var dateFields = new[]
+{
+    (Name: "leaveFrom", Label: "Leave From"),
+    (Name: "leaveTo", Label: "Leave To"),
+    (Name: "appliedFrom", Label: "Applied From"),
+    (Name: "appliedTo", Label: "Applied To")
+};
+
+    var advancedFilterCount = advancedFilters.Values.Count(value => !string.IsNullOrEmpty(value));
+
+    foreach (var (name, value) in advancedFilters)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            Model.Pagination.RouteValues[name] = value;
+        }
+    }
 }
 
 <div class="workspace-shell">
@@ -136,9 +193,16 @@
 }
 
 
-<div class="app-card mb-3">
+<div class="app-card mb-3 filter-popover-card">
 
     <div class="card-body">
+
+        @if (ViewBag.FilterError is string filterError)
+{
+    <div class="alert alert-warning mb-3" role="alert">
+        @filterError
+    </div>
+}
 
         <form asp-action="Index" method="get">
 
@@ -192,22 +256,85 @@
 
                 </select>
 
-                <select name="sortBy" class="app-select">
-                    <option value="AppliedOn" selected="@(ViewBag.SortBy == "AppliedOn")">Applied On</option>
-                    <option value="ApplicationNumber" selected="@(ViewBag.SortBy == "ApplicationNumber")">Application No
-                    </option>
-                    <option value="Employee" selected="@(ViewBag.SortBy == "Employee")">Employee</option>
-                    <option value="LeaveType" selected="@(ViewBag.SortBy == "LeaveType")">Leave Type</option>
-                    <option value="FromDate" selected="@(ViewBag.SortBy == "FromDate")">From Date</option>
-                    <option value="Status" selected="@(ViewBag.SortBy == "Status")">Status</option>
-                </select>
+                <div class="filter-form-actions leave-filter-actions">
+                    <div class="dropdown">
+                        <button id="leaveMoreFilters" type="button"
+                                class="btn-app btn-secondary-app dropdown-toggle"
+                                data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                data-bs-boundary="viewport" aria-expanded="false">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                            More Filters@(advancedFilterCount > 0 ? $" ({advancedFilterCount})" : "")
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end filter-popover-menu"
+                             aria-labelledby="leaveMoreFilters">
+                            <div class="filter-form-grid">
+                                <div class="form-group">
+                                    <label for="leaveCancellationStatus" class="form-label">Cancellation Status</label>
+                                    <select id="leaveCancellationStatus" name="cancellationStatus" class="app-select">
+                                        <option value="">All Cancellation Statuses</option>
+                                        <option value="None" selected="@(cancellationFilter == "None")">No Cancellation</option>
+                                        <option value="Pending" selected="@(cancellationFilter == "Pending")">Cancellation Requested</option>
+                                        <option value="Approved" selected="@(cancellationFilter == "Approved")">Cancellation Approved</option>
+                                        <option value="Rejected" selected="@(cancellationFilter == "Rejected")">Cancellation Rejected</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="filterLeaveTypeId" class="form-label">Leave Type</label>
+                                    <select id="filterLeaveTypeId" name="leaveTypeId" class="app-select">
+                                        <option value="">All Leave Types</option>
+                                        @if (leaveTypeFilter != null && leaveTypeFilter.Length > 0 &&
+                                             !filterLeaveTypes.Any(type => type.Id.ToString() == leaveTypeFilter))
+                                        {
+                                            <option value="@leaveTypeFilter" selected>Selected Leave Type</option>
+                                        }
+                                        @foreach (var leaveType in filterLeaveTypes)
+                                        {
+                                            <option value="@leaveType.Id" selected="@(leaveTypeFilter == leaveType.Id.ToString())">
+                                                @leaveType.LeaveName
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="leaveDurationFilter" class="form-label">Duration</label>
+                                    <select id="leaveDurationFilter" name="isHalfDay" class="app-select">
+                                        <option value="">All Durations</option>
+                                        <option value="false" selected="@(durationFilter == "false")">Full Day</option>
+                                        <option value="true" selected="@(durationFilter == "true")">Half Day</option>
+                                    </select>
+                                </div>
 
-                <select name="sortOrder" class="app-select">
-                    <option value="desc" selected="@(ViewBag.SortOrder == "desc")">Descending</option>
-                    <option value="asc" selected="@(ViewBag.SortOrder == "asc")">Ascending</option>
-                </select>
+                                @foreach (var field in dateFields)
+                                {
+                                    <div class="form-group">
+                                        <label for="@field.Name" class="form-label">@field.Label</label>
+                                        <input id="@field.Name" name="@field.Name" type="date" class="app-input"
+                                               value="@advancedFilters.GetValueOrDefault(field.Name)" />
+                                    </div>
+                                }
 
-                <div class="filter-form-actions">
+                                <div class="form-group">
+                                    <label for="leaveSortBy" class="form-label">Sort By</label>
+                                    <select id="leaveSortBy" name="sortBy" class="app-select">
+                                        <option value="AppliedOn" selected="@(ViewBag.SortBy == "AppliedOn")">Applied On</option>
+                                        <option value="ApplicationNumber" selected="@(ViewBag.SortBy == "ApplicationNumber")">Application Number</option>
+                                        <option value="Employee" selected="@(ViewBag.SortBy == "Employee")">Employee Name</option>
+                                        <option value="LeaveType" selected="@(ViewBag.SortBy == "LeaveType")">Leave Type</option>
+                                        <option value="FromDate" selected="@(ViewBag.SortBy == "FromDate")">Leave Start Date</option>
+                                        <option value="Status" selected="@(ViewBag.SortBy == "Status")">Application Status</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="leaveSortOrder" class="form-label">Order</label>
+                                    <select id="leaveSortOrder" name="sortOrder" class="app-select">
+                                        <option value="desc" selected="@(ViewBag.SortOrder == "desc")">Descending</option>
+                                        <option value="asc" selected="@(ViewBag.SortOrder == "asc")">Ascending</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn-app btn-primary-app">
                         <i class="bi bi-search"></i>
                         Search
@@ -254,7 +381,8 @@
         }
         else
         {
-            <div class="table-responsive app-table-scroll" tabindex="0" role="region" aria-label="Leave applications">
+            <div class="table-responsive app-table-scroll" style="isolation: isolate;"
+                 tabindex="0" role="region" aria-label="Leave applications">
 
                 <table class="app-table">
 

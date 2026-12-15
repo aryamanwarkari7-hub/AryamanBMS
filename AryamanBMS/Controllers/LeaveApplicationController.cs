@@ -77,7 +77,14 @@ namespace AryamanBMS.Controllers
             string sortOrder = "desc",
             int page = 1,
             bool mine = false,
-            string? dashboardFilter = null
+            string? dashboardFilter = null,
+string? cancellationStatus = null,
+int? leaveTypeId = null,
+bool? isHalfDay = null,
+DateTime? leaveFrom = null,
+DateTime? leaveTo = null,
+DateTime? appliedFrom = null,
+DateTime? appliedTo = null
         )
         {
             const int pageSize = 10;
@@ -217,6 +224,80 @@ namespace AryamanBMS.Controllers
             if (!string.IsNullOrWhiteSpace(status) && status != "All")
             {
                 query = query.Where(x => x.Status == status);
+            }
+
+            cancellationStatus = cancellationStatus switch
+            {
+                "None" or "Pending" or "Approved" or "Rejected" => cancellationStatus,
+                _ => null
+            };
+
+            query = cancellationStatus switch
+            {
+                "None" => query.Where(x =>
+                    (x.CancellationStatus == null || x.CancellationStatus == "")
+                    && !x.LeaveDays.Any(day =>
+                        day.Status == "CancellationRequested"
+                        || (day.Status == "Cancelled"
+                            && day.CancellationRequestedOn != null
+                            && day.CancellationReviewedOn != null))),
+
+                "Pending" => query.Where(x =>
+                    x.CancellationStatus == "Pending"
+                    || x.LeaveDays.Any(day => day.Status == "CancellationRequested")),
+
+                "Approved" => query.Where(x =>
+                    x.CancellationStatus == "Approved"
+                    || x.LeaveDays.Any(day =>
+                        day.Status == "Cancelled"
+                        && day.CancellationRequestedOn != null
+                        && day.CancellationReviewedOn != null)),
+
+                "Rejected" => query.Where(x => x.CancellationStatus == "Rejected"),
+
+                _ => query
+            };
+
+            if (leaveTypeId.HasValue)
+            {
+                query = query.Where(x => x.LeaveTypeId == leaveTypeId.Value);
+            }
+
+            if (isHalfDay.HasValue)
+            {
+                query = query.Where(x => x.IsHalfDay == isHalfDay.Value);
+            }
+
+            if (leaveFrom?.Date > leaveTo?.Date || appliedFrom?.Date > appliedTo?.Date)
+            {
+                ViewBag.FilterError = "The From date must be on or before the To date in each date range.";
+                query = query.Where(x => false);
+            }
+            else
+            {
+                if (leaveFrom is DateTime firstLeaveDate)
+                {
+                    var start = firstLeaveDate.Date;
+                    query = query.Where(x => x.ToDate >= start);
+                }
+
+                if (leaveTo is DateTime lastLeaveDate)
+                {
+                    var end = lastLeaveDate.Date;
+                    query = query.Where(x => x.FromDate.Date <= end);
+                }
+
+                if (appliedFrom is DateTime firstAppliedDate)
+                {
+                    var start = firstAppliedDate.Date;
+                    query = query.Where(x => x.AppliedOn >= start);
+                }
+
+                if (appliedTo is DateTime lastAppliedDate)
+                {
+                    var end = lastAppliedDate.Date;
+                    query = query.Where(x => x.AppliedOn.Date <= end);
+                }
             }
 
             string? dashboardFilterLabel = dashboardFilter switch
