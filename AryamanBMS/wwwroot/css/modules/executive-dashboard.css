@@ -194,10 +194,7 @@
 
 /* Match KPI ring center & track to --page-bg inside chart panels */
 .exec-dashboard-shell .dashboard-chart-panel .dashboard-kpi-ring {
-  background: conic-gradient(
-    var(--success-color) calc(var(--value) * 1%),
-    var(--table-th-bg) 0
-  );
+  background: conic-gradient(var(--success-color) calc(var(--value) * 1%), var(--table-th-bg) 0);
 }
 
 .exec-dashboard-shell .dashboard-chart-panel .dashboard-kpi-ring > div {
@@ -640,9 +637,7 @@
 }
 
 .exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill[aria-current="page"],
-.exec-hub-bar
-  .dashboard-hub-nav
-  .dashboard-hub-pill[aria-current="page"]:hover {
+.exec-hub-bar .dashboard-hub-nav .dashboard-hub-pill[aria-current="page"]:hover {
   background: var(--primary-color);
   border-color: var(--primary-color);
   color: #fff;
@@ -769,5 +764,69 @@
   .exec-pipeline-legend,
   .exec-watchlist-cards {
     grid-template-columns: 1fr;
+  }
+
+  .dashboard-donut-wrap > .exec-status-cards {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .exec-status-cards > .exec-ageing-item {
+    min-height: 60px;
+    padding: 8px 6px;
+  }
+}
+
+.exec-hub-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.exec-hub-arrow {
+  display: none;
+}
+
+@media (max-width: 576px) {
+  .exec-hub-back {
+    flex: 0 0 34px;
+    /* padding-inline: 0; */
+  }
+
+  .exec-hub-back span {
+    display: none;
+  }
+
+  .exec-hub-track {
+    align-items: center;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .exec-hub-track > .dashboard-hub-nav {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .exec-hub-track.has-overflow > .exec-hub-arrow {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    align-self: auto;
+    min-height: 20px;
+    margin: 0.2rem;
+    padding: 0;
+    border: 1px solid var(--border-muted);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--primary-color);
+  }
+
+  .exec-hub-track > .exec-hub-arrow:disabled {
+    visibility: hidden;
   }
 }

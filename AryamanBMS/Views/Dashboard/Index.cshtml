@@ -80,212 +80,207 @@ Model.Finance.AssetBookValue)));
     @{
         string activeTab = Model.ActiveTab;
     }
-    
+
     <div class="exec-hub-bar">
         @if (activeTab != "all")
         {
             <button type="button" class="dashboard-hub-pill exec-hub-back"
                     onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href = '@Url.Action("Index", "Dashboard")'; }"
-                    title="Back to previous view">
+                    title="Back to previous view" aria-label="Back to previous view">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 <span>Back</span>
             </button>
         }
-        <nav class="dashboard-hub-nav" aria-label="Module dashboards">
 
-        
-        
-            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="all" class="dashboard-hub-pill"
-               aria-current="@(activeTab == "all" ? "page" : null)">
-                <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
-                <span>All</span>
-            </a>
+        <div class="exec-hub-track" data-exec-hub-track>
+            <button type="button" class="exec-hub-arrow" data-hub-prev aria-label="Scroll to previous dashboard tab"
+                    disabled>
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+            <nav class="dashboard-hub-nav" aria-label="Module dashboards">
 
-            @if (!isMaster)
-            {
-                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="employees" class="dashboard-hub-pill"
-                   aria-current="@(activeTab == "employees" ? "page" : null)">
-                    <i class="bi bi-people" aria-hidden="true"></i>
-                    <span>Employees</span>
+
+
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="all" class="dashboard-hub-pill"
+                   aria-current="@(activeTab == "all" ? "page" : null)">
+                    <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                    <span>All</span>
                 </a>
-            }
 
-            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance" class="dashboard-hub-pill"
-               aria-current="@(activeTab == "attendance" ? "page" : null)">
-                <i class="bi bi-calendar-check" aria-hidden="true"></i>
-                <span>Attendance</span>
-            </a>
+                @if (!isMaster)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="employees" class="dashboard-hub-pill"
+                       aria-current="@(activeTab == "employees" ? "page" : null)">
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                        <span>Employees</span>
+                    </a>
+                }
 
-            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="leaves" class="dashboard-hub-pill"
-               aria-current="@(activeTab == "leaves" ? "page" : null)">
-                <i class="bi bi-calendar2-minus" aria-hidden="true"></i>
-                <span>Leaves</span>
-            </a>
-
-            @if (!isMaster)
-            {
-                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="salary" class="dashboard-hub-pill"
-                   aria-current="@(activeTab == "salary" ? "page" : null)">
-                    <i class="bi bi-cash-stack" aria-hidden="true"></i>
-                    <span>Salary</span>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance" class="dashboard-hub-pill"
+                   aria-current="@(activeTab == "attendance" ? "page" : null)">
+                    <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                    <span>Attendance</span>
                 </a>
-            }
 
-            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="projects" class="dashboard-hub-pill"
-               aria-current="@(activeTab == "projects" ? "page" : null)">
-                <i class="bi bi-kanban" aria-hidden="true"></i>
-                <span>Projects</span>
-            </a>
-
-            <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="finance" class="dashboard-hub-pill"
-               aria-current="@(activeTab == "finance" ? "page" : null)">
-                <i class="bi bi-bank" aria-hidden="true"></i>
-                <span>Accounts &amp; Finance</span>
-            </a>
-
-            @if (!isMaster)
-            {
-                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst" class="dashboard-hub-pill"
-                   aria-current="@(activeTab == "gst" ? "page" : null)">
-                    <i class="bi bi-receipt" aria-hidden="true"></i>
-                    <span>GST</span>
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="leaves" class="dashboard-hub-pill"
+                   aria-current="@(activeTab == "leaves" ? "page" : null)">
+                    <i class="bi bi-calendar2-minus" aria-hidden="true"></i>
+                    <span>Leaves</span>
                 </a>
-            }
-        </nav>
+
+                @if (!isMaster)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="salary" class="dashboard-hub-pill"
+                       aria-current="@(activeTab == "salary" ? "page" : null)">
+                        <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                        <span>Salary</span>
+                    </a>
+                }
+
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="projects" class="dashboard-hub-pill"
+                   aria-current="@(activeTab == "projects" ? "page" : null)">
+                    <i class="bi bi-kanban" aria-hidden="true"></i>
+                    <span>Projects</span>
+                </a>
+
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="finance" class="dashboard-hub-pill"
+                   aria-current="@(activeTab == "finance" ? "page" : null)">
+                    <i class="bi bi-bank" aria-hidden="true"></i>
+                    <span>Accounts &amp; Finance</span>
+                </a>
+
+                @if (!isMaster)
+                {
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="gst" class="dashboard-hub-pill"
+                       aria-current="@(activeTab == "gst" ? "page" : null)">
+                        <i class="bi bi-receipt" aria-hidden="true"></i>
+                        <span>GST</span>
+                    </a>
+                }
+            </nav>
+
+            <button type="button" class="exec-hub-arrow" data-hub-next aria-label="Scroll to next dashboard tab"
+                    disabled>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+        </div>
+
     </div>
 
     @if (activeTab == "all")
     {
         <!-- Executive Pulse Strip -->
         <section class="dashboard-pulse-grid" aria-label="Executive dashboard summary">
-    <article class="app-card dashboard-pulse-card">
-        @{
-            int unmarkedToday = Math.Max(
-                0,
-                Model.Hr.ActiveEmployees
-                    - Model.Hr.PresentToday
-                    - Model.Hr.OnLeaveToday
-                    - Model.Hr.AbsentToday
-            );
-        }
-
-        <div class="dashboard-pulse-label">Today's Attendance</div>
-        <div class="dashboard-pulse-value">@Model.Hr.PresentToday Present</div>
-
-        <div class="dashboard-segmented-bar"
-     role="img"
-     aria-label="Present @Model.Hr.PresentToday, on leave @Model.Hr.OnLeaveToday, absent @Model.Hr.AbsentToday, unmarked @unmarkedToday">
-    <span class="dashboard-segmented-fill bucket-success"
-          style="width:@P(presentPctToday)%"
-          title="Present @Model.Hr.PresentToday"></span>
-    <span class="dashboard-segmented-fill bucket-warning"
-          style="width:@P(leavePctToday)%"
-          title="On leave @Model.Hr.OnLeaveToday"></span>
-    <span class="dashboard-segmented-fill bucket-danger"
-          style="width:@P(absentPctToday)%"
-          title="Absent @Model.Hr.AbsentToday"></span>
-</div>
-
-        <div class="dashboard-pulse-pills">
-            <a asp-controller="Dashboard"
-               asp-action="Index"
-               asp-route-tab="attendance"
-               class="dashboard-pulse-pill @(unmarkedToday > 0 ? "pill-warning" : "")">
-                @if (unmarkedToday > 0)
-                {
-                    <strong>@unmarkedToday</strong><span>Unmarked</span>
+            <article class="app-card dashboard-pulse-card">
+                @{
+                    int unmarkedToday = Math.Max(
+                        0,
+                        Model.Hr.ActiveEmployees
+                            - Model.Hr.PresentToday
+                            - Model.Hr.OnLeaveToday
+                            - Model.Hr.AbsentToday
+                    );
                 }
-                else
-                {
-                    <span>View attendance</span>
-                }
-            </a>
-        </div>
-    </article>
 
-    <article class="app-card dashboard-pulse-card">
-        <div class="dashboard-pulse-label">Approvals Queue</div>
-        <div class="dashboard-pulse-value">@Model.PendingApprovals Pending</div>
+                <div class="dashboard-pulse-label">Today's Attendance</div>
+                <div class="dashboard-pulse-value">@Model.Hr.PresentToday Present</div>
 
-        <div class="dashboard-chip-links">
-            @if (Model.Hr.PendingLeaveApplications > 0)
-            {
-                <a asp-controller="LeaveApplication"
-                   asp-action="Index"
-                   asp-route-dashboardFilter="pending"
-                   class="dashboard-mini-chip">
-                    @Model.Hr.PendingLeaveApplications leave requests
-                </a>
-            }
+                <div class="dashboard-segmented-bar" role="img"
+                     aria-label="Present @Model.Hr.PresentToday, on leave @Model.Hr.OnLeaveToday, absent @Model.Hr.AbsentToday, unmarked @unmarkedToday">
+                    <span class="dashboard-segmented-fill bucket-success" style="width:@P(presentPctToday)%"
+                          title="Present @Model.Hr.PresentToday"></span>
+                    <span class="dashboard-segmented-fill bucket-warning" style="width:@P(leavePctToday)%"
+                          title="On leave @Model.Hr.OnLeaveToday"></span>
+                    <span class="dashboard-segmented-fill bucket-danger" style="width:@P(absentPctToday)%"
+                          title="Absent @Model.Hr.AbsentToday"></span>
+                </div>
 
-            @if (Model.Hr.PendingCompOffRequests > 0)
-            {
-                <a asp-controller="CompOffCredit"
-                   asp-action="Index"
-                   asp-route-dashboardFilter="pending"
-                   class="dashboard-mini-chip">
-                    @Model.Hr.PendingCompOffRequests comp-off requests
-                </a>
-            }
+                <div class="dashboard-pulse-pills">
+                    <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="attendance"
+                       class="dashboard-pulse-pill @(unmarkedToday > 0 ? "pill-warning" : "")">
+                        @if (unmarkedToday > 0)
+                        {
+                            <strong>@unmarkedToday</strong><span>Unmarked</span>
+                        }
+                        else
+                        {
+                            <span>View attendance</span>
+                        }
+                    </a>
+                </div>
+            </article>
 
-            @if (Model.Finance.PendingExpenseVouchers > 0)
-            {
-                <a asp-controller="ExpenseVoucher"
-                   asp-action="Index"
-                   asp-route-dashboardFilter="pending"
-                   class="dashboard-mini-chip">
-                    @Model.Finance.PendingExpenseVouchers expense claims
-                </a>
-            }
-        </div>
-    </article>
+            <article class="app-card dashboard-pulse-card">
+                <div class="dashboard-pulse-label">Approvals Queue</div>
+                <div class="dashboard-pulse-value">@Model.PendingApprovals Pending</div>
 
-    <article class="app-card dashboard-pulse-card">
-        <div class="dashboard-pulse-label">Delivery Health</div>
-        <div class="dashboard-pulse-value">@Model.Projects.OpenTasks Open Tasks</div>
+                <div class="dashboard-chip-links">
+                    @if (Model.Hr.PendingLeaveApplications > 0)
+                    {
+                        <a asp-controller="LeaveApplication" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-mini-chip">
+                            @Model.Hr.PendingLeaveApplications leave requests
+                        </a>
+                    }
 
-        <div class="dashboard-pulse-pills">
-            @if (Model.Projects.OverdueTasks > 0)
-            {
-                <a asp-controller="ProjectTask"
-                   asp-action="Index"
-                   asp-route-dashboardFilter="overdue"
-                   class="dashboard-pulse-pill pill-danger">
-                    <strong>@Model.Projects.OverdueTasks</strong> Overdue
-                </a>
-            }
-            else
-            {
-                <a asp-controller="Dashboard"
-                   asp-action="Index"
-                   asp-route-tab="projects"
-                   class="dashboard-pulse-pill">
-                    View projects
-                </a>
-            }
-        </div>
-    </article>
+                    @if (Model.Hr.PendingCompOffRequests > 0)
+                    {
+                        <a asp-controller="CompOffCredit" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-mini-chip">
+                            @Model.Hr.PendingCompOffRequests comp-off requests
+                        </a>
+                    }
 
-    <article class="app-card dashboard-pulse-card">
-        <div class="dashboard-pulse-label">Collected This Month</div>
-        <div class="dashboard-pulse-value">₹@Model.Finance.CollectionThisMonth.ToString("N0")</div>
+                    @if (Model.Finance.PendingExpenseVouchers > 0)
+                    {
+                        <a asp-controller="ExpenseVoucher" asp-action="Index" asp-route-dashboardFilter="pending"
+                           class="dashboard-mini-chip">
+                            @Model.Finance.PendingExpenseVouchers expense claims
+                        </a>
+                    }
+                </div>
+            </article>
 
-        <div class="dashboard-pulse-pills">
-            <a asp-controller="Receivables"
-               asp-action="Ageing"
-               class="dashboard-pulse-pill @(Model.Finance.OverdueReceivables > 0 ? "pill-danger" : "")">
-                @if (Model.Finance.OverdueReceivables > 0)
-                {
-                    <strong>₹@Model.Finance.OverdueReceivables.ToString("N0")</strong><span>Overdue</span>
-                }
-                else
-                {
-                    <span>View receivables</span>
-                }
-            </a>
-        </div>
-    </article>
-</section>
+            <article class="app-card dashboard-pulse-card">
+                <div class="dashboard-pulse-label">Delivery Health</div>
+                <div class="dashboard-pulse-value">@Model.Projects.OpenTasks Open Tasks</div>
+
+                <div class="dashboard-pulse-pills">
+                    @if (Model.Projects.OverdueTasks > 0)
+                    {
+                        <a asp-controller="ProjectTask" asp-action="Index" asp-route-dashboardFilter="overdue"
+                           class="dashboard-pulse-pill pill-danger">
+                            <strong>@Model.Projects.OverdueTasks</strong> Overdue
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" asp-route-tab="projects" class="dashboard-pulse-pill">
+                            View projects
+                        </a>
+                    }
+                </div>
+            </article>
+
+            <article class="app-card dashboard-pulse-card">
+                <div class="dashboard-pulse-label">Collected This Month</div>
+                <div class="dashboard-pulse-value">₹@Model.Finance.CollectionThisMonth.ToString("N0")</div>
+
+                <div class="dashboard-pulse-pills">
+                    <a asp-controller="Receivables" asp-action="Ageing"
+                       class="dashboard-pulse-pill @(Model.Finance.OverdueReceivables > 0 ? "pill-danger" : "")">
+                        @if (Model.Finance.OverdueReceivables > 0)
+                        {
+                            <strong>₹@Model.Finance.OverdueReceivables.ToString("N0")</strong><span>Overdue</span>
+                        }
+                        else
+                        {
+                            <span>View receivables</span>
+                        }
+                    </a>
+                </div>
+            </article>
+        </section>
 
         <div class="main-dashboard-layout">
 
@@ -425,7 +420,7 @@ Model.Finance.AssetBookValue)));
                 </div>
 
                 <div class="card-body">
-                            
+
                     <div class="dashboard-metric-grid">
                         @if (!isMaster)
                         {
@@ -958,7 +953,7 @@ Model.Finance.AssetBookValue)));
             </section>
 
         </div>
-                    
+
 
     }
     else
@@ -1008,3 +1003,5 @@ Model.Finance.AssetBookValue)));
                 break;
         }
 </div>
+
+<script src="~/js/executive-dashboard-nav.js" asp-append-version="true"></script>
