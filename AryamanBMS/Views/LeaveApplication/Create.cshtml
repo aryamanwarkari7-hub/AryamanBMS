@@ -41,7 +41,8 @@
          data-pending="@((paidLeaveSnapshot?.PendingPaidLeaveReserved ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
          data-birthday="@((paidLeaveSnapshot?.BirthdayLeave.Available ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
          data-birthday-entitlement="@((paidLeaveSnapshot?.BirthdayLeave.Entitlement ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
-         data-comp-off="@availableCompOffDays.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+         data-comp-off="@availableCompOffDays.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+         data-paid-leave-eligible="@(isEligibleForPaidLeave ? "true" : "false")">
 
         @if (paidLeaveSnapshot != null)
         {
@@ -75,8 +76,9 @@
                         <div>
                             <span>Earned / Pool</span>
                             <strong>@((paidLeaveSnapshot.AccruedToDateEntitlement +
-                                                                                                                                                                                                                                                                                                                                                                                                                                                    paidLeaveSnapshot.CarryForwardDays).ToString("0.##"))</strong>
-                                <small>@(paidLeaveSnapshot.BalanceAsOfDate.HasValue ? $"Through {paidLeaveSnapshot.AccrualMonthLabel}" : "Till Date") (@paidLeaveSnapshot.AccruedToDateEntitlement.ToString("0.##") +
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    paidLeaveSnapshot.CarryForwardDays).ToString("0.##"))</strong>
+                                <small>@(paidLeaveSnapshot.BalanceAsOfDate.HasValue ? $"Through                        {paidLeaveSnapshot.AccrualMonthLabel}" : "Till Date")
+                                    (@paidLeaveSnapshot.AccruedToDateEntitlement.ToString("0.##") +
                                     @paidLeaveSnapshot.CarryForwardDays.ToString("0.##") CF)</small>
                                 </div>
 
@@ -89,7 +91,7 @@
 
                                 <!-- 4. Available (Current) -->
                                 <div>
-                                    <span>@(paidLeaveSnapshot.BalanceAsOfDate is DateTime balanceDate ? $"Available on {balanceDate:dd-MMM-yyyy}" : "Available (Current)")</span>
+                                    <span>@(paidLeaveSnapshot.BalanceAsOfDate is DateTime balanceDate ? $"Available on                        {balanceDate:dd-MMM-yyyy}" : "Available (Current)")</span>
                                     <strong class="text-primary"
                                             id="summaryAvailableCurrent">@paidLeaveSnapshot.CurrentBalance.ToString("0.##")</strong>
                                     <small id="summaryAvailableYearEnd">Year-End:
@@ -216,7 +218,7 @@
                             </div>
                         </div>
 
-        
+
                     }
 
                 </div>
@@ -241,7 +243,8 @@
 
                         @Html.AntiForgeryToken()
 
-                        <div asp-validation-summary="ModelOnly" class="validation-message mb-3">
+                        <div id="leave-application-errors" asp-validation-summary="All"
+                             class="validation-message mb-3" tabindex="-1">
                         </div>
 
                         <div class="form-grid-2">
@@ -426,8 +429,8 @@
 
                             readBalancePanel();
 
-                            
-                            
+
+
                             const halfDaySessionGroup = document.getElementById('halfDaySessionGroup');
 
                             function formatLeaveNum(num) {
@@ -484,9 +487,10 @@
                             function setSplitPreview(days) {
                                 let preview = document.getElementById('leaveSplitPreview');
                                 const previewText = document.getElementById('leaveSplitPreviewText');
-                                const isEligibleForPaidLeave = @(isEligibleForPaidLeave.ToString().ToLower());
+                                const isEligibleForPaidLeave =
+                                    document.getElementById('leave-balance-panel').dataset.paidLeaveEligible === 'true';
                                 const availableCompOffDays = baseCompOffAvailable;
-            
+
                                 if (!preview) {
                                     return;
                                 }
@@ -616,7 +620,7 @@
                                     previewText.appendChild(noteElement);
                                     return;
                                 }
-                
+
                                 if (isBirthdayLeave) {
                                     const paidDays = Math.min(days, baseBirthdayAvailable);
                                     const unpaidDays = Math.max(0, days - paidDays);
@@ -660,6 +664,7 @@
                             }
 
                             function updateEstimatedDays() {
+                                const estimateVersion = ++dayEstimateVersion;
                                 const isHalfDay = leaveDuration.value === 'true';
 
                                 halfDaySessionGroup.style.display = isHalfDay ? '' : 'none';
@@ -713,6 +718,9 @@
                                 fetch(url)
                                     .then(response => response.json())
                                     .then(data => {
+                                        if (estimateVersion !== dayEstimateVersion) {
+                                            return;
+                                        }
                                         const calendarStrip = document.getElementById('leaveCalendarStrip');
                                         const breakdownSummary = document.getElementById('dayBreakdownSummary');
 
@@ -736,13 +744,13 @@
                                                 const cardsHtml = data.days.map(d => {
                                                     let cssClass = d.status === 'Working' ? 'is-working' : (d.status === 'Holiday' ? 'is-holiday' : 'is-off');
                                                     return `
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="leave-day-card ${cssClass}" title="${d.reason}">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="day-name">${d.day}</div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="day-number">${d.date}</div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="day-month">${d.month}</div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="day-badge">${d.reason}</div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="leave-day-card ${cssClass}" title="${d.reason}">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-name">${d.day}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-number">${d.date}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-month">${d.month}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div class="day-badge">${d.reason}</div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `;
                                                 }).join('');
 
                                                 calendarStrip.innerHTML = cardsHtml;
@@ -759,6 +767,9 @@
                                         }
                                     })
                                     .catch(() => {
+                                        if (estimateVersion !== dayEstimateVersion) {
+                                            return;
+                                        }
                                         estimatedDays.textContent = '-';
                                         setSplitPreview(0);
                                         resetCalendarPreview();
@@ -771,11 +782,11 @@
                                     const modalStrip = document.getElementById('modalLeaveCalendarStrip');
 
                                     const emptyMsg = `
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <div class="leave-calendar-empty-state">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <i class="bi bi-calendar-event text-muted"></i>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <span>Select date range below to preview working days, week-offs, and holidays.</span>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    `;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            <div class="leave-calendar-empty-state">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <i class="bi bi-calendar-event text-muted"></i>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <span>Select date range below to preview working days, week-offs, and holidays.</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        `;
 
                                     if (breakdownSummary) breakdownSummary.textContent = 'Select date range below to preview daily breakdown';
                                     if (modalSummary) modalSummary.textContent = 'Daily breakdown of selected leave dates';
@@ -786,29 +797,18 @@
 
                             const employeeSelect = document.getElementById('employeeId');
 
-                            employeeSelect?.addEventListener('change', function () {
-                                const url = new URL(employeeSelect.dataset.loadUrl, window.location.origin);
-
-                                if (employeeSelect.value) {
-                                    url.searchParams.set('employeeId', employeeSelect.value);
-                                }
-
-                                if (fromDateInput.value) {
-                                    url.searchParams.set('fromDate', fromDateInput.value);
-                                }
-
-                                window.location.assign(url);
-                            });
 
                             let balanceRefreshRequest;
+                            let dayEstimateVersion = 0;
 
                             async function refreshBalanceAndEstimate() {
-                                if (!employeeSelect?.value) {
+                                if (!employeeSelect) {
                                     updateEstimatedDays();
                                     return;
                                 }
 
                                 balanceRefreshRequest?.abort();
+                                dayEstimateVersion++;
 
                                 const panel = document.getElementById('leave-balance-panel');
                                 const status = document.getElementById('leave-balance-refresh-status');
@@ -816,12 +816,23 @@
                                 const isHalfDay = leaveDuration.value === 'true';
                                 const end = isHalfDay ? start : toDateInput.value;
 
-                                panel.hidden = true;
+                                halfDaySessionGroup.style.display = isHalfDay ? '' : 'none';
+                                toDateInput.readOnly = isHalfDay;
 
-                                estimatedDays.textContent = '-';
+                                if (isHalfDay) {
+                                    toDateInput.value = start;
+                                }
 
-                                if (!start || !end || end < start
-                                    || (fromDateInput.max && end > fromDateInput.max)) {
+                                panel.classList.add('is-awaiting-balance');
+                                estimatedDays.textContent = '–';
+
+                                if (!employeeSelect.value) {
+                                    status.textContent = 'Select an employee to preview their leave balance.';
+                                    return;
+                                }
+
+                                if (!start || !end || end < start ||
+                                    (fromDateInput.max && end > fromDateInput.max)) {
                                     status.textContent = 'Select a valid past date range to preview the balance.';
                                     return;
                                 }
@@ -871,17 +882,35 @@
                                     updateEstimatedDays();
                                 } catch (error) {
                                     if (!request.signal.aborted) {
-                                        status.textContent = 'Could not refresh the balance. Change a date to try again.';
+                                        status.textContent = 'Could not refresh the balance. Change the employee or dates to try again.';
                                     }
                                 }
                             }
 
+                            employeeSelect?.addEventListener('change', refreshBalanceAndEstimate);
                             fromDateInput.addEventListener('change', refreshBalanceAndEstimate);
                             toDateInput.addEventListener('change', refreshBalanceAndEstimate);
                             leaveDuration.addEventListener('change', refreshBalanceAndEstimate);
-                            leaveTypeSelect.addEventListener('change', updateEstimatedDays);
 
-                            updateEstimatedDays();
+                            leaveTypeSelect.addEventListener('change', () => {
+                                const panel = document.getElementById('leave-balance-panel');
+
+                                if (!panel.classList.contains('is-awaiting-balance')) {
+                                    updateEstimatedDays();
+                                }
+                            });
+
+                            if (employeeSelect && !employeeSelect.value) {
+                                refreshBalanceAndEstimate();
+                            } else {
+                                updateEstimatedDays();
+                            }
+
+                            const validationSummary = document.getElementById('leave-application-errors');
+                            if (validationSummary?.classList.contains('validation-summary-errors')) {
+                                validationSummary.focus({ preventScroll: true });
+                                validationSummary.scrollIntoView({ block: 'center' });
+                            }
                         })();
                     </script>
                 }

@@ -455,6 +455,16 @@ namespace AryamanBMS.Controllers
     int? employeeIdOnBehalf = null
 )
         {
+            ModelState.Remove("Employee");
+            ModelState.Remove("LeaveType");
+            ModelState.Remove("ApplicationNumber");
+            ModelState.Remove("Status");
+            ModelState.Remove("PaidDays");
+            ModelState.Remove("UnpaidDays");
+            ModelState.Remove("ApprovedBy");
+            ModelState.Remove("ApprovedOn");
+            ModelState.Remove("ApprovalRemarks");
+
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
@@ -676,16 +686,6 @@ namespace AryamanBMS.Controllers
                     );
                 }
             }
-
-            ModelState.Remove("Employee");
-            ModelState.Remove("LeaveType");
-            ModelState.Remove("ApplicationNumber");
-            ModelState.Remove("Status");
-            ModelState.Remove("PaidDays");
-            ModelState.Remove("UnpaidDays");
-            ModelState.Remove("ApprovedBy");
-            ModelState.Remove("ApprovedOn");
-            ModelState.Remove("ApprovalRemarks");
 
             if (ModelState.IsValid)
             {
