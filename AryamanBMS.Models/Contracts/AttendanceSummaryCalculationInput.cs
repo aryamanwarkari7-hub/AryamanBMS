@@ -51,6 +51,8 @@ namespace AryamanBMS.Models
 
         public bool IsHalfDay { get; set; }
 
+        public string? LeaveCode { get; init; }
+
         public List<AttendanceSummaryLeaveDayInput> LeaveDays { get; set; } = new();
     }
 

@@ -14,8 +14,7 @@
 }
 else
 {
-    <div class="table-responsive daily-attendance-scroll" role="region"
-         aria-label="Daily attendance calendar" tabindex="0">
+    <div class="table-responsive daily-attendance-scroll" role="region" aria-label="Daily attendance calendar" tabindex="0">
         <table class="app-table">
             <caption class="visually-hidden">Daily attendance for @dates[0].ToString("MMMM yyyy")</caption>
             <thead>
@@ -29,7 +28,7 @@ else
                             <small class="d-block">@date.ToString("ddd")</small>
                         </th>
                     }
-                    
+
                 </tr>
             </thead>
             <tbody>
@@ -56,7 +55,9 @@ else
                                     {
                                         (day.Present, "P", "Present", "badge-success"),
                                         (day.OnDuty, "OD", "On Duty", "badge-info"),
-                                        (day.PaidLeave, "PL", "Paid Leave", "badge-primary"),
+                                        (day.RegularPaidLeave, "PL", "Paid Leave", "badge-primary"),
+                                        (day.BirthdayLeave, "BDL", "Birthday Leave", "badge-primary"),
+                                        (day.CompOffLeave, "COMP", "Comp Off", "badge-info"),
                                         (day.UnpaidLeave, "UL", "Unpaid Leave", "badge-danger"),
                                         (day.Absent, "A", "Absent", "badge-danger"),
                                         (day.Missing, "M", "Missing", "badge-warning"),
@@ -88,78 +89,79 @@ else
                             </td>
                         }
 
-                        
+
                     </tr>
                 }
             </tbody>
         </table>
-        
+
     </div>
-    <div class="modal fade" id="dailyAttendanceDetails" tabindex="-1"
-     aria-labelledby="dailyAttendanceDetailsTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content attendance-days-dialog">
-            <div class="modal-header attendance-days-header">
-                <div>
-                    <h2 class="modal-title h5" id="dailyAttendanceDetailsTitle"></h2>
-                    <div class="small text-muted" data-attendance-date></div>
+    <div class="modal fade" id="dailyAttendanceDetails" tabindex="-1" aria-labelledby="dailyAttendanceDetailsTitle"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content attendance-days-dialog">
+                <div class="modal-header attendance-days-header">
+                    <div>
+                        <h2 class="modal-title h5" id="dailyAttendanceDetailsTitle"></h2>
+                        <div class="small text-muted" data-attendance-date></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="modal-body attendance-days-body">
-    <div class="attendance-days-card">
-        <dl class="attendance-days-metrics" data-attendance-portions></dl>
-    </div>
-</div>
+                <div class="modal-body">
+                    <div class="modal-body attendance-days-body">
+                        <div class="attendance-days-card">
+                            <dl class="attendance-days-metrics" data-attendance-portions></dl>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<script>
-    document.getElementById('dailyAttendanceDetails')
-        .addEventListener('show.bs.modal', function (event) {
-            const cell = event.relatedTarget;
-            if (!cell) return;
+    <script>
+        document.getElementById('dailyAttendanceDetails')
+            .addEventListener('show.bs.modal', function (event) {
+                const cell = event.relatedTarget;
+                if (!cell) return;
 
-            this.querySelector('.modal-title').textContent = cell.dataset.employee;
-            this.querySelector('[data-attendance-date]').textContent = cell.dataset.date;
+                this.querySelector('.modal-title').textContent = cell.dataset.employee;
+                this.querySelector('[data-attendance-date]').textContent = cell.dataset.date;
 
-            const items = cell.dataset.portions.split('|').map(portion => {
-    const separator = portion.indexOf(' ');
-    const value = portion.slice(0, separator);
-    const label = portion.slice(separator + 1);
+                const items = cell.dataset.portions.split('|').map(portion => {
+                    const separator = portion.indexOf(' ');
+                    const value = portion.slice(0, separator);
+                    const label = portion.slice(separator + 1);
 
-    const card = document.createElement('div');
-    const name = document.createElement('dt');
-    const amount = document.createElement('dd');
+                    const card = document.createElement('div');
+                    const name = document.createElement('dt');
+                    const amount = document.createElement('dd');
 
-    const badgeClass = {
-    'Present': 'badge-success',
-    'Paid Leave': 'badge-primary',
-    'Unpaid Leave': 'badge-danger',
-    'Absent': 'badge-danger',
-    'Missing': 'badge-warning',
-    'On Duty': 'badge-info',
-    'Holiday': 'badge-secondary',
-    'Week Off': 'badge-secondary'
-}[label] ?? 'badge-secondary';
+                    const badgeClass = {
+                        'Present': 'badge-success',
+                        'Paid Leave': 'badge-primary',
+                        'Birthday Leave': 'badge-primary',
+                        'Comp Off': 'badge-info',
+                        'Unpaid Leave': 'badge-danger',
+                        'Absent': 'badge-danger',
+                        'Missing': 'badge-warning',
+                        'On Duty': 'badge-info',
+                        'Holiday': 'badge-secondary',
+                        'Week Off': 'badge-secondary'
+                    }[label] ?? 'badge-secondary';
 
-const badge = document.createElement('span');
-badge.className = badgeClass;
-badge.textContent = value;
+                    const badge = document.createElement('span');
+                    badge.className = badgeClass;
+                    badge.textContent = value;
 
-name.textContent = label;
-amount.append(badge);
-    card.append(name, amount);
+                    name.textContent = label;
+                    amount.append(badge);
+                    card.append(name, amount);
 
-    return card;
-});
+                    return card;
+                });
 
-            this.querySelector('[data-attendance-portions]').replaceChildren(...items);
-        });
+                this.querySelector('[data-attendance-portions]').replaceChildren(...items);
+            });
 
-</script>
+    </script>
 }

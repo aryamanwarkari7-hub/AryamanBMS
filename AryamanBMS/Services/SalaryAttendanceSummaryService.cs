@@ -59,7 +59,9 @@ namespace AryamanBMS.Services
                 .ToListAsync();
 
             var approvedLeaves = await _leaveApplicationRepository
-                .LeaveApplications.Include(l => l.LeaveDays)
+                .LeaveApplications
+                .Include(l => l.LeaveDays)
+                .Include(l => l.LeaveType)
                 .Where(l =>
                     (!employeeId.HasValue || l.EmployeeId == employeeId.Value)
                     && l.Status == "Approved"
@@ -102,6 +104,7 @@ namespace AryamanBMS.Services
                                 NumberOfDays = l.NumberOfDays,
                                 PaidDays = l.PaidDays,
                                 IsHalfDay = l.IsHalfDay,
+                                LeaveCode = l.LeaveType?.LeaveCode,
                                 LeaveDays = l
                                     .LeaveDays.Select(d => new AttendanceSummaryLeaveDayInput
                                     {

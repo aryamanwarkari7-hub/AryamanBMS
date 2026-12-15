@@ -150,7 +150,7 @@ namespace AryamanBMS.Business.Services
             DateTime date,
             string workingDayStatus,
             AttendanceSummaryAttendanceInput? attendance,
-            IEnumerable<AttendanceSummaryLeaveInput> approvedLeaves )
+            IEnumerable<AttendanceSummaryLeaveInput> approvedLeaves)
         {
             var status = attendance?.Status;
             decimal attendanceValue = NormalizeDayValue(attendance?.AttendanceValue ?? 1m);
@@ -168,7 +168,16 @@ namespace AryamanBMS.Business.Services
 
             var leaveForDate = approvedLeaves
                 .Where(leave => leave.FromDate.Date <= date && leave.ToDate.Date >= date)
-                .Select(leave => GetApprovedLeaveForDate(leave, date))
+                .Select(leave =>
+                {
+                    var (dayValue, paidDays) = GetApprovedLeaveForDate(leave, date);
+
+                    return (
+                        DayValue: dayValue,
+                        PaidDays: paidDays,
+                        LeaveCode: leave.LeaveCode?.Trim().ToUpperInvariant()
+                    );
+                })
                 .ToList();
 
             decimal approvedDayValue = Math.Min(1m, leaveForDate.Sum(leave => leave.DayValue));
@@ -197,12 +206,23 @@ namespace AryamanBMS.Business.Services
                 decimal paidLeave = approvedDayValue > 0m
                     ? Math.Min(leaveValue, leaveForDate.Sum(leave => leave.PaidDays))
                     : 0m;
+                decimal birthdayLeave = Math.Clamp(
+                    leaveForDate.Where(leave => leave.LeaveCode == "BDL").Sum(leave => leave.PaidDays),
+                    0m,
+                    paidLeave);
+
+                decimal compOffLeave = Math.Clamp(
+                    leaveForDate.Where(leave => leave.LeaveCode == "COMP").Sum(leave => leave.PaidDays),
+                    0m,
+                    paidLeave - birthdayLeave);
                 decimal remainder = Math.Max(0m, 1m - leaveValue);
 
                 return new AttendanceSummaryDayResult
                 {
                     Date = date,
                     PaidLeave = paidLeave,
+                    BirthdayLeave = birthdayLeave,
+                    CompOffLeave = compOffLeave,
                     UnpaidLeave = leaveValue - paidLeave,
                     Present = !isAbsent && !isOnDuty ? remainder : 0m,
                     OnDuty = isOnDuty ? remainder : 0m,

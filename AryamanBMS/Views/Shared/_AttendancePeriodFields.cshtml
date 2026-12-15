@@ -13,8 +13,8 @@
     {
         <div class="form-group">
             <label for="attendance-filter-employee" class="form-label">Employee</label>
-            <input id="attendance-filter-employee" name="employeeSearch" type="search"
-                   class="app-input" value="@ViewBag.EmployeeSearch" placeholder="Name or employee code" />
+            <input id="attendance-filter-employee" name="employeeSearch" type="search" class="app-input"
+                   value="@ViewBag.EmployeeSearch" placeholder="Name or employee code" />
         </div>
     }
     <div class="form-group">
@@ -49,6 +49,8 @@
                 <option value="P" selected="@(dailyStatus == "P")">Present</option>
                 <option value="OD" selected="@(dailyStatus == "OD")">On Duty</option>
                 <option value="PL" selected="@(dailyStatus == "PL")">Paid Leave</option>
+                <option value="BDL" selected="@(dailyStatus == "BDL")">Birthday Leave</option>
+                <option value="COMP" selected="@(dailyStatus == "COMP")">Comp Off</option>
                 <option value="UL" selected="@(dailyStatus == "UL")">Unpaid Leave</option>
                 <option value="A" selected="@(dailyStatus == "A")">Absent</option>
                 <option value="M" selected="@(dailyStatus == "M")">Missing</option>
