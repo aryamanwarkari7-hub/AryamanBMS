@@ -128,7 +128,7 @@
             <div class="dashboard-pulse-head">
                 <span class="dashboard-pulse-label">Check In Time</span>
                 <span class="badge-neutral">@(string.IsNullOrWhiteSpace(Model?.LocationType) ? "-" :
-                                                                                                                        Model!.LocationType)</span>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    Model!.LocationType)</span>
                 </div>
                 <div class="dashboard-pulse-value">@FormatTime(Model?.CheckInTime)</div>
                 <div class="dashboard-pulse-pills">
@@ -155,7 +155,7 @@
         <div class="main-dashboard-layout attendance-main-layout">
 
             <!-- Left: Mark Your Attendance -->
-            <div class="app-card dashboard-section-card">
+            <div class="app-card dashboard-section-card attendance-mark-card">
                 <div class="card-header">
                     <h5 class="card-title">Mark Your Attendance</h5>
                 </div>
@@ -190,39 +190,57 @@
                     }
                     else if (checkedIn && !checkedOut && Model?.Status != "L")
                     {
-                        <div class="attendance-action-compact">
-                            @if (dwrDone)
-                            {
-                                <form asp-action="CheckOut" method="post"
-                                      onsubmit="return confirm('Are you sure you want to check out now? Your checkout time will be recorded as the current time.');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn-app btn-danger-app">
-                                        <i class="bi bi-box-arrow-right"></i> Check Out Time
-                                    </button>
-                                </form>
-                            }
-                            else
-                            {
-                                <button type="button" class="btn-app btn-secondary-app" disabled
-                                        style="opacity: 0.65; cursor: not-allowed;"
-                                        title="Submit today's Daily Work Report to unlock Check Out">
-                                    <i class="bi bi-lock-fill"></i> Check Out Locked
-                                </button>
-                            }
-                        </div>
+                        <div class="attendance-checkout-grid">
+                            <div class="attendance-checkout-action">
+                                @if (dwrDone)
+                                {
+                                    <form asp-action="CheckOut" method="post"
+                                          onsubmit="return confirm('Are you sure you want to check out now? Your checkout time will be recorded as the current time.');">
+                                        @Html.AntiForgeryToken()
 
-                        @if (!dwrDone)
-                        {
-                            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 d-flex align-items-center gap-2"
-                                 style="font-size: 0.85rem;">
-                                <i class="bi bi-exclamation-triangle-fill text-warning"></i>
-                                <div>
-                                    Please <a asp-controller="DailyWorkReport" asp-action="Create" asp-route-mine="true"
-                                              class="fw-bold text-decoration-underline">submit today's Daily Work Report</a> to enable
-                                    Check Out.
-                                </div>
+                                        <button type="submit" class="btn-app btn-danger-app">
+                                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                                            Check Out Time
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn-app btn-secondary-app" aria-describedby="checkout-report-help"
+                                            disabled>
+                                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                                        Check Out Locked
+                                    </button>
+                                }
                             </div>
-                        }
+
+                            <div class="attendance-checkout-report @(dwrDone ? "is-submitted" : "is-required")">
+                                <span class="attendance-checkout-report-icon" aria-hidden="true">
+                                    <i class="bi @(dwrDone ? "bi-check-lg" : "bi-journal-text")"></i>
+                                </span>
+
+                                <div class="attendance-checkout-report-copy">
+                                    <strong>Daily Work Report</strong>
+                                    @if (dwrDone)
+                                    {
+                                        <span>Submitted. You can check out now.</span>
+                                    }
+                                    else
+                                    {
+                                        <span id="checkout-report-help">Submit today’s report to unlock check-out.</span>
+                                    }
+                                </div>
+
+                                @if (!dwrDone)
+                                {
+                                    <a asp-controller="DailyWorkReport" asp-action="Create" asp-route-mine="true"
+                                       class="btn-app btn-secondary-app  attendance-checkout-report-link">
+                                        Open Report
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                    </a>
+                                }
+                            </div>
+                        </div>
                     }
                     else
                     {
@@ -251,244 +269,326 @@
                         }
                     }
 
-                    <div class="mt-4 pt-3 border-top">
-                        <label for="attendanceRemark" class="form-label">Add Remark for Attendance</label>
+                    @{
+                        var todayEntries = ViewBag.TodayEntries
+                            as IReadOnlyList<AryamanBMS.Models.AttendanceEntryModel>
+                            ?? Array.Empty<AryamanBMS.Models.AttendanceEntryModel>();
+                    }
 
-                        @if (Model?.CheckInTime != null && Model.Status != "L")
+                    <div class="mt-4 pt-3 border-top attendance-remarks-section">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div class="dashboard-list-title mb-0">Today&rsquo;s Remarks &amp; Requests</div>
+                            <button type="button" class="btn-app btn-secondary-app btn-sm-app" data-bs-toggle="modal"
+                                    data-bs-target="#attendanceEntryModal">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Attendance Entry
+                            </button>
+                        </div>
+
+                        @if (todayEntries.Count == 0 && !remarkLines.Any())
                         {
-                            <form asp-action="AddRemark" method="post">
-                                @Html.AntiForgeryToken()
-
-                                <textarea id="attendanceRemark" name="remark" class="app-input w-100" rows="3" maxlength="500"
-                                          placeholder="Example: I arrived late today, or stepped out of office for a site visit."
-                                          required></textarea>
-
-                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                                    <small class="text-muted">Each remark is saved with its time and retained in today’s
-                                        record.</small>
-                                        <button type="submit" class="btn-app btn-secondary-app">
-                                            <i class="bi bi-chat-left-text"></i> Add Remark
-                                        </button>
-                                    </div>
-                                </form>
-                            }
-                else
-                            {
-                                <textarea id="attendanceRemark" class="app-input w-100" rows="3"
-                                          placeholder="Check in to add an attendance remark." disabled></textarea>
-                                <small class="text-muted d-block mt-2">Remarks become available after check-in.</small>
-                            }
-                        </div>
-
-                        <div class="mt-4 pt-3 border-top">
-                            <div class="dashboard-list-title">Quick Actions</div>
-                            <div class="att-quick-grid">
-                                <a asp-action="MyMonthly" class="att-quick-tile">
-                                    <i class="bi bi-calendar3"></i>
-                                    <span><strong>Monthly Attendance</strong><small>Review this month</small></span>
-                                </a>
-                                <a asp-controller="LeaveApplication" asp-action="Create" asp-route-mine="true"
-                                   class="att-quick-tile">
-                                    <i class="bi bi-calendar-plus"></i>
-                                    <span><strong>Apply Leave</strong><small>Create leave request</small></span>
-                                </a>
-                                <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
-                                   class="att-quick-tile">
-                                    <i class="bi bi-calendar-event"></i>
-                                    <span><strong>Leave Applications</strong><small>Track request status</small></span>
-                                </a>
-                                <a asp-controller="Employee" asp-action="MyDashboard" class="att-quick-tile">
-                                    <i class="bi bi-speedometer2"></i>
-                                    <span><strong>My Dashboard</strong><small>Open employee workspace</small></span>
-                                </a>
+                            <div class="empty-state attendance-remarks-empty">
+                                No remarks today.
                             </div>
-                        </div>
-                    </div>
-                </div>
+                        }
 
-                <!-- Right: Today's Shift Progress & Remarks Log -->
-                <div class="app-card dashboard-section-card">
-                    <div class="card-header">
-                        <h5 class="card-title">Today’s Shift Progress</h5>
-                    </div>
-
-                    <div class="card-body">
-                        <div class="att-checklist">
-                            <div class="att-step @(checkedIn ? "is-done" : "is-pending")">
-                                <div class="att-step-left">
-                                    <span class="att-step-icon">
-                                        <i class="bi @(checkedIn ? "bi-check-lg" : "bi-box-arrow-in-right")"></i>
-                                    </span>
-                                    <div>
-                                        <strong>Check In</strong>
-                                        <small>
-                                            @(checkedIn
-                                                ? $"{FormatTime(Model?.CheckInTime)} ·                                   {(string.IsNullOrWhiteSpace(Model?.LocationType) ? "Office" : Model!.LocationType)}"
-                                                : "Waiting for check-in")
-                                        </small>
-                                    </div>
-                                </div>
-                                <span class="@(checkedIn ? "badge-success" : "badge-warning")">
-                                    @(checkedIn ? "Done" : "Pending")
-                                </span>
-                            </div>
-
-                            <div class="att-step @(dwrDone ? "is-done" : "is-pending")">
-                                <div class="att-step-left">
-                                    <span class="att-step-icon">
-                                        <i class="bi @(dwrDone ? "bi-check-lg" : "bi-journal-text")"></i>
-                                    </span>
-                                    <div>
-                                        <strong>Daily Work Report</strong>
-                                        <small>@(dwrDone ? "Submitted for today" : "Required before check-out")</small>
-                                    </div>
-                                </div>
-                                @if (dwrDone)
+                        @if (todayEntries.Count > 0)
+                        {
+                            <div class="att-remarks-feed">
+                                @foreach (var entry in todayEntries)
                                 {
-                                    <span class="badge-success">Submitted</span>
-                                }
-                                else
-                                {
-                                    <a asp-controller="DailyWorkReport" asp-action="Create" asp-route-mine="true"
-                                       class="badge-warning text-decoration-none">
-                                        Submit Now →
-                                    </a>
+                                    <div class="att-remark-item">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <strong>@entry.EntryType</strong>
+                                            <time>@entry.CreatedOn.ToString("hh:mm tt")</time>
+                                            @if (entry.Status == "Pending")
+                                            {
+                                                <span class="badge-warning">Pending Review</span>
+                                            }
+                                        </div>
+                                        <div>@entry.Message</div>
+                                        @if (!string.IsNullOrWhiteSpace(entry.SiteOrClient))
+                                        {
+                                            <div class="text-muted small">@entry.SiteOrClient</div>
+                                        }
+                                        @if (entry.RequestedCheckIn.HasValue || entry.RequestedCheckOut.HasValue)
+                                        {
+                                            <div class="text-muted small">
+                                                Requested in @(entry.RequestedCheckIn?.ToString("hh:mm tt") ?? "-") &middot;
+                                                Requested out @(entry.RequestedCheckOut?.ToString("hh:mm tt") ?? "-")
+                                            </div>
+                                        }
+                                    </div>
                                 }
                             </div>
+                        }
 
-                            <div class="att-step @(checkedOut ? "is-done" : "")">
-                                <div class="att-step-left">
-                                    <span class="att-step-icon">
-                                        <i
-                                        class="bi @(checkedOut ? "bi-check-lg" : (checkedIn && !dwrDone ? "bi-lock-fill" : "bi-box-arrow-right"))"></i>
-                                    </span>
-                                    <div>
-                                        <strong>Check Out</strong>
-                                        <small>
-                                            @(checkedOut
-                                                ? FormatTime(Model?.CheckOutTime)
-                                                : !checkedIn
-                                                    ? "Check in first"
-                                                    : dwrDone
-                                                        ? "Ready to check out"
-                                                        : "Locked until DWR submitted")
-                                        </small>
-                                    </div>
-                                </div>
-                                <span
-                                    class="@(checkedOut ? "badge-success" : dwrDone && checkedIn ? "badge-info" : "badge-neutral")">
-                                    @(checkedOut ? "Done" : dwrDone && checkedIn ? "Ready" : "Locked")
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="mt-4 pt-3 border-top">
-                            <div class="dashboard-list-title">Today’s Remarks</div>
-                            @if (!remarkLines.Any())
-                            {
-                                <div class="empty-state">No remarks added today.</div>
-                            }
-                            else
-                            {
+                        @if (remarkLines.Any())
+                        {
+                            <div class="mt-3">
+                                <div class="dashboard-list-title">Record Remarks</div>
                                 <div class="att-remarks-feed">
                                     @foreach (var line in remarkLines)
                                     {
-                                        string raw = line.Trim();
-                                        string? timePart = null;
-                                        string textPart = raw;
-                                        if (raw.StartsWith("[") && raw.Contains("]"))
-                                        {
-                                            int endIdx = raw.IndexOf(']');
-                                            timePart = raw.Substring(1, endIdx - 1);
-                                            textPart = raw.Substring(endIdx + 1).Trim();
-                                        }
-
-                                        <div class="att-remark-item">
-                                            @if (!string.IsNullOrEmpty(timePart))
-                                            {
-                                                <time>@timePart</time>
-                                            }
-                                            <div>@textPart</div>
-                                        </div>
+                                        <div class="att-remark-item">@line.Trim()</div>
                                     }
                                 </div>
-                            }
-                        </div>
+                            </div>
+                        }
                     </div>
                 </div>
+            </div>
 
+            <!-- Right: Today's Shift Progress and Quick Actions -->
+            <div class="app-card dashboard-section-card">
+                <div class="card-header">
+                    <h5 class="card-title">Today’s Shift Progress</h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="att-checklist">
+                        <div class="att-step @(checkedIn ? "is-done" : "is-pending")">
+                            <div class="att-step-left">
+                                <span class="att-step-icon">
+                                    <i class="bi @(checkedIn ? "bi-check-lg" : "bi-box-arrow-in-right")"></i>
+                                </span>
+                                <div>
+                                    <strong>Check In</strong>
+                                    <small>
+                                        @(checkedIn
+                                            ? $"{FormatTime(Model?.CheckInTime)} ·                                    {(string.IsNullOrWhiteSpace(Model?.LocationType) ? "Office" : Model!.LocationType)}"
+                                            : "Waiting for check-in")
+                                    </small>
+                                </div>
+                            </div>
+                            <span class="@(checkedIn ? "badge-success" : "badge-warning")">
+                                @(checkedIn ? "Done" : "Pending")
+                            </span>
+                        </div>
+
+                        <div class="att-step @(dwrDone ? "is-done" : "is-pending")">
+                            <div class="att-step-left">
+                                <span class="att-step-icon">
+                                    <i class="bi @(dwrDone ? "bi-check-lg" : "bi-journal-text")"></i>
+                                </span>
+                                <div>
+                                    <strong>Daily Work Report</strong>
+                                    <small>@(dwrDone ? "Submitted for today" : "Required before check-out")</small>
+                                </div>
+                            </div>
+                            @if (dwrDone)
+                            {
+                                <span class="badge-success">Submitted</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="DailyWorkReport" asp-action="Create" asp-route-mine="true"
+                                   class="badge-warning text-decoration-none">
+                                    Submit Now →
+                                </a>
+                            }
+                        </div>
+
+                        <div class="att-step @(checkedOut ? "is-done" : "")">
+                            <div class="att-step-left">
+                                <span class="att-step-icon">
+                                    <i
+                                    class="bi @(checkedOut ? "bi-check-lg" : (checkedIn && !dwrDone ? "bi-lock-fill" : "bi-box-arrow-right"))"></i>
+                                </span>
+                                <div>
+                                    <strong>Check Out</strong>
+                                    <small>
+                                        @(checkedOut
+                                            ? FormatTime(Model?.CheckOutTime)
+                                            : !checkedIn
+                                                ? "Check in first"
+                                                : dwrDone
+                                                    ? "Ready to check out"
+                                                    : "Locked until DWR submitted")
+                                    </small>
+                                </div>
+                            </div>
+                            <span
+                                class="@(checkedOut ? "badge-success" : dwrDone && checkedIn ? "badge-info" : "badge-neutral")">
+                                @(checkedOut ? "Done" : dwrDone && checkedIn ? "Ready" : "Locked")
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="dashboard-list-title">Quick Actions</div>
+                        <div class="att-quick-grid">
+                            <a asp-action="MyMonthly" class="att-quick-tile">
+                                <i class="bi bi-calendar3"></i>
+                                <span><strong>Monthly Attendance</strong><small>Review this month</small></span>
+                            </a>
+                            <a asp-controller="LeaveApplication" asp-action="Create" asp-route-mine="true"
+                               class="att-quick-tile">
+                                <i class="bi bi-calendar-plus"></i>
+                                <span><strong>Apply Leave</strong><small>Create leave request</small></span>
+                            </a>
+                            <a asp-controller="LeaveApplication" asp-action="Index" asp-route-mine="true"
+                               class="att-quick-tile">
+                                <i class="bi bi-calendar-event"></i>
+                                <span><strong>Leave Applications</strong><small>Track request status</small></span>
+                            </a>
+                            <a asp-controller="Employee" asp-action="MyDashboard" class="att-quick-tile">
+                                <i class="bi bi-speedometer2"></i>
+                                <span><strong>My Dashboard</strong><small>Open employee workspace</small></span>
+                            </a>
+                        </div>
+                    </div>
+
+
+                </div>
             </div>
 
         </div>
 
-        @if (Model?.CheckOutTime != null &&
-             Model.Status != "L" &&
-             Model.LateCheckoutRequestStatus != "Pending")
-        {
-            <div class="modal fade" id="lateCheckoutCorrectionModal" tabindex="-1"
-                 aria-labelledby="lateCheckoutCorrectionModalLabel" aria-hidden="true">
+    </div>
 
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
+    <div class="modal fade" id="attendanceEntryModal" tabindex="-1" aria-labelledby="attendanceEntryTitle"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="AddAttendanceEntry" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="attendanceEntryTitle">Add Attendance Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
 
-                        <form asp-action="RequestLateCheckoutCorrection" method="post">
+                <div class="modal-body">
+                    <p class="mb-2"><strong>@DateTime.Today.ToString("ddd, dd MMM yyyy")</strong></p>
 
-                            @Html.AntiForgeryToken()
+                    <div class="attendance-entry-times">
+                        <span class="attendance-entry-time @(Model?.CheckInTime != null ? "badge-info" : "badge-neutral")">
+                            <i class="bi bi-door-open-fill badge-success" aria-hidden="true"></i>
+                            <span>Check-in : </span>
+                            <strong>@(Model?.CheckInTime?.ToString("hh:mm tt") ?? "Not recorded")</strong>
+                        </span>
 
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="lateCheckoutCorrectionModalLabel">
-                                    Request Checkout-Time Correction
-                                </h5>
-
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                            </div>
-
-                            <div class="modal-body">
-                                <p class="text-muted small">
-                                    Recorded checkout:
-                                    <strong>@Model.CheckOutTime.Value.ToString("hh:mm tt")</strong>.
-                                    Your request will be reviewed by Admin/HR before the official time is changed.
-                                </p>
-
-                                <div class="mb-3">
-                                    <label for="requestedCheckOutTime" class="form-label">
-                                        Time you actually left
-                                    </label>
-
-                                    <input type="time" id="requestedCheckOutTime" name="requestedCheckOutTime" class="form-control"
-                                           max="@Model.CheckOutTime.Value.ToString("HH:mm")" required />
-                                </div>
-
-                                <div class="mb-0">
-                                    <label for="lateCheckoutReason" class="form-label">
-                                        Reason
-                                    </label>
-
-                                    <textarea id="lateCheckoutReason" name="lateCheckoutReason" class="form-control" rows="3"
-                                              maxlength="1000"
-                                              placeholder="Example: I left at 6:00 PM but forgot to check out until later."
-                                              required></textarea>
-                                </div>
-                            </div>
-
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                    Cancel
-                                </button>
-
-                                <button type="submit" class="btn-app btn-primary-app">
-                                    Submit Request
-                                </button>
-                            </div>
-
-                        </form>
-
+                        <span class="attendance-entry-time @(Model?.CheckOutTime != null ? "badge-info" : "badge-neutral")">
+                            <i class="bi bi-door-closed-fill badge-danger" aria-hidden="true"></i>
+                            <span>Check-out :</span>
+                            <strong>@(Model?.CheckOutTime?.ToString("hh:mm tt") ?? "Not recorded")</strong>
+                        </span>
                     </div>
+
+                    <label for="attendanceEntryType" class="form-label">Type</label>
+                    <select id="attendanceEntryType" name="entryType" class="app-select w-100" required>
+                        <optgroup label="Add a note">
+                            <option selected>General / Other</option>
+                            <option>Site Visit</option>
+                            <option>Working From Home</option>
+                            <option>Late Arrival</option>
+                            <option>Stepped Out for Work</option>
+                        </optgroup>
+                        <optgroup label="Request a correction">
+                            <option>Missed Check-in</option>
+                            <option>Missed Check-out</option>
+                            <option>Missed Both</option>
+                            <option>Incorrect Recorded Time</option>
+                        </optgroup>
+                    </select>
+
+                    <div class="mt-3" data-entry-site hidden>
+                        <label for="entrySite" class="form-label">Site / Client</label>
+                        <input id="entrySite" name="siteOrClient" class="app-input w-100" maxlength="150" disabled>
+                    </div>
+
+                    <div class="mt-3" data-entry-check-in hidden>
+                        <label for="entryCheckIn" class="form-label">Requested check-in</label>
+                        <input id="entryCheckIn" name="requestedCheckIn" type="time" class="app-input w-100" disabled>
+                    </div>
+
+                    <div class="mt-3" data-entry-check-out hidden>
+                        <label for="entryCheckOut" class="form-label">Requested check-out</label>
+                        <input id="entryCheckOut" name="requestedCheckOut" type="time" class="app-input w-100" disabled>
+                    </div>
+
+                    <label for="entryMessage" class="form-label mt-3" data-entry-label>Remark</label>
+                    <textarea id="entryMessage" name="message" class="app-input w-100" rows="3" maxlength="500"
+                              required></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-app btn-secondary-app" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-app btn-primary-app" data-entry-submit>
+                        Save Note
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model?.CheckOutTime != null &&
+         Model.Status != "L" &&
+         Model.LateCheckoutRequestStatus != "Pending")
+    {
+
+
+        <div class="modal fade" id="lateCheckoutCorrectionModal" tabindex="-1"
+             aria-labelledby="lateCheckoutCorrectionModalLabel" aria-hidden="true">
+
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+
+                    <form asp-action="RequestLateCheckoutCorrection" method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="lateCheckoutCorrectionModalLabel">
+                                Request Checkout-Time Correction
+                            </h5>
+
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="text-muted small">
+                                Recorded checkout:
+                                <strong>@Model.CheckOutTime.Value.ToString("hh:mm tt")</strong>.
+                                Your request will be reviewed by Admin/HR before the official time is changed.
+                            </p>
+
+                            <div class="mb-3">
+                                <label for="requestedCheckOutTime" class="form-label">
+                                    Time you actually left
+                                </label>
+
+                                <input type="time" id="requestedCheckOutTime" name="requestedCheckOutTime" class="form-control"
+                                       max="@Model.CheckOutTime.Value.ToString("HH:mm")" required />
+                            </div>
+
+                            <div class="mb-0">
+                                <label for="lateCheckoutReason" class="form-label">
+                                    Reason
+                                </label>
+
+                                <textarea id="lateCheckoutReason" name="lateCheckoutReason" class="form-control" rows="3"
+                                          maxlength="1000"
+                                          placeholder="Example: I left at 6:00 PM but forgot to check out until later."
+                                          required></textarea>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+
+                            <button type="submit" class="btn-app btn-primary-app">
+                                Submit Request
+                            </button>
+                        </div>
+
+                    </form>
+
                 </div>
             </div>
-        }
+        </div>
+    }
 
-        @* <div class="app-card dashboard-section-card">
+    @* <div class="app-card dashboard-section-card">
     <div class="card-header">
         <h5 class="card-title">Quick Actions</h5>
     </div>
@@ -535,3 +635,7 @@
         </div>
     </div>
 </div> *@
+
+    @section Scripts {
+        <script src="~/js/attendance-entry.js" asp-append-version="true"></script>
+    }

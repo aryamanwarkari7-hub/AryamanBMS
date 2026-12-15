@@ -112,6 +112,14 @@ namespace AryamanBMS.Controllers
                 DateTime.Today
             );
 
+            ViewBag.TodayEntries = await _context.AttendanceEntries
+    .AsNoTracking()
+    .Where(x => x.EmployeeId == employee.Id &&
+                x.AttendanceDate == DateTime.Today)
+    .OrderByDescending(x => x.CreatedOn)
+    .ThenByDescending(x => x.Id)
+    .ToListAsync();
+
             return View(todayAttendance);
         }
 
@@ -696,6 +704,140 @@ namespace AryamanBMS.Controllers
             await _attendanceRepository.SaveAsync();
 
             TempData["Success"] = "Check Out successful.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddAttendanceEntry(
+    string? entryType,
+    string? message,
+    string? siteOrClient,
+    TimeSpan? requestedCheckIn,
+    TimeSpan? requestedCheckOut)
+        {
+            IActionResult Error(string error)
+            {
+                TempData["Error"] = error;
+                return RedirectToAction(nameof(Index));
+            }
+
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            var employee = await _employeeRepository.Employees.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+            if (employee == null)
+                return Forbid();
+
+            bool isNote = entryType is "Site Visit" or "Working From Home"
+                or "Late Arrival" or "Stepped Out for Work" or "General / Other";
+            bool isCorrection = entryType is "Missed Check-in" or "Missed Check-out"
+                or "Missed Both" or "Incorrect Recorded Time";
+
+            if (!ModelState.IsValid || (!isNote && !isCorrection))
+                return Error("Select a valid attendance entry type and enter valid times.");
+
+            message = message?.Trim();
+            if (string.IsNullOrEmpty(message) || message.Length > 500)
+                return Error("Enter a note or reason of up to 500 characters.");
+
+            siteOrClient = entryType == "Site Visit" ? siteOrClient?.Trim() : null;
+            if (siteOrClient?.Length > 150)
+                return Error("Site / Client cannot exceed 150 characters.");
+
+            var today = DateTime.Today;
+            var attendance = await _attendanceRepository.Attendances.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.EmployeeId == employee.Id &&
+                                           x.AttendanceDate.Date == today);
+
+            DateTime? checkIn = null;
+            DateTime? checkOut = null;
+
+            if (isNote)
+            {
+                if (attendance?.CheckInTime == null || attendance.Status == "L")
+                    return Error("Check in before adding an attendance note.");
+            }
+            else
+            {
+                bool alreadyPending = await _context.AttendanceEntries.AnyAsync(x =>
+                    x.EmployeeId == employee.Id &&
+                    x.AttendanceDate == today &&
+                    x.Status == "Pending");
+
+                if (alreadyPending || attendance?.LateCheckoutRequestStatus == "Pending")
+                    return Error("You already have a pending correction request for today.");
+
+                if (entryType == "Missed Check-in")
+                {
+                    if (attendance?.CheckInTime != null || !requestedCheckIn.HasValue)
+                        return Error("Missed Check-in requires a missing check-in and a requested time.");
+
+                    requestedCheckOut = null;
+                }
+                else if (entryType == "Missed Check-out")
+                {
+                    if (attendance?.CheckInTime == null || attendance.CheckOutTime != null ||
+                        !requestedCheckOut.HasValue)
+                        return Error("Missed Check-out requires a recorded check-in and a requested checkout time.");
+
+                    requestedCheckIn = null;
+                }
+                else if (entryType == "Missed Both")
+                {
+                    if (attendance?.CheckInTime != null || attendance?.CheckOutTime != null ||
+                        !requestedCheckIn.HasValue || !requestedCheckOut.HasValue)
+                        return Error("Missed Both requires both recorded times to be missing and both requested times.");
+                }
+                else if ((attendance?.CheckInTime == null && attendance?.CheckOutTime == null) ||
+                         (!requestedCheckIn.HasValue && !requestedCheckOut.HasValue))
+                {
+                    return Error("Select a recorded time to correct and enter its replacement.");
+                }
+
+                static bool InvalidTime(TimeSpan? time) =>
+                    time.HasValue && (time.Value < TimeSpan.Zero || time.Value >= TimeSpan.FromDays(1));
+
+                if (InvalidTime(requestedCheckIn) || InvalidTime(requestedCheckOut))
+                    return Error("Enter times within the selected day.");
+
+                checkIn = requestedCheckIn.HasValue ? today.Add(requestedCheckIn.Value) : null;
+                checkOut = requestedCheckOut.HasValue ? today.Add(requestedCheckOut.Value) : null;
+
+                if (checkIn > DateTime.Now || checkOut > DateTime.Now)
+                    return Error("Requested times cannot be in the future.");
+
+                var effectiveCheckIn = checkIn ?? attendance?.CheckInTime;
+                var effectiveCheckOut = checkOut ?? attendance?.CheckOutTime;
+
+                if (effectiveCheckIn.HasValue && effectiveCheckOut.HasValue &&
+                    effectiveCheckOut <= effectiveCheckIn)
+                    return Error("Check-out must be later than check-in.");
+            }
+
+            _context.AttendanceEntries.Add(new AttendanceEntryModel
+            {
+                EmployeeId = employee.Id,
+                AttendanceId = attendance?.Id,
+                AttendanceDate = today,
+                EntryType = entryType!,
+                Message = message,
+                SiteOrClient = siteOrClient,
+                RequestedCheckIn = checkIn,
+                RequestedCheckOut = checkOut,
+                Status = isNote ? "Note" : "Pending",
+                CreatedByUserId = user.Id,
+                CreatedOn = DateTime.Now
+            });
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = isNote
+                ? "Attendance note saved."
+                : "Attendance correction request recorded as pending.";
 
             return RedirectToAction(nameof(Index));
         }

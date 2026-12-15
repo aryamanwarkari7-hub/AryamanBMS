@@ -40,6 +40,7 @@ namespace AryamanBMS.Data
         { get; set; }
 
         public DbSet<AttendanceModel> Attendances { get; set; }
+        public DbSet<AttendanceEntryModel> AttendanceEntries { get; set; }
 
         // =============================
         // LEAVES
@@ -358,6 +359,13 @@ namespace AryamanBMS.Data
             modelBuilder.Entity<AttendanceModel>()
                 .Property(a => a.AttendanceValue)
                 .HasPrecision(4, 2);
+
+            modelBuilder.Entity<AttendanceEntryModel>(entry =>
+            {
+                entry.ToTable("TableAttendanceEntry");
+                entry.Property(x => x.AttendanceDate).HasColumnType("date");
+                entry.HasIndex(x => new { x.EmployeeId, x.AttendanceDate, x.CreatedOn });
+            });
 
             // Leave
             modelBuilder.Entity<LeaveTypeModel>()
@@ -794,7 +802,7 @@ namespace AryamanBMS.Data
                 .HasForeignKey(x => x.InvoiceId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            
+
 
             modelBuilder.Entity<FinancialSequenceModel>().ToTable("tablefinancialsequence");
             modelBuilder.Entity<FinancialSequenceModel>()
@@ -1069,7 +1077,7 @@ namespace AryamanBMS.Data
                 .HasIndex(x => new { x.Month, x.Year })
                 .IsUnique();
 
-           
+
 
             modelBuilder.Entity<GstReturnModel>().ToTable("tablegstreturn");
             modelBuilder.Entity<GstReturnModel>()

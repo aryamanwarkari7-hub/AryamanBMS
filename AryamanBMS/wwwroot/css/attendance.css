@@ -224,35 +224,35 @@
 
 .attendance-summary-help > summary,
 .attendance-summary-details > summary {
-    color: var(--primary-color);
-    font-weight: var(--fw-bold);
-    cursor: pointer;
+  color: var(--primary-color);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
 }
 
 .attendance-summary-table td.text-end {
-    font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums;
 }
 
 .attendance-summary-breakdown {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.35rem 1rem;
-    margin: 0.75rem 0 0;
-    padding: 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    background: var(--page-bg);
-    font-size: var(--font-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--page-bg);
+  font-size: var(--font-sm);
 }
 
 .attendance-summary-breakdown dt {
-    font-weight: var(--fw-medium);
+  font-weight: var(--fw-medium);
 }
 
 .attendance-summary-breakdown dd {
-    margin: 0;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .attendance-days-dialog {
@@ -379,26 +379,26 @@
 
 /* Unpaid days */
 .attendance-days-total:nth-child(2) {
-    background: var(--danger-soft);
-    color: var(--danger-soft-text);
-    border-color: var(--danger-soft-border, var(--border-color));
+  background: var(--danger-soft);
+  color: var(--danger-soft-text);
+  border-color: var(--danger-soft-border, var(--border-color));
 }
 
 /* Missing attendance */
 .attendance-days-total:nth-child(3),
 .attendance-days-metrics > .attendance-days-metric-warning {
-    background: var(--warning-soft);
-    color: var(--warning-soft-text);
-    border-color: var(--warning-soft-border, var(--border-color));
+  background: var(--warning-soft);
+  color: var(--warning-soft-text);
+  border-color: var(--warning-soft-border, var(--border-color));
 }
 
 /* Match the original table's green and red groups */
 .attendance-days-card:first-child h6 {
-    color: var(--success-soft-text);
+  color: var(--success-soft-text);
 }
 
 .attendance-days-card:last-child h6 {
-    color: var(--danger-soft-text);
+  color: var(--danger-soft-text);
 }
 
 .attendance-days-footer {
@@ -414,15 +414,15 @@
 @media (max-width: 575px) {
   .attendance-days-header,
   .attendance-days-body {
-      padding: 1rem;
+    padding: 1rem;
   }
 
   .attendance-days-breakdowns {
-      grid-template-columns: 1fr;
+    grid-template-columns: 1fr;
   }
 
   .attendance-days-total {
-      padding: 0.625rem;
+    padding: 0.625rem;
   }
 }
 
@@ -762,7 +762,6 @@
   .monthly-att-breakdown-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
 
 .attendance-summary-filter-header {
@@ -783,7 +782,6 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-pill);
 }
-
 
 .attendance-view-pill {
   display: inline-flex;
@@ -877,7 +875,7 @@
 .daily-attendance-scroll .app-table tbody th[scope="row"] {
   text-transform: none;
   letter-spacing: normal;
-  font-size:var(--font-sm);
+  font-size: var(--font-sm);
 }
 
 .daily-attendance-scroll .app-table thead th:first-child {
@@ -908,4 +906,134 @@
   top: 0;
   background: var(--table-th-bg, var(--page-bg));
   z-index: 3;
+}
+
+#attendanceEntryModal .modal-content {
+  border-radius: var(--radius-lg);
+}
+
+#attendanceEntryModal .attendance-entry-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+#attendanceEntryModal .attendance-entry-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+#attendanceEntryModal .attendance-entry-time strong {
+  font-weight: var(--fw-semibold);
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--border-muted);
+}
+
+#attendanceEntryModal .attendance-entry-time i {
+  font-size: 1rem;
+  font-weight: var(--fw-bold);
+  border: 1px solid var(--border-muted);
+  flex-shrink: 0;
+}
+
+.attendance-checkout-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md, 1rem);
+}
+
+.attendance-checkout-action form {
+  margin: 0;
+}
+
+.attendance-checkout-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--checkout-report-border);
+  border-radius: 0.75rem;
+  background: var(--checkout-report-bg);
+}
+
+.attendance-checkout-report.is-required {
+  --checkout-report-border: #efd28c;
+  --checkout-report-bg: #fffbeb;
+  --checkout-report-icon-bg: #fef0c3;
+  --checkout-report-icon-color: #8a4b08;
+}
+
+.attendance-checkout-report.is-submitted {
+  --checkout-report-border: #b5e5ce;
+  --checkout-report-bg: #f0fdf4;
+  --checkout-report-icon-bg: #dcfce7;
+  --checkout-report-icon-color: #166534;
+}
+
+.attendance-checkout-report-icon {
+  display: grid;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.625rem;
+  background: var(--checkout-report-icon-bg);
+  color: var(--checkout-report-icon-color);
+}
+
+.attendance-checkout-report-copy {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.attendance-checkout-report-copy span {
+  color: var(--text-secondary, #475569);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.attendance-checkout-report-link {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .attendance-checkout-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+.attendance-mark-card:has(.attendance-remarks-empty),
+.attendance-mark-card:has(.attendance-remarks-empty) > .card-body,
+.attendance-remarks-section:has(.attendance-remarks-empty) {
+  display: flex;
+  flex-direction: column;
+}
+
+.attendance-mark-card:has(.attendance-remarks-empty) {
+  height: 100%;
+}
+
+.attendance-mark-card:has(.attendance-remarks-empty) > .card-body,
+.attendance-remarks-section:has(.attendance-remarks-empty),
+.attendance-remarks-empty {
+  flex: 1 0 auto;
+}
+
+.attendance-remarks-empty {
+  display: grid;
+  place-items: center;
+  place-content: center;
+  min-height: 7rem;
+  text-align: center;
 }
