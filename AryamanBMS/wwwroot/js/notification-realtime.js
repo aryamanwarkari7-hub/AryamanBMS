@@ -433,6 +433,11 @@
   function openUnreadNotificationsOnLogin() {
     const marker = document.getElementById("showUnreadNotificationsOnLogin");
     const bell = document.querySelector(".notification-bell-button");
+    const mobileViewport = window.matchMedia("(max-width: 992px)");
+    if (mobileViewport.matches) {
+      marker?.remove();
+      return;
+    }
 
     if (!marker || !bell?.querySelector(".notification-count") || !window.bootstrap?.Dropdown) {
       return;
@@ -453,7 +458,7 @@
       observer.disconnect();
       marker.remove();
 
-      if (bell.querySelector(".notification-count")) {
+      if (!mobileViewport.matches && bell.querySelector(".notification-count")) {
         window.bootstrap.Dropdown.getOrCreateInstance(bell).show();
       }
     }

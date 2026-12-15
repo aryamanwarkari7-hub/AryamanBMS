@@ -86,6 +86,12 @@
   /*    padding: var(--space-sm);*/
 }
 
+@media (max-width: 576px) {
+  .brand-subtitle {
+    margin-top: var(--space-sm);
+  }
+}
+
 /* ==========================================
    FY CARD
 ========================================== */
@@ -613,6 +619,12 @@
 .user-role {
   color: var(--text-muted);
   font-size: var(--font-xs);
+}
+
+@media (max-width: 576px) {
+  .user-profile {
+    gap: var(--space-sm);
+  }
 }
 
 /* ==========================================

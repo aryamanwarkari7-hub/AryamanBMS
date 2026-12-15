@@ -3,169 +3,174 @@
 ========================================== */
 
 .btn-app {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-sm);
-    min-height: 42px;
-    padding: 10px 18px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    font-size: var(--font-md);
-    font-weight: var(--fw-semibold);
-    line-height: 1.2;
-    cursor: pointer;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
-    text-decoration: none;
-    white-space: nowrap;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-md);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-    .btn-app i {
-        font-size: 1rem;
-        line-height: 1;
-        font-weight: var(--fw-bold);
-    }
+.btn-app i {
+  font-size: 1rem;
+  line-height: 1;
+  font-weight: var(--fw-bold);
+}
 
-    .btn-app:hover {
-        transform: translateY(-1px);
-        text-decoration: none;
-    }
+.btn-app:hover {
+  transform: translateY(-1px);
+  text-decoration: none;
+}
 
-    .btn-app:focus-visible {
-        outline: none;
-        box-shadow: var(--shadow-focus);
-    }
+.btn-app:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
 
-    .btn-app:disabled,
-    .btn-app.disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-        pointer-events: none;
-        transform: none;
-        box-shadow: none;
-    }
+.btn-app:disabled,
+.btn-app.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none;
+  box-shadow: none;
+}
 
 /* ==========================================
    PRIMARY BUTTON
 ========================================== */
 
 .btn-primary-app {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--primary-color);
-    color: var(--text-light);
-    border-color: rgba(32, 114, 175, 0.45);
-    box-shadow: 0 8px 18px rgba(32, 114, 175, 0.20);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--primary-color);
+  color: var(--text-light);
+  border-color: rgba(32, 114, 175, 0.45);
+  box-shadow: 0 8px 18px rgba(32, 114, 175, 0.2);
 }
 
-    .btn-primary-app:hover {
-        color: var(--text-light);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent), #155F96;
-        border-color: rgba(32, 114, 175, 0.65);
-        box-shadow: 0 12px 24px rgba(32, 114, 175, 0.26);
-    }
+.btn-primary-app:hover {
+  color: var(--text-light);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent), #155f96;
+  border-color: rgba(32, 114, 175, 0.65);
+  box-shadow: 0 12px 24px rgba(32, 114, 175, 0.26);
+}
 
 /* ==========================================
    SECONDARY BUTTON
 ========================================== */
 
 .btn-secondary-app {
-    background: var(--card-bg);
-    color: var(--text-primary);
-    border-color: var(--border-muted);
-    box-shadow: var(--shadow-sm);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  border-color: var(--border-muted);
+  box-shadow: var(--shadow-sm);
 }
 
-    .btn-secondary-app:hover {
-        background: var(--primary-accent-tint);
-        color: var(--primary-color);
-        border-color: rgba(32, 114, 175, 0.34);
-        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-    }
+.btn-secondary-app:hover {
+  background: var(--primary-accent-tint);
+  color: var(--primary-color);
+  border-color: rgba(32, 114, 175, 0.34);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
 
 /* ==========================================
    SUCCESS BUTTON
 ========================================== */
 
 .btn-success-app {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--success-color);
-    color: var(--text-light);
-    border-color: rgba(16, 185, 129, 0.45);
-    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.20);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--success-color);
+  color: var(--text-light);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 8px 18px rgba(16, 185, 129, 0.2);
 }
 
-    .btn-success-app:hover {
-        color: var(--text-light);
-        background: #059669;
-        box-shadow: 0 12px 24px rgba(16, 185, 129, 0.26);
-    }
+.btn-success-app:hover {
+  color: var(--text-light);
+  background: #059669;
+  box-shadow: 0 12px 24px rgba(16, 185, 129, 0.26);
+}
 
 /* ==========================================
    DANGER BUTTON
 ========================================== */
 
 .btn-danger-app {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--danger-color);
-    color: var(--text-light);
-    border-color: rgba(239, 68, 68, 0.45);
-    box-shadow: 0 8px 18px rgba(239, 68, 68, 0.20);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent), var(--danger-color);
+  color: var(--text-light);
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow: 0 8px 18px rgba(239, 68, 68, 0.2);
 }
 
-    .btn-danger-app:hover {
-        color: var(--text-light);
-        background: #DC2626;
-        box-shadow: 0 12px 24px rgba(239, 68, 68, 0.26);
-    }
+.btn-danger-app:hover {
+  color: var(--text-light);
+  background: #dc2626;
+  box-shadow: 0 12px 24px rgba(239, 68, 68, 0.26);
+}
 
 /* ==========================================
    DEACTIVATE BUTTON
 ========================================== */
 
 .btn-deactivate-app {
-    background: var(--danger-soft-text);
-    color: var(--text-light);
-    border-color: rgba(153, 27, 27, 0.38);
+  background: var(--danger-soft-text);
+  color: var(--text-light);
+  border-color: rgba(153, 27, 27, 0.38);
 }
 
-    .btn-deactivate-app:hover {
-        color: var(--text-light);
-        background: #7F1D1D;
-    }
+.btn-deactivate-app:hover {
+  color: var(--text-light);
+  background: #7f1d1d;
+}
 
 /* ==========================================
    OUTLINE BUTTON
 ========================================== */
 
 .btn-outline-app {
-    background: transparent;
-    color: var(--primary-color);
-    border-color: rgba(32, 114, 175, 0.45);
+  background: transparent;
+  color: var(--primary-color);
+  border-color: rgba(32, 114, 175, 0.45);
 }
 
-    .btn-outline-app:hover {
-        background: var(--primary-accent-tint);
-        color: var(--primary-color);
-        border-color: var(--primary-color);
-    }
+.btn-outline-app:hover {
+  background: var(--primary-accent-tint);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
 
 /* ==========================================
    ICON BUTTON
 ========================================== */
 
 .btn-icon {
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
-    padding: var(--space-xs);
-    border-radius: var(--radius-pill);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: var(--fw-bold);
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: var(--space-xs);
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--fw-bold);
 }
 
 .btn-icon i {
-    font-size: 1rem;
-    font-weight: var(--fw-bold);
+  font-size: 1rem;
+  font-weight: var(--fw-bold);
 }
 
 /* ==========================================
@@ -173,9 +178,9 @@
 ========================================== */
 
 .btn-sm-app {
-    min-height: 36px;
-    padding: 8px 14px;
-    font-size: var(--font-sm);
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: var(--font-sm);
 }
 
 /* ==========================================
@@ -183,22 +188,31 @@
 ========================================== */
 
 @media (max-width: 576px) {
-    .btn,
-    .btn-app,
-    .app-btn,
-    .btn-primary,
-    .btn-secondary,
-    .btn-danger,
-    .btn-success,
-    .btn-warning,
-    .btn-info {
-        max-width: 100%;
-        white-space: normal;
-    }
+  .btn,
+  .btn-app,
+  .app-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-success,
+  .btn-warning,
+  .btn-info,
+  .logout-btn {
+    max-width: 100%;
+    white-space: normal;
+  }
 
-    .table-actions .btn,
-    .table-actions .btn-app,
-    .table-actions .app-btn {
-        white-space: nowrap;
-    }
+  .btn-app,
+  .logout-btn:is(.btn-primary-app, .btn-secondary-app):not(.btn-icon, .btn-sm-app) {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: var(--font-sm);
+    gap: var(--space-xs);
+  }
+
+  .table-actions .btn,
+  .table-actions .btn-app,
+  .table-actions .app-btn {
+    white-space: nowrap;
+  }
 }

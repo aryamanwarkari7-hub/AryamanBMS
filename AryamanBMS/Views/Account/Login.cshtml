@@ -9,9 +9,7 @@
 
     <section class="login-brand-panel login-brand-panel-signin" aria-label="Product branding">
         <div class="login-brand-content">
-            <img src="~/images/aryaman_combined_dark.svg"
-                 asp-append-version="true"
-                 alt="Aryaman Technologies"
+            <img src="~/images/aryaman_combined_dark.svg" asp-append-version="true" alt="Aryaman Technologies"
                  class="signin-brand-logo" />
 
             <div class="signin-brand-card">
@@ -21,27 +19,36 @@
 
                 <ul class="signin-brand-features">
                     <li>
-                        <i class="bi bi-calendar-check" aria-hidden="true"></i>
-                        <strong>Attendance &amp; Leave</strong>
-                        <span>Check your hours and request leave.</span>
+                        <i class="bi bi-people" aria-hidden="true"></i>
+                        <strong>Administration</strong>
+                        <span>Manage employees, attendance, leave, and payroll.</span>
                     </li>
                     <li>
-                        <i class="bi bi-wallet2" aria-hidden="true"></i>
-                        <strong>Payroll</strong>
-                        <span>View your payslips and salary history.</span>
+                        <i class="bi bi-receipt" aria-hidden="true"></i>
+                        <strong>Accounts</strong>
+                        <span>Track invoices, receipts, and payments.</span>
                     </li>
                     <li>
                         <i class="bi bi-kanban" aria-hidden="true"></i>
-                        <strong>Projects</strong>
-                        <span>See your assignments and update tasks.</span>
+                        <strong>Project Management</strong>
+                        <span>Manage projects, tasks, and milestones.</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                        <strong>User Workspace</strong>
+                        <span>View your attendance, payslips, and work reports.</span>
                     </li>
                 </ul>
             </div>
+            <a href="#loginPanel" class="signin-scroll-link">
+                <span>Scroll to sign in</span>
+                <i class="bi bi-arrow-down" aria-hidden="true"></i>
+            </a>
         </div>
     </section>
 
     <main class="login-form-panel" id="loginPanel">
-        
+
         <div class="login-card">
             <div class="mobile-login-indicator">
                 <i class="bi bi-lock-fill"></i>
@@ -50,7 +57,8 @@
             <header class="login-card-header">
                 <p class="login-card-kicker">
                     <i class="bi bi-lock-fill"></i>
-                    Secure sign in</p>
+                    Secure sign in
+                </p>
                 <h2>Welcome back</h2>
                 <p>Enter your system credentials to access your secure profile workspace.</p>
             </header>
@@ -62,25 +70,21 @@
 
                 <div class="form-group">
                     <label asp-for="UserName" class="form-label">Username</label>
-                    <input asp-for="UserName"
-                           class="app-input"
-                           autocomplete="username"
-                           placeholder="Enter username" />
+                    <input asp-for="UserName" class="app-input" autocomplete="username" placeholder="Enter username" />
                     <span asp-validation-for="UserName" class="validation-message"></span>
                 </div>
 
                 <div class="form-group">
                     <div class="login-label-row">
                         <label asp-for="Password" class="form-label">Password</label>
-                        <a asp-action="ForgotPassword" asp-controller="Account" class="login-inline-link" tabindex="-1">Forgot password?</a>
+                        <a asp-action="ForgotPassword" asp-controller="Account" class="login-inline-link"
+                           tabindex="-1">Forgot password?</a>
                     </div>
                     <div class="app-input-action-wrapper">
-                        <input asp-for="Password"
-                               type="password"
-                               class="app-input"
-                               autocomplete="current-password"
+                        <input asp-for="Password" type="password" class="app-input" autocomplete="current-password"
                                placeholder="Enter password" />
-                        <button type="button" class="btn-input-action" id="passwordToggle" aria-label="Toggle password visibility">
+                        <button type="button" class="btn-input-action" id="passwordToggle"
+                                aria-label="Toggle password visibility">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>

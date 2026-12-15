@@ -3,61 +3,61 @@
 ========================================== */
 
 .navbar-user {
-    position: relative;
+  position: relative;
 }
 
 .activity-avatar {
-    position: relative;
-    display: inline-flex;
-    overflow: visible;
+  position: relative;
+  display: inline-flex;
+  overflow: visible;
 }
 
-    .activity-avatar .user-avatar {
-        width: 48px;
-        height: 48px;
-        overflow: hidden;
-        border: 1px solid var(--primary-color);
-    }
+.activity-avatar .user-avatar {
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 1px solid var(--primary-color);
+}
 
-    .activity-avatar:hover .user-avatar {
-        transform: translateY(-1px);
-    }
+.activity-avatar:hover .user-avatar {
+  transform: translateY(-1px);
+}
 
 /* ==========================================
    ACTIVITY DOT
 ========================================== */
 
 .activity-dot {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 13px;
-    height: 13px;
-    border: 2px solid var(--card-bg);
-    border-radius: 50%;
-    background: var(--text-secondary);
-    z-index: 2;
-    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--card-bg);
+  border-radius: 50%;
+  background: var(--text-secondary);
+  z-index: 2;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
 }
 
 .activity-available {
-    background: var(--success-color);
+  background: var(--success-color);
 }
 
 .activity-busy {
-    background: var(--warning-color);
+  background: var(--warning-color);
 }
 
 .activity-do-not-disturb {
-    background: var(--danger-color);
+  background: var(--danger-color);
 }
 
 .activity-away {
-    background: var(--warning-color);
+  background: var(--warning-color);
 }
 
 .activity-offline {
-    background: var(--text-secondary);
+  background: var(--text-secondary);
 }
 
 /* ==========================================
@@ -65,67 +65,69 @@
 ========================================== */
 
 .activity-status-menu {
-    position: relative;
-    margin-top: 6px !important;
-    min-height: 260px;
-    min-width: 220px;
-    padding: var(--space-md);
-    border: 1px solid var(--primary-color);
+  position: relative;
+  margin-top: 6px !important;
+  min-height: 260px;
+  min-width: 220px;
+  padding: var(--space-md);
+  border: 1px solid var(--primary-color);
 }
 
 .activity-menu-header {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--primary-color);
-    margin-bottom: var(--space-sm);
-    font-size: var(--font-xl);
-    font-weight: var(--fw-bold);
-    background: transparent;
-    background: var(--neutral-soft);
-    border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--primary-color);
+  margin-bottom: var(--space-sm);
+  font-size: var(--font-xl);
+  font-weight: var(--fw-bold);
+  background: transparent;
+  background: var(--neutral-soft);
+  border-radius: var(--radius-md);
 }
 
-    .activity-menu-header strong {
-        color: var(--text-primary);
-        font-size: var(--font-sm);
-        font-weight: var(--fw-bold);
-    }
+.activity-menu-header strong {
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  font-weight: var(--fw-bold);
+}
 
-    .activity-menu-header span {
-        color: var(--text-secondary);
-        font-size: var(--font-xs);
-    }
+.activity-menu-header span {
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+}
 
 .activity-status-form {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .activity-status-option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    min-height: 38px;
-    padding: 8px 10px;
-    border-radius: var(--radius-pill);
-    font-size: var(--font-md);
-    font-weight: var(--fw-bold);
-    transition: background-color var(--transition-fast), color var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-md);
+  font-weight: var(--fw-bold);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-    .activity-status-option:hover {
-        background: var(--primary-accent-tint);
-        color: var(--primary-color);
-    }
+.activity-status-option:hover {
+  background: var(--primary-accent-tint);
+  color: var(--primary-color);
+}
 
 .activity-menu-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* ==========================================
@@ -133,76 +135,82 @@
 ========================================== */
 
 .sidebar-footer-avatar {
-    flex-shrink: 0;
+  flex-shrink: 0;
 }
 
-    .sidebar-footer-avatar .user-avatar {
-        width: 45px;
-        height: 45px;
-        border-radius: 50%;
-    }
+.sidebar-footer-avatar .user-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+}
 
-    .sidebar-footer-avatar .activity-dot {
-        right: -3px;
-        bottom: -3px;
-    }
+.sidebar-footer-avatar .activity-dot {
+  right: -3px;
+  bottom: -3px;
+}
 
 .user-activity-status {
-    font-size: var(--font-xs);
-    color: var(--text-secondary);
-    margin-top: 2px;
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  margin-top: 2px;
 }
 
+@media (max-width: 576px) {
+  .sidebar-footer-avatar .activity-dot {
+    right: 1px;
+    bottom: -1px;
+  }
+}
 /* ==========================================
    NAVBAR LOGOUT ITEM
 ========================================== */
 
 .navbar-logout-form {
-    margin: 0;
+  margin: 0;
 }
 
 .profile-item,
 .navbar-logout-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    /*    transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;*/
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  /*    transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;*/
 }
 
 .navbar-logout-item {
-    background: var(--danger-soft) !important;
-    color: var(--danger-color) !important;
+  background: var(--danger-soft) !important;
+  color: var(--danger-color) !important;
 }
 
-    .navbar-logout-item:hover {
-        background: var(--danger-color) !important;
-        color: #ffffff !important;
-    }
+.navbar-logout-item:hover {
+  background: var(--danger-color) !important;
+  color: #ffffff !important;
+}
 
 .profile-item:hover {
-    background: transparent;
+  background: transparent;
 }
 
 .profile-item i {
-    font-size: 1rem;
+  font-size: 1rem;
 }
 
 .navbar-logout-item i {
-    font-size: 1rem;
+  font-size: 1rem;
 }
 
 /* ==========================================
    PROFILE CROP
 ========================================== */
 .profile-crop-wrap {
-    width: 100%;
-    max-height: 520px;
-    overflow: hidden;
+  width: 100%;
+  max-height: 520px;
+  overflow: hidden;
 }
 
-    .profile-crop-wrap img {
-        display: block;
-        max-width: 100%;
-    }
+.profile-crop-wrap img {
+  display: block;
+  max-width: 100%;
+}

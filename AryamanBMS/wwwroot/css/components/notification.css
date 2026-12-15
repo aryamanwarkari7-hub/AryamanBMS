@@ -477,8 +477,22 @@
 ========================================= */
 
 @media (max-width: 576px) {
-  .notification-menu {
-    width: min(340px, calc(100vw - 24px));
+  .top-navbar .notification-dropdown {
+    position: static;
+  }
+
+  .top-navbar .notification-dropdown > .notification-menu {
+    position: absolute;
+    inset: calc(100% + 6px) 0 auto !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    width: min(20rem, calc(100% - 24px));
+    min-width: 0;
+  }
+
+  .top-navbar .notification-menu .notification-list {
+    max-height: min(35rem, 55dvh);
+    overflow-y: auto;
   }
 
   .notification-page-item {
