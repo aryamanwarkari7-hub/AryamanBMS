@@ -65,17 +65,8 @@
                             <td>@(item.PaymentDate?.ToString("dd-MMM-yyyy") ?? "-")</td>
                             <td>@(item.TransactionReference ?? "-")</td>
                             <td class="text-center">
-                                @if (item.PaymentStatus == "Processing")
-                                {
-                                    <form asp-action="MarkPaid" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@item.SalaryPaymentBatchId" />
-                                        <input type="hidden" name="transactionReference" value="Manual payment confirmation" />
-                                        <button type="submit" class="btn-app btn-success-app btn-icon" title="Mark Paid">
-                                            <i class="bi bi-check-circle"></i>
-                                        </button>
-                                    </form>
-                                }
+                                <a asp-action="Details" asp-route-id="@item.SalaryPaymentBatchId"
+                                   class="btn-app btn-secondary-app btn-sm-app">View Batch</a>
                             </td>
                         </tr>
                     }

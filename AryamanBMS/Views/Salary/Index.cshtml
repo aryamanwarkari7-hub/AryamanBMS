@@ -5,7 +5,10 @@
 
     int selectedMonth = (int)ViewBag.Month;
     int selectedYear = (int)ViewBag.Year;
+    var salaryTemplates = Templates.List();
 }
+
+@inject AryamanBMS.Business.Services.SalaryTemplateFiles Templates
 
 <div class="module-header">
 
@@ -31,13 +34,23 @@
 
         </a>
 
-        <a asp-action="ExportExcel" asp-route-month="@selectedMonth" asp-route-year="@selectedYear"
-           class="btn-app btn-success-app">
-
-            <i class="bi bi-file-earmark-excel"></i>
-            Export Excel
-
-        </a>
+        <form asp-action="ExportExcel" method="get" class="d-flex flex-wrap align-items-center gap-2 m-0">
+            <input type="hidden" name="month" value="@selectedMonth" />
+            <input type="hidden" name="year" value="@selectedYear" />
+            <select name="templateVersion" class="app-select w-auto" aria-label="Salary template">
+                <option value="">Default salary template</option>
+                @foreach (var version in salaryTemplates)
+                {
+                    <option value="@version">
+                        @Templates.DisplayName(version)
+                        (@AryamanBMS.Business.Services.SalaryTemplateFiles.VersionDate(version))
+                    </option>
+                }
+            </select>
+            <button type="submit" class="btn-app btn-success-app">
+                <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Export Excel
+            </button>
+        </form>
 
     </div>
 
@@ -231,16 +244,30 @@
             @selectedYear
         </h5>
 
-        <form asp-action="SyncLeaveAttendance" method="post" class="mt-3">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="month" value="@selectedMonth" />
-            <input type="hidden" name="year" value="@selectedYear" />
-            <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Sync leave and attendance for the entire financial year containing the selected month? This also recalculates existing salary records that are eligible for updates.');">
-                <i class="bi bi-arrow-repeat"></i> Sync Attendance & Salary
-            </button>
-        </form>
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ms-auto">
+            <form asp-action="ClearMonthImport" method="post" class="mt-0"
+                  data-period="@(new DateTime(selectedYear, selectedMonth, 1).ToString("MMMM yyyy"))"
+                  onsubmit="return confirm('Clear imported salary records for ' + this.dataset.period + '?');">
+                <input type="hidden" name="month" value="@selectedMonth" />
+                <input type="hidden" name="year" value="@selectedYear" />
+                <button type="submit" class="btn-app btn-danger-app">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                    Clear Month Import
+                </button>
+            </form>
 
+            <form asp-action="SyncLeaveAttendance" method="post" class="mt-0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="month" value="@selectedMonth" />
+                <input type="hidden" name="year" value="@selectedYear" />
+                <button type="submit" class="btn-app btn-primary-app"
+                        onclick="return confirm('Sync leave and attendance for the entire financial year containing the selected month? Salary records with changed payable days may require a new import.');">
+                    <i class="bi bi-arrow-repeat"></i> Sync Attendance & Salary
+                </button>
+            </form>
+
+
+        </div>
     </div>
 
     <div class="card-body">
@@ -290,7 +317,7 @@
                             {
                                 "Verified" or "Finalized" => "badge-success",
                                 "Generated" => "badge-info",
-                                "Reopened" => "badge-warning",
+                                "Reopened" or "Re-import required" => "badge-warning",
                                 _ => "badge-neutral",
                             };
                             <tr>
@@ -366,6 +393,8 @@
 
                                         </a>
 
+
+
                                         <a asp-action="Payslip" asp-route-id="@salary.Id"
                                            class="btn-app btn-outline-app btn-icon" title="View payslip"
                                            aria-label="View payslip">
@@ -374,17 +403,31 @@
 
                                         </a>
 
-                                        @if (salary.PayrollStatus != "Finalized")
+                                        @* @if (salary.PayrollStatus != "Finalized")
                                         {
                                             <a asp-action="Edit" asp-route-id="@salary.Id"
                                                class="btn-app btn-secondary-app btn-icon" title="Edit salary"
                                                aria-label="Edit salary">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
+                                        } *@
+
+                                        @if (salary.PaymentStatus == "Pending"
+                                        && (salary.PayrollStatus is "Draft" or "Generated" or "Verified" or "Reopened" or "Re-import required")
+                                        && !salary.IsPayslipReleased)
+                                        {
+                                            <form asp-action="DeleteSalaryRecord" method="post" class="d-inline"
+                                                  data-employee="@salary.Employee?.FullName"
+                                                  onsubmit="return confirm('Delete the salary record for ' + (this.dataset.employee || 'this employee') + '?');">
+                                                <input type="hidden" name="id" value="@salary.Id" />
+                                                <button type="submit" class="btn-app btn-danger-app btn-icon"
+                                                        title="Delete salary record" aria-label="Delete salary record">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
                                         }
 
-                                        @if (salary.PayrollStatus != "Verified" &&
-                                             salary.PayrollStatus != "Finalized")
+                                        @if (salary.PayrollStatus is not ("Verified" or "Finalized" or "Re-import required"))
                                         {
                                             <form asp-action="Verify" method="post" class="d-inline">
                                                 @Html.AntiForgeryToken()
@@ -430,7 +473,7 @@
                                             </form>
                                         }
 
-                                        @if (salary.PayrollStatus == "Finalized")
+                                        @if (salary.PayrollStatus == "Finalized" && salary.PaymentStatus == "Pending")
                                         {
                                             <form asp-action="Reopen" method="post" class="d-inline">
                                                 @Html.AntiForgeryToken()
@@ -447,7 +490,7 @@
                                             </form>
                                         }
 
-                                        @if (salary.PaymentStatus != "Paid" &&
+                                        @if (salary.PaymentStatus == "Pending" &&
                                              salary.PayrollStatus == "Finalized")
                                         {
                                             <form asp-action="MarkPaid" method="post" class="d-inline">

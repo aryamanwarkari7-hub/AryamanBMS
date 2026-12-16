@@ -1,0 +1,73 @@
+@model List<(string Column, string Heading, string? Formula)>
+@{
+    ViewData["Title"] = "Salary Template";
+}
+
+<div class="module-header">
+    <div>
+        <h1 class="module-title">@ViewBag.TemplateName</h1>
+        <p class="module-subtitle">Salary worksheet columns and formulas used for each employee.</p>
+    </div>
+    <a asp-action="Index" class="btn-app btn-secondary-app">Back to Salary Templates</a>
+</div>
+
+@if (ViewBag.TemplateVersion is string version)
+{
+    <section class="app-card mb-3">
+        <div class="card-body">
+            <form asp-action="Rename" method="post" class="filter-form-row">
+                <input type="hidden" name="version" value="@version" />
+
+                <div class="form-group">
+                    <label for="renameTemplate" class="form-label">Template Name</label>
+                    <input id="renameTemplate" name="templateName" class="app-input" value="@ViewBag.TemplateName"
+                           maxlength="80" required />
+                </div>
+
+                <div class="filter-form-actions">
+                    <button type="submit" class="btn-app btn-primary-app">
+                        Save Name
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="app-card">
+    <div class="card-header">
+        <h2 class="card-title">Salary Worksheet</h2>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="app-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Excel Column</th>
+                        <th scope="col">Heading</th>
+                        <th scope="col">Formula or Input</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var column in Model)
+                    {
+                        <tr>
+                            <th scope="row">@column.Column</th>
+                            <td class="text-break">@column.Heading</td>
+                            <td class="text-break">
+                                @if (column.Formula is string formula)
+                                {
+                                    <code>@("=" + formula)</code>
+                                }
+                                else
+                                {
+                                    <span>Input</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

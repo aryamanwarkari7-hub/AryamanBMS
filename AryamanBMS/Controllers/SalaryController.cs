@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using AryamanBMS.Business.Interfaces;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Data;
 using AryamanBMS.Extensions;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
+using AryamanBMS.Services;
 using AryamanBMS.Services.Interface;
 using AryamanBMS.Services.Interfaces;
 using AryamanBMS.ViewModels;
@@ -31,7 +33,6 @@ namespace AryamanBMS.Controllers
         private readonly ISalaryExcelImportService _salaryExcelImportService;
         private readonly ISalaryAttendanceSummaryService _salaryAttendanceSummaryService;
         private readonly ILeaveAttendanceSalarySyncService _leaveSyncService;
-        private readonly IWebHostEnvironment _webHostEnvironment;
 
         public SalaryController(
             ISalaryRecordRepository salaryRecordRepository,
@@ -40,7 +41,6 @@ namespace AryamanBMS.Controllers
             ISalaryExcelImportService salaryExcelImportService,
             ISalaryAttendanceSummaryService salaryAttendanceSummaryService,
             ILeaveAttendanceSalarySyncService leaveSyncService,
-            IWebHostEnvironment webHostEnvironment,
             ApplicationDbContext context,
             INotificationService notificationService,
             ILogger<SalaryController> logger
@@ -52,7 +52,6 @@ namespace AryamanBMS.Controllers
             _salaryExcelImportService = salaryExcelImportService;
             _salaryAttendanceSummaryService = salaryAttendanceSummaryService;
             _leaveSyncService = leaveSyncService;
-            _webHostEnvironment = webHostEnvironment;
             _context = context;
             _notificationService = notificationService;
             _logger = logger;
@@ -234,116 +233,122 @@ namespace AryamanBMS.Controllers
 
         [HttpGet]
         [Authorize(Roles = "Admin,HR")]
-        public async Task<IActionResult> Edit(int id)
+        public IActionResult Edit(int id)
         {
-            var salary = await _salaryRecordRepository.GetByIdAsync(id);
+            TempData["Warning"] =
+                "To correct salary figures, export a fresh salary workbook and import the original download.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,HR")]
+        public IActionResult Edit(SalaryRecordModel salary)
+        {
+            TempData["Warning"] =
+                "To correct salary figures, export a fresh salary workbook and import the original download.";
+
+            return RedirectToAction(nameof(Details), new { id = salary.Id });
+        }
+
+        private static bool CanDeleteSalaryRecord(SalaryRecordModel salary)
+        {
+            return salary.PaymentStatus == "Pending"
+                && salary.PayrollStatus is "Draft" or "Generated" or "Verified" or "Reopened" or "Re-import required"
+                && !salary.IsPayslipReleased;
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,HR")]
+        public async Task<IActionResult> DeleteSalaryRecord(int id)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
+            var salary = await _salaryRecordRepository.SalaryRecords
+                .SingleOrDefaultAsync(x => x.Id == id);
 
             if (salary == null)
             {
                 return NotFound();
             }
 
-            if (salary.PayrollStatus == "Finalized")
+            if (CanDeleteSalaryRecord(salary)
+                && !await _context.Set<SalaryPaymentBatchItemModel>().AnyAsync(item => item.SalaryRecordId == id))
             {
-                TempData["Error"] =
-                    "Finalized salary records cannot be edited. Reopen payroll before making corrections.";
+                await _salaryRecordRepository.DeleteAsync(salary);
+                await _salaryRecordRepository.SaveAsync();
+                await transaction.CommitAsync();
 
-                return RedirectToAction(nameof(Details), new { id });
+                TempData["Success"] = "Salary record deleted.";
+            }
+            else
+            {
+                TempData["Error"] = "Only editable unpaid salary records without a released payslip or batch history can be deleted.";
             }
 
-            return View(salary);
+            return RedirectToAction(nameof(Index), new { month = salary.Month, year = salary.Year });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,HR")]
-        public async Task<IActionResult> Edit(SalaryRecordModel salary)
+        public async Task<IActionResult> ClearMonthImport(int month, int year)
         {
-            var existing = await _salaryRecordRepository.GetByIdAsync(salary.Id);
-
-            if (existing == null)
+            if (month < 1 || month > 12 || year < 1 || year > 9999)
             {
-                return NotFound();
+                return BadRequest("Select a valid salary month and year.");
             }
 
-            if (existing.PayrollStatus == "Finalized")
-            {
-                TempData["Error"] =
-                    "Finalized salary records cannot be edited. Reopen payroll before making corrections.";
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
-                return RedirectToAction(nameof(Details), new { id = salary.Id });
+            var salaries = await _salaryRecordRepository.SalaryRecords
+                .Where(x => x.Month == month
+                    && x.Year == year
+                    && (x.SalaryImportBatchId != null
+                        || (x.SourceFileName != null && x.SourceFileName != "")))
+                .ToListAsync();
+
+            if (salaries.Count == 0)
+            {
+                TempData["Warning"] = "There are no imported salary records for this month.";
             }
-
-            if (ModelState.IsValid)
+            else if (salaries.Any(salary => !CanDeleteSalaryRecord(salary))
+                || await _context.Set<SalaryPaymentBatchItemModel>().AnyAsync(item =>
+                    _context.SalaryRecords.Any(salary => salary.Id == item.SalaryRecordId
+                        && salary.Month == month && salary.Year == year
+                        && (salary.SalaryImportBatchId != null
+                            || (salary.SourceFileName != null && salary.SourceFileName != "")))))
             {
-                bool earningsChanged =
-                   existing.BasicSalary != salary.BasicSalary
-                   || existing.HRA != salary.HRA
-                   || existing.DA != salary.DA
-                   || existing.OtherAllowances != salary.OtherAllowances
-                   || existing.GrossSalary != salary.GrossSalary;
-
-                if (earningsChanged && existing.PayDays <= 0m)
+                TempData["Error"] = "This month contains protected salary records. The month import was kept.";
+            }
+            else
+            {
+                foreach (var salary in salaries)
                 {
-                    TempData["Error"] =
-                        "Earnings cannot be used as a salary baseline when payable days are zero.";
-
-                    return RedirectToAction(nameof(Details), new { id = existing.Id });
+                    await _salaryRecordRepository.DeleteAsync(salary);
                 }
-
-                existing.BasicSalary = salary.BasicSalary;
-                existing.HRA = salary.HRA;
-                existing.DA = salary.DA;
-                existing.OtherAllowances = salary.OtherAllowances;
-                existing.PfDeduction = salary.PfDeduction;
-                existing.EsicDeduction = salary.EsicDeduction;
-                existing.TdsDeduction = salary.TdsDeduction;
-                existing.OtherDeductions = salary.OtherDeductions;
-                existing.GrossSalary = salary.GrossSalary;
-                existing.TotalEarnings = salary.GrossSalary;
-                existing.TotalDeductions =
-                    salary.PfDeduction
-                    + salary.EsicDeduction
-                    + existing.ProfessionalTax
-                    + existing.Advance
-                    + salary.TdsDeduction
-                    + salary.OtherDeductions;
-                existing.NetSalary = salary.NetSalary;
-
-                if (earningsChanged)
-                {
-                    existing.BaselinePayDays = existing.PayDays;
-                    existing.BaselineBasicSalary = existing.BasicSalary;
-                    existing.BaselineHRA = existing.HRA;
-                    existing.BaselineDA = existing.DA;
-                    existing.BaselineConveyance = existing.Conveyance;
-                    existing.BaselineMedicalAllowance = existing.MedicalAllowance;
-                    existing.BaselineEducationAllowance = existing.EducationAllowance;
-                    existing.BaselineSpecialAllowance = existing.SpecialAllowance;
-                    existing.BaselineOtherAllowances = existing.OtherAllowances;
-                    existing.BaselineGrossSalary = existing.GrossSalary;
-                }
-
-                existing.UpdatedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                existing.UpdatedOn = DateTime.Now;
-
-                await _salaryRecordRepository.UpdateAsync(existing);
 
                 await _salaryRecordRepository.SaveAsync();
+                await transaction.CommitAsync();
 
-                TempData["Success"] = "Salary updated successfully.";
-
-                return RedirectToAction(nameof(Index));
+                TempData["Success"] = $"Cleared {salaries.Count} imported salary record(s).";
             }
 
-            return View(salary);
+            return RedirectToAction(nameof(Index), new { month, year });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin,HR")]
-        public async Task<IActionResult> MarkPaid(int id, int month, int year, int page = 1)
+        public async Task<IActionResult> MarkPaid(
+            int id, int month, int year, [FromServices] SalaryAdvanceRecoveryService recovery, int page = 1)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
             var salary = await _salaryRecordRepository.GetByIdAsync(id);
 
             if (salary == null)
@@ -351,9 +356,9 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
-            if (salary.PayrollStatus != "Finalized")
+            if (salary.PayrollStatus != "Finalized" || salary.PaymentStatus != "Pending" || salary.NetSalary < 0m)
             {
-                TempData["Error"] = "Salary can be marked paid only after payroll is finalized.";
+                TempData["Error"] = "Only finalized salaries with Pending payment can be marked paid here.";
 
                 return RedirectToAction(
                     nameof(Index),
@@ -366,6 +371,13 @@ namespace AryamanBMS.Controllers
                 );
             }
 
+            var recoveryError = await recovery.PostSalaryAsync(salary);
+            if (recoveryError != null)
+            {
+                TempData["Error"] = recoveryError;
+                return RedirectToAction(nameof(Index), new { month, year, page });
+            }
+
             string previousPaymentStatus = salary.PaymentStatus;
 
             salary.PaymentStatus = "Paid";
@@ -374,6 +386,7 @@ namespace AryamanBMS.Controllers
 
             await _salaryRecordRepository.UpdateAsync(salary);
             await _salaryRecordRepository.SaveAsync();
+            await transaction.CommitAsync();
 
             if (!string.Equals(previousPaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase))
             {
@@ -415,6 +428,10 @@ namespace AryamanBMS.Controllers
             if (salary.PayrollStatus is "Finalized")
             {
                 TempData["Error"] = "Finalized payroll is already locked.";
+            }
+            else if (salary.PayrollStatus == "Re-import required")
+            {
+                TempData["Error"] = "Export and import a fresh salary workbook before verifying this record.";
             }
             else
             {
@@ -497,6 +514,8 @@ namespace AryamanBMS.Controllers
             int page = 1
         )
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
             var salary = await _salaryRecordRepository.GetByIdAsync(id);
 
             if (salary == null)
@@ -507,6 +526,10 @@ namespace AryamanBMS.Controllers
             if (salary.PayrollStatus != "Finalized")
             {
                 TempData["Error"] = "Only finalized salary records can be reopened.";
+            }
+            else if (salary.PaymentStatus != "Pending")
+            {
+                TempData["Error"] = "Resolve the payment batch before reopening this salary. Paid salary records stay closed.";
             }
             else if (string.IsNullOrWhiteSpace(reopenReason))
             {
@@ -522,6 +545,7 @@ namespace AryamanBMS.Controllers
 
                 await _salaryRecordRepository.UpdateAsync(salary);
                 await _salaryRecordRepository.SaveAsync();
+                await transaction.CommitAsync();
 
                 TempData["Success"] = "Salary record reopened.";
             }
@@ -660,7 +684,13 @@ namespace AryamanBMS.Controllers
         }
 
         [Authorize(Roles = "Admin,HR")]
-        public async Task<IActionResult> ExportExcel(int month, int year)
+        public async Task<IActionResult> ExportExcel(
+        int month,
+        int year,
+        [FromServices] SalaryTemplateFiles templates,
+        [FromServices] SalaryAdvanceRecoveryService recovery,
+        [FromServices] SalaryWorkbookVerificationService workbookVerification,
+        string? templateVersion = null)
         {
             if (month == 0)
             {
@@ -672,11 +702,12 @@ namespace AryamanBMS.Controllers
                 year = DateTime.Today.Year;
             }
 
-            var templatePath = Path.Combine(
-                _webHostEnvironment.WebRootPath,
-                "templates",
-                "SalaryTemplate.xlsx"
-            );
+            var templatePath = templates.ResolvePath(templateVersion);
+            if (templatePath == null)
+            {
+                TempData["Error"] = "The selected salary template version is unavailable.";
+                return RedirectToAction(nameof(Index), new { month, year });
+            }
 
             if (!System.IO.File.Exists(templatePath))
             {
@@ -691,9 +722,11 @@ namespace AryamanBMS.Controllers
                 year
             );
 
-            var employees = await _employeeRepository
-                .Employees.Where(e => e.IsActive)
-                .ToListAsync();
+            var employeeIds = attendanceSummary.Select(item => item.EmployeeId).ToList();
+            var scheduledRecoveries = await recovery.PreviewAsync(employeeIds, month, year);
+            var employees = await _employeeRepository.Employees.AsNoTracking()
+                .Where(employee => employeeIds.Contains(employee.Id))
+                .ToDictionaryAsync(employee => employee.Id);
 
             var previousSalaryRecords = await _salaryRecordRepository.SalaryRecords.ToListAsync();
 
@@ -702,7 +735,7 @@ namespace AryamanBMS.Controllers
 
             var salaryStructures = await _context
                 .EmployeeSalaryStructures.AsNoTracking()
-                .Where(x => x.IsActive)
+                .Where(x => x.IsActive || x.IsSuperseded)
                 .ToListAsync();
 
             using var workbook = new XLWorkbook(templatePath);
@@ -713,6 +746,11 @@ namespace AryamanBMS.Controllers
             worksheet.Cell("AB1").Value = month;
             worksheet.Cell("AB2").Value = year;
             worksheet.Cell("AB3").Value = DateTime.DaysInMonth(year, month);
+
+            if (string.IsNullOrEmpty(templateVersion))
+            {
+                worksheet.Cell("F4").FormulaA1 = "D4/$AB$3*E4";
+            }
 
             int startRow = 4;
             int maxRows = 200;
@@ -737,9 +775,7 @@ namespace AryamanBMS.Controllers
 
             foreach (var item in attendanceSummary)
             {
-                var employee = employees.FirstOrDefault(e => e.Id == item.EmployeeId);
-
-                if (employee == null)
+                if (!employees.TryGetValue(item.EmployeeId, out var employee))
                 {
                     continue;
                 }
@@ -754,7 +790,7 @@ namespace AryamanBMS.Controllers
                     .ThenByDescending(s => s.ImportedOn)
                     .FirstOrDefault();
 
-                var latestSalaryStructure = salaryStructures
+                var periodStructures = salaryStructures
                     .Where(x =>
                         x.EmployeeId == employee.Id
                         && x.EffectiveFrom.Date <= selectedPeriodEnd
@@ -762,12 +798,22 @@ namespace AryamanBMS.Controllers
                             !x.EffectiveTo.HasValue
                             || x.EffectiveTo.Value.Date >= selectedPeriodStart
                         )
-                        && x.IsActive
+                        && (x.IsActive || x.IsSuperseded)
                     )
                     .OrderByDescending(x => x.EffectiveFrom)
                     .ThenByDescending(x => x.Id)
-                    .FirstOrDefault()
-                    ?? salaryStructures
+                    .ToList();
+                if (periodStructures.Select(structure => structure.ActualSalary).Distinct().Skip(1).Any()
+                    && !(latestSalary is { PaymentStatus: "Paid" }
+                        && latestSalary.Month == month && latestSalary.Year == year))
+                {
+                    TempData["Error"] = $"Employee {employee.EmployeeCode} has multiple rates in the selected month. Reconcile the mid-month revision before export.";
+                    return RedirectToAction(nameof(Index), new { month, year });
+                }
+
+                var latestSalaryStructure = periodStructures.FirstOrDefault();
+                var fallbackStructure = latestSalaryStructure == null
+                    ? salaryStructures
                         .Where(x =>
                             x.EmployeeId == employee.Id
                             && x.IsActive
@@ -775,19 +821,38 @@ namespace AryamanBMS.Controllers
                         )
                         .OrderByDescending(x => x.EffectiveFrom)
                         .ThenByDescending(x => x.Id)
-                        .FirstOrDefault();
+                        .FirstOrDefault()
+                    : null;
 
                 decimal actualSalary = latestSalaryStructure?.ActualSalary
+                    ?? fallbackStructure?.ActualSalary
                     ?? latestSalary?.ActualSalary
                     ?? 0;
+
+                string? rateNote = fallbackStructure != null
+                    ? $"Salary rate fallback: structure effective {fallbackStructure.EffectiveFrom:dd MMM yyyy} does not cover this period."
+                    : latestSalaryStructure == null && latestSalary != null
+                        ? $"Salary rate fallback: using the salary record for {latestSalary.Month:00}/{latestSalary.Year}."
+                        : latestSalaryStructure == null
+                            ? "Missing salary rate: no applicable structure or salary history."
+                            : null;
+                if (actualSalary == 0m)
+                {
+                    rateNote = string.IsNullOrEmpty(rateNote)
+                        ? "Actual Salary is zero. Review before finalizing payroll."
+                        : rateNote + " Actual Salary is zero.";
+                }
 
                 worksheet.Cell(row, 1).Value = serialNo;
                 worksheet.Cell(row, 2).Value = employee.EmployeeCode;
                 worksheet.Cell(row, 3).Value = employee.FullName;
                 worksheet.Cell(row, 4).Value = actualSalary;
                 worksheet.Cell(row, 5).Value = item.PayDays;
-                worksheet.Cell(row, 18).Value = 0;
-                worksheet.Cell(row, 20).Value = "";
+                worksheet.Cell(row, 18).Value = latestSalary is { PaymentStatus: "Paid" }
+                    && latestSalary.Month == month && latestSalary.Year == year
+                    ? latestSalary.Advance
+                    : scheduledRecoveries.GetValueOrDefault(employee.Id);
+                worksheet.Cell(row, 20).Value = rateNote ?? "";
                 worksheet.Cell(row, 24).Value = employee.Gender ?? "";
 
                 foreach (int formulaColumn in formulaColumns)
@@ -849,15 +914,31 @@ namespace AryamanBMS.Controllers
             totalRange.Style.Border.TopBorder = XLBorderStyleValues.Thin;
 
             worksheet.Columns().AdjustToContents();
+            if (!worksheet.IsProtected)
+            {
+                worksheet.Protect();
+            }
 
+            var exportId = Guid.NewGuid().ToString("N");
+            workbook.CustomProperties.Add("SalaryExportId", exportId);
             using var stream = new MemoryStream();
 
             workbook.SaveAs(stream);
 
+            var workbookBytes = stream.ToArray();
+
+            await workbookVerification.RegisterAsync(
+                workbookBytes,
+                exportId,
+                month,
+                year,
+                templateVersion,
+                HttpContext.RequestAborted);
+
             string fileName = $"Salary_Template_{month}_{year}.xlsx";
 
             return File(
-                stream.ToArray(),
+                workbookBytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 fileName
             );
@@ -867,7 +948,10 @@ namespace AryamanBMS.Controllers
         [HttpGet]
         public async Task<IActionResult> Payslip(int id)
         {
-            var salary = await _salaryRecordRepository.GetByIdAsync(id);
+            var salary = await _salaryRecordRepository.SalaryRecords
+    .Include(x => x.Employee).ThenInclude(employee => employee!.Department)
+    .Include(x => x.Employee).ThenInclude(employee => employee!.Designation)
+    .FirstOrDefaultAsync(x => x.Id == id);
 
             if (salary == null)
             {
@@ -1048,7 +1132,31 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR")]
         public async Task<IActionResult> ImportExcel(IFormFile file, int month, int year)
         {
-            var result = await _salaryExcelImportService.ImportAsync(file, month, year);
+            if (month is < 1 or > 12 || year is < 1 or > 9999)
+            {
+                return BadRequest("Select a valid payroll month and year.");
+            }
+
+            var attendanceSummary = await _salaryAttendanceSummaryService
+                .GetMonthlySummaryAsync(month, year);
+
+            var currentAttendance = attendanceSummary.ToDictionary(
+                employee => employee.EmployeeId,
+                employee => new SalaryAttendanceSnapshot(
+                    employee.PayDays, employee.PresentCount, employee.PaidLeaveCount,
+                    employee.UnpaidLeaveCount, employee.WeekOffCount, employee.HolidayCount,
+                    employee.OnDutyCount, employee.MarkedAbsentCount));
+
+            await using var stream = file?.OpenReadStream();
+
+            var result = await _salaryExcelImportService.ImportAsync(
+                stream,
+                file?.FileName,
+                file?.Length ?? 0,
+                file?.ContentType,
+                month,
+                year,
+                currentAttendance);
 
             if (result.HasErrors)
             {

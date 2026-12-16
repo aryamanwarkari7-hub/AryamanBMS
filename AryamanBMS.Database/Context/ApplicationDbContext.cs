@@ -462,6 +462,16 @@ namespace AryamanBMS.Data
             modelBuilder.Entity<SalaryAdvanceModel>()
                 .ToTable("TableSalaryAdvance");
 
+            modelBuilder.Entity<SalaryAdvanceRecoveryModel>(entity =>
+            {
+                entity.ToTable("TableSalaryAdvanceRecovery");
+                entity.HasKey(x => new { x.SalaryAdvanceId, x.Source, x.SourceId });
+                entity.Property(x => x.Source).HasMaxLength(20);
+                entity.Property(x => x.Amount).HasPrecision(18, 2);
+                entity.HasOne<SalaryAdvanceModel>().WithMany().HasForeignKey(x => x.SalaryAdvanceId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
             modelBuilder.Entity<SalaryAdvanceModel>()
                 .HasOne(x => x.Employee)
                 .WithMany()
@@ -470,6 +480,17 @@ namespace AryamanBMS.Data
 
             modelBuilder.Entity<SalaryPaymentBatchModel>()
                 .ToTable("TableSalaryPaymentBatch");
+
+            modelBuilder.Entity<SalaryPaymentBatchItemModel>(entity =>
+            {
+                entity.ToTable("TableSalaryPaymentBatchItem");
+                entity.HasKey(item => new { item.SalaryPaymentBatchId, item.SalaryRecordId });
+                entity.Property(item => item.NetSalary).HasPrecision(18, 2);
+                entity.Property(item => item.Status).HasMaxLength(30);
+                entity.Property(item => item.TransactionReference).HasMaxLength(150);
+                entity.HasOne(item => item.SalaryRecord).WithMany()
+                    .HasForeignKey(item => item.SalaryRecordId).OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<SalaryPaymentBatchModel>()
                 .HasIndex(x => new

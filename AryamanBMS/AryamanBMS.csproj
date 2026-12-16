@@ -27,6 +27,8 @@
     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
   </None>
+  <None Update="App_Data\SalaryTemplates\**\*"
+        CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
 </ItemGroup>
 
   <ItemGroup>

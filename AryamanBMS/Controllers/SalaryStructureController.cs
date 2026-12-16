@@ -86,6 +86,16 @@ namespace AryamanBMS.Controllers
             var salaryStructures =
                 await query.ToListAsync();
 
+            var employeeIds = salaryStructures.Select(x => x.EmployeeId).Distinct().ToList();
+            var payroll = await _context.SalaryRecords.AsNoTracking()
+                .Where(x => employeeIds.Contains(x.EmployeeId))
+                .ToListAsync();
+            var payrollByEmployee = payroll.ToLookup(x => x.EmployeeId);
+            ViewBag.LockedStructureIds = salaryStructures
+                .Where(x => x.IsSuperseded || payrollByEmployee[x.EmployeeId].Any(salary => MayHaveUsedStructure(x, salary)))
+                .Select(x => x.Id)
+                .ToHashSet();
+
             ViewBag.Search = search;
             ViewBag.SortBy = sortBy;
             ViewBag.SortOrder = sortOrder;
@@ -112,12 +122,16 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Create(EmployeeSalaryStructureModel model)
         {
             NormalizeModel(model);
+            model.IsSuperseded = false;
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
 
             var closablePreviousStructure =
                 await _context.EmployeeSalaryStructures
                     .Where(x =>
                         x.EmployeeId == model.EmployeeId &&
-                        x.IsActive &&
+                        model.IsActive && x.IsActive &&
                         x.EffectiveFrom.Date < model.EffectiveFrom.Date &&
                         (!x.EffectiveTo.HasValue ||
                          x.EffectiveTo.Value.Date >= model.EffectiveFrom.Date))
@@ -129,19 +143,24 @@ namespace AryamanBMS.Controllers
                 null,
                 closablePreviousStructure?.Id);
 
+            if (model.IsActive && model.EffectiveFrom != default
+                && await HasOverlappingPayrollAsync(model))
+            {
+                ModelState.AddModelError("", "Choose effective dates that do not overlap existing payroll.");
+            }
+
             if (!ModelState.IsValid)
             {
                 await LoadEmployeesAsync();
                 return View(model);
             }
 
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
-
             if (closablePreviousStructure != null)
             {
                 closablePreviousStructure.EffectiveTo =
                     model.EffectiveFrom.Date.AddDays(-1);
+                closablePreviousStructure.IsActive = false;
+                closablePreviousStructure.IsSuperseded = true;
                 closablePreviousStructure.UpdatedOn = DateTime.Now;
             }
 
@@ -181,6 +200,12 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
+            if (salaryStructure.IsSuperseded || await HasLinkedSalaryRecordsAsync(salaryStructure))
+            {
+                TempData["Error"] = "This salary structure is locked. Use Add Salary to create a new rate.";
+                return RedirectToAction(nameof(Index));
+            }
+
             await LoadEmployeesAsync();
 
             return View(salaryStructure);
@@ -193,6 +218,9 @@ namespace AryamanBMS.Controllers
         {
             NormalizeModel(model);
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
             var salaryStructure =
                 await _context.EmployeeSalaryStructures
                     .FirstOrDefaultAsync(x => x.Id == model.Id);
@@ -202,28 +230,15 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
-            bool hasPayrollHistory =
-                await HasLinkedSalaryRecordsAsync(salaryStructure);
-
-            bool structureChanged =
-                salaryStructure.EmployeeId != model.EmployeeId ||
-                salaryStructure.EffectiveFrom.Date != model.EffectiveFrom.Date ||
-                salaryStructure.EffectiveTo?.Date != model.EffectiveTo?.Date ||
-                salaryStructure.ActualSalary != model.ActualSalary;
-                //salaryStructure.BasicSalary != model.BasicSalary ||
-                //salaryStructure.HRA != model.HRA ||
-                //salaryStructure.DA != model.DA ||
-                //salaryStructure.Conveyance != model.Conveyance ||
-                //salaryStructure.MedicalAllowance != model.MedicalAllowance ||
-                //salaryStructure.EducationAllowance != model.EducationAllowance ||
-                //salaryStructure.SpecialAllowance != model.SpecialAllowance ||
-                //salaryStructure.OtherAllowances != model.OtherAllowances;
-
-            if (hasPayrollHistory && structureChanged)
+            if (salaryStructure.IsSuperseded || await HasLinkedSalaryRecordsAsync(salaryStructure))
             {
-                ModelState.AddModelError(
-                    "",
-                    "This salary structure is already used in payroll history and cannot be changed.");
+                TempData["Error"] = "This salary structure is locked. Use Add Salary to create a new rate.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (model.IsActive && model.EffectiveFrom != default && await HasOverlappingPayrollAsync(model))
+            {
+                ModelState.AddModelError("", "Choose effective dates that do not overlap existing payroll.");
             }
 
             await ValidateStructureAsync(model, model.Id);
@@ -276,6 +291,7 @@ namespace AryamanBMS.Controllers
             salaryStructure.UpdatedOn = DateTime.Now;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             await NotifyEmployeeSalaryStructureAsync(
                 salaryStructure.EmployeeId,
@@ -294,6 +310,9 @@ namespace AryamanBMS.Controllers
         [Authorize(Roles = "Admin,HR")]
         public async Task<IActionResult> ToggleActive(int id)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
             var salaryStructure =
                 await _context.EmployeeSalaryStructures
                     .FirstOrDefaultAsync(x => x.Id == id);
@@ -303,10 +322,27 @@ namespace AryamanBMS.Controllers
                 return NotFound();
             }
 
+            if (salaryStructure.IsSuperseded || await HasLinkedSalaryRecordsAsync(salaryStructure))
+            {
+                TempData["Error"] = "This salary structure is locked. Use Add Salary to create a new rate.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!salaryStructure.IsActive)
+            {
+                await ValidateStructureAsync(salaryStructure, id);
+                if (!ModelState.IsValid || await HasOverlappingPayrollAsync(salaryStructure))
+                {
+                    TempData["Error"] = "This structure overlaps another rate or an existing payroll period.";
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+
             salaryStructure.IsActive = !salaryStructure.IsActive;
             salaryStructure.UpdatedOn = DateTime.Now;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             await NotifyEmployeeSalaryStructureAsync(
                 salaryStructure.EmployeeId,
@@ -338,6 +374,16 @@ namespace AryamanBMS.Controllers
                 ModelState.AddModelError(
                     nameof(model.EffectiveFrom),
                     "Effective from date is required.");
+            }
+            else if (model.IsActive && model.EffectiveFrom.Day != 1
+                && await _context.EmployeeSalaryStructures.AnyAsync(x =>
+                    x.Id != excludeId && x.EmployeeId == model.EmployeeId
+                    && (x.IsActive || x.IsSuperseded)
+                    && x.EffectiveFrom < model.EffectiveFrom
+                    && x.ActualSalary != model.ActualSalary))
+            {
+                ModelState.AddModelError(nameof(model.EffectiveFrom),
+                    "A salary revision must start on the first day of a payroll month.");
             }
 
             if (model.ActualSalary < 0)
@@ -401,7 +447,7 @@ namespace AryamanBMS.Controllers
                         x.Id != excludeId &&
                         x.Id != closableOverlapId &&
                         x.EmployeeId == model.EmployeeId &&
-                        x.IsActive)
+                        (x.IsActive || x.IsSuperseded))
                     .AnyAsync(x =>
                         x.EffectiveFrom.Date <= (model.EffectiveTo ?? DateTime.MaxValue).Date &&
                         model.EffectiveFrom.Date <= (x.EffectiveTo ?? DateTime.MaxValue).Date);
@@ -417,18 +463,35 @@ namespace AryamanBMS.Controllers
         private async Task<bool> HasLinkedSalaryRecordsAsync(
             EmployeeSalaryStructureModel structure)
         {
-            var salaryPeriods =
-                await _context.SalaryRecords
-                    .AsNoTracking()
-                    .Where(x => x.EmployeeId == structure.EmployeeId)
-                    .Select(x => new DateTime(x.Year, x.Month, 1))
-                    .ToListAsync();
+            var payroll = await _context.SalaryRecords.AsNoTracking()
+                .Where(x => x.EmployeeId == structure.EmployeeId)
+                .ToListAsync();
 
-            var rangeEnd = structure.EffectiveTo?.Date ?? DateTime.MaxValue.Date;
+            return payroll.Any(salary => MayHaveUsedStructure(structure, salary));
+        }
 
-            return salaryPeriods.Any(x =>
-                x.Date >= structure.EffectiveFrom.Date &&
-                x.Date <= rangeEnd);
+        private async Task<bool> HasOverlappingPayrollAsync(EmployeeSalaryStructureModel structure)
+        {
+            var startPeriod = structure.EffectiveFrom.Year * 100 + structure.EffectiveFrom.Month;
+            var endPeriod = structure.EffectiveTo is DateTime end
+                ? end.Year * 100 + end.Month
+                : int.MaxValue;
+
+            return await _context.SalaryRecords.AsNoTracking().AnyAsync(salary =>
+                salary.EmployeeId == structure.EmployeeId
+                && salary.Year * 100 + salary.Month >= startPeriod
+                && salary.Year * 100 + salary.Month <= endPeriod);
+        }
+
+        private static bool MayHaveUsedStructure(EmployeeSalaryStructureModel structure, SalaryRecordModel salary)
+        {
+            var period = salary.Year * 100 + salary.Month;
+            var startPeriod = structure.EffectiveFrom.Year * 100 + structure.EffectiveFrom.Month;
+            var endPeriod = structure.EffectiveTo is DateTime end ? end.Year * 100 + end.Month : int.MaxValue;
+
+            // Older exports could fall back to an expired rate.
+            return period >= startPeriod
+                && (period <= endPeriod || salary.ActualSalary == structure.ActualSalary);
         }
 
         private void NormalizeModel(EmployeeSalaryStructureModel model)

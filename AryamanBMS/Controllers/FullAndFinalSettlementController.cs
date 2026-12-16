@@ -1,4 +1,5 @@
 using AryamanBMS.Data;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Models;
 using AryamanBMS.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -61,11 +62,20 @@ namespace AryamanBMS.Controllers
         {
             Normalize(model);
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable);
+
             if (model.EmployeeId <= 0)
             {
                 ModelState.AddModelError(
                     nameof(model.EmployeeId),
                     "Employee is required.");
+            }
+
+            if (model.EmployeeId > 0 && await _context.FullAndFinalSettlements.AnyAsync(x =>
+                x.EmployeeId == model.EmployeeId && x.LastWorkingDate.Date == model.LastWorkingDate.Date))
+            {
+                ModelState.AddModelError("", "A settlement already exists for this employee and exit date.");
             }
 
             if (!ModelState.IsValid)
@@ -85,15 +95,18 @@ namespace AryamanBMS.Controllers
                 model.AssetRecovery -
                 model.OtherRecoverableAmount;
 
-            model.ApprovalStatus = "Approved";
+            model.ApprovalStatus = "Draft";
             model.PaymentStatus = "Pending";
-            model.ApprovedByUserId =
-                User.FindFirstValue(ClaimTypes.NameIdentifier);
-            model.ApprovedOn = DateTime.Now;
+            model.ApprovedByUserId = null;
+            model.ApprovedOn = null;
+            model.PaymentReference = null;
+            model.PaidOn = null;
+            model.PaidByUserId = null;
             model.CreatedOn = DateTime.Now;
 
             await _context.FullAndFinalSettlements.AddAsync(model);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             var settlement = await _context.FullAndFinalSettlements
                 .Include(x => x.Employee)
@@ -117,6 +130,24 @@ namespace AryamanBMS.Controllers
             TempData["Success"] =
                 "Full and final settlement created successfully.";
 
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(int id, [FromServices] FinalPayoutService payouts)
+        {
+            var error = await payouts.AdvanceAsync(id, false, null, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            TempData[error == null ? "Success" : "Error"] = error ?? "Settlement approved.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkPaid(int id, string? reference, [FromServices] FinalPayoutService payouts)
+        {
+            var error = await payouts.AdvanceAsync(id, true, reference, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            TempData[error == null ? "Success" : "Error"] = error ?? "Settlement payment recorded.";
             return RedirectToAction(nameof(Index));
         }
 

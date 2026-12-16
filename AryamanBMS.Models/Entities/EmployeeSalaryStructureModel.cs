@@ -74,6 +74,7 @@ namespace AryamanBMS.Models
         public DateTime? ApprovedOn { get; set; }
 
         public bool IsActive { get; set; } = true;
+        public bool IsSuperseded { get; set; }
 
         public DateTime CreatedOn { get; set; } = DateTime.Now;
 

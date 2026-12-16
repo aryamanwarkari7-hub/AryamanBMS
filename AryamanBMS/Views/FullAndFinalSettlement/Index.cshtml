@@ -27,6 +27,7 @@
                         <th class="text-end">Net Payable</th>
                         <th>Approval</th>
                         <th>Payment</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -37,7 +38,31 @@
                             <td>@item.LastWorkingDate.ToString("dd-MMM-yyyy")</td>
                             <td class="text-end">@item.FinalNetPayable.ToString("N2")</td>
                             <td><span class="badge-secondary">@item.ApprovalStatus</span></td>
-                            <td><span class="badge-secondary">@item.PaymentStatus</span></td>
+                            <td>
+                                <span class="badge-secondary">@item.PaymentStatus</span>
+                                @if (!string.IsNullOrEmpty(item.PaymentReference))
+                                {
+                                    <div>@item.PaymentReference</div>
+                                }
+                            </td>
+                            <td>
+                                @if (item.PaymentStatus == "Pending" && item.ApprovalStatus == "Draft")
+                                {
+                                    <form asp-action="Approve" method="post">
+                                        <input type="hidden" name="id" value="@item.FullAndFinalSettlementId" />
+                                        <button type="submit" class="btn-app btn-primary-app btn-sm-app">Approve</button>
+                                    </form>
+                                }
+                                else if (item.PaymentStatus == "Pending" && item.ApprovalStatus == "Approved")
+                                {
+                                    <form asp-action="MarkPaid" method="post" class="d-flex flex-wrap gap-2">
+                                        <input type="hidden" name="id" value="@item.FullAndFinalSettlementId" />
+                                        <input name="reference" class="app-input w-auto" placeholder="Payment reference"
+                                               aria-label="Payment reference" maxlength="150" required />
+                                        <button type="submit" class="btn-app btn-success-app btn-sm-app">Mark Paid</button>
+                                    </form>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

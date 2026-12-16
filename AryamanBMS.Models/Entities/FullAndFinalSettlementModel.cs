@@ -48,6 +48,14 @@ namespace AryamanBMS.Models
         [StringLength(30)]
         public string PaymentStatus { get; set; } = "Pending";
 
+        [StringLength(150)]
+        public string? PaymentReference { get; set; }
+
+        public DateTime? PaidOn { get; set; }
+
+        [StringLength(450)]
+        public string? PaidByUserId { get; set; }
+
         [StringLength(450)]
         public string? ApprovedByUserId { get; set; }
 

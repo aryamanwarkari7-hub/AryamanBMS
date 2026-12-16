@@ -29,6 +29,7 @@
                         <th class="text-end">Recovered</th>
                         <th class="text-end">Outstanding</th>
                         <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -42,6 +43,10 @@
                             <td class="text-end">@item.TotalRecovered.ToString("N2")</td>
                             <td class="text-end">@item.OutstandingBalance.ToString("N2")</td>
                             <td><span class="badge-secondary">@item.Status</span></td>
+                            <td>
+                                <a asp-action="RecoveryHistory" asp-route-id="@item.SalaryAdvanceId"
+                                   class="btn-app btn-secondary-app btn-sm-app">View Recoveries</a>
+                            </td>
                         </tr>
                     }
                 </tbody>

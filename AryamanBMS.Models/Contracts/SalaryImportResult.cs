@@ -1,4 +1,4 @@
-﻿namespace AryamanBMS.ViewModels
+namespace AryamanBMS.Models
 {
     public class SalaryImportResult
     {

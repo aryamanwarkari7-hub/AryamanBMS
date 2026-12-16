@@ -1,4 +1,4 @@
-﻿using AryamanBMS.Models;
+using AryamanBMS.Models;
 
 namespace AryamanBMS.Repositories.Interfaces
 {
@@ -9,6 +9,8 @@ namespace AryamanBMS.Repositories.Interfaces
         Task<SalaryRecordModel?> GetByIdAsync(int id);
 
         Task AddAsync(SalaryRecordModel salaryRecord);
+
+        Task AddImportBatchAsync(SalaryImportBatchModel batch);
 
         Task UpdateAsync(SalaryRecordModel salaryRecord);
 

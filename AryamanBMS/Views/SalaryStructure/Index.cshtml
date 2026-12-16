@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Salary Structure";
+    var lockedStructureIds = ViewBag.LockedStructureIds as HashSet<int> ?? new HashSet<int>();
 }
 
 <div class="module-header">
@@ -184,6 +185,12 @@
 
                                 <td class="text-end">
 
+                                    @if (lockedStructureIds.Contains(item.Id))
+                                    {
+                                        <span class="text-muted">@(item.IsSuperseded ? "Superseded" : "Locked by payroll")</span>
+                                    }
+                                    else
+                                    {
                                     <a asp-action="Edit"
                                        asp-route-id="@item.Id"
                                        class="btn-app btn-secondary-app btn-sm-app">
@@ -204,6 +211,7 @@
                                         </button>
 
                                     </form>
+                                    }
 
                                 </td>
 

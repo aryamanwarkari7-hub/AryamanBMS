@@ -176,6 +176,10 @@ builder.Services.AddScoped<IWorkingDayRepository, WorkingDayRepository>();
 
 // Salary repositories
 builder.Services.AddScoped<ISalaryRecordRepository, SalaryRecordRepository>();
+builder.Services.AddScoped<ISalaryPaymentBatchRepository, SalaryPaymentBatchRepository>();
+builder.Services.AddScoped<SalaryPaymentBatchService>();
+builder.Services.AddScoped<SalaryAdvanceRecoveryService>();
+builder.Services.AddScoped<FinalPayoutService>();
 
 // Letter repositories
 builder.Services.AddScoped<ILetterRepository, LetterRepository>();
@@ -274,9 +278,14 @@ builder.Services.AddScoped<ILeaveAttendanceSalarySyncService, LeaveAttendanceSal
 // =============================
 // Salary services
 builder.Services.AddScoped<ISalaryExcelImportService, SalaryExcelImportService>();
+builder.Services.AddSingleton(new SalaryTemplateFiles(
+    Path.Combine(builder.Environment.ContentRootPath, "App_Data", "SalaryTemplates"),
+    Path.Combine(builder.Environment.WebRootPath, "templates", "SalaryTemplate.xlsx")));
 builder.Services.AddScoped<IAttendanceSummaryCalculator, AttendanceSummaryCalculator>();
 builder.Services.AddScoped<ISalaryAttendanceSummaryService, SalaryAttendanceSummaryService>();
 builder.Services.AddScoped<ILeaveAttendanceSalarySyncService, LeaveAttendanceSalarySyncService>();
+builder.Services.AddSingleton(new SalaryWorkbookVerificationService(
+    Path.Combine(builder.Environment.ContentRootPath, "App_Data", "SalaryExports")));
 
 // Employee services
 builder.Services.AddScoped<IEmployeeDocumentService, EmployeeDocumentService>();

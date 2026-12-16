@@ -1,4 +1,4 @@
-﻿using AryamanBMS.Data;
+using AryamanBMS.Data;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +51,11 @@ namespace AryamanBMS.Repositories
                 .Remove(salaryRecord);
 
             return Task.CompletedTask;
+        }
+
+        public async Task AddImportBatchAsync(SalaryImportBatchModel batch)
+        {
+            await _context.SalaryImportBatches.AddAsync(batch);
         }
 
         public async Task SaveAsync()

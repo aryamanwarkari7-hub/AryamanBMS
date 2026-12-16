@@ -43,5 +43,7 @@ namespace AryamanBMS.Models
         public DateTime CreatedOn { get; set; } = DateTime.Now;
 
         public DateTime? UpdatedOn { get; set; }
+
+        public ICollection<SalaryPaymentBatchItemModel> Items { get; set; } = new List<SalaryPaymentBatchItemModel>();
     }
 }

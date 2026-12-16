@@ -1,4 +1,5 @@
-using AryamanBMS.Data;
+using AryamanBMS.Business.Services;
+using AryamanBMS.Repositories.Interfaces;
 using AryamanBMS.Models;
 using AryamanBMS.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -14,18 +15,21 @@ namespace AryamanBMS.Controllers
     {
         #region Actions
 
-        private readonly ApplicationDbContext _context;
+        private readonly ISalaryPaymentBatchRepository _repository;
+        private readonly SalaryPaymentBatchService _batchService;
         private readonly UserManager<ApplicationUserModel> _userManager;
         private readonly INotificationService _notificationService;
         private readonly ILogger<SalaryPaymentBatchController> _logger;
 
         public SalaryPaymentBatchController(
-            ApplicationDbContext context,
+            ISalaryPaymentBatchRepository repository,
+            SalaryPaymentBatchService batchService,
             UserManager<ApplicationUserModel> userManager,
             INotificationService notificationService,
             ILogger<SalaryPaymentBatchController> logger)
         {
-            _context = context;
+            _repository = repository;
+            _batchService = batchService;
             _userManager = userManager;
             _notificationService = notificationService;
             _logger = logger;
@@ -34,7 +38,7 @@ namespace AryamanBMS.Controllers
         public async Task<IActionResult> Index(int? recordId = null)
         {
             var batches =
-                await _context.SalaryPaymentBatches
+                await _repository.Batches
                     .AsNoTracking()
                     .Where(x => !recordId.HasValue || x.SalaryPaymentBatchId == recordId.Value)
                     .OrderByDescending(x => x.Year)
@@ -52,100 +56,43 @@ namespace AryamanBMS.Controllers
             int year,
             string? bankAccount)
         {
-            var salaries =
-                await _context.SalaryRecords
-                    .Where(x =>
-                        x.Month == month &&
-                        x.Year == year &&
-                        x.PayrollStatus == "Finalized" &&
-                        x.PaymentStatus != "Paid")
-                    .ToListAsync();
-
-            if (!salaries.Any())
-            {
-                TempData["Error"] =
-                    "No finalized unpaid salary records found for this period.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            var batch = new SalaryPaymentBatchModel
-            {
-                Month = month,
-                Year = year,
-                BankAccount = bankAccount?.Trim(),
-                TotalEmployees = salaries.Count,
-                TotalNetSalary = salaries.Sum(x => x.NetSalary),
-                PaymentStatus = "Processing",
-                ProcessedByUserId =
-                    User.FindFirstValue(ClaimTypes.NameIdentifier),
-                CreatedOn = DateTime.Now
-            };
-
-            foreach (var salary in salaries)
-            {
-                salary.PaymentStatus = "Processing";
-            }
-
-            await _context.SalaryPaymentBatches.AddAsync(batch);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] =
-                "Salary payment batch created successfully.";
-
+            var error = await _batchService.CreateAsync(
+                month, year, bankAccount, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            TempData[error == null ? "Success" : "Error"] = error ?? "Salary payment batch created.";
             return RedirectToAction(nameof(Index));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            var batch = await _repository.Batches.AsNoTracking()
+                .Include(x => x.Items).ThenInclude(x => x.SalaryRecord).ThenInclude(x => x.Employee)
+                .SingleOrDefaultAsync(x => x.SalaryPaymentBatchId == id);
+            return batch == null ? NotFound() : View(batch);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> MarkPaid(
-            int id,
-            string transactionReference)
+        public async Task<IActionResult> MarkPaid(int id, int[] salaryIds, string? transactionReference)
         {
-            var batch =
-                await _context.SalaryPaymentBatches
-                    .FirstOrDefaultAsync(x =>
-                        x.SalaryPaymentBatchId == id);
-
-            if (batch == null)
-            {
-                return NotFound();
-            }
-
-            var salaries =
-                await _context.SalaryRecords
-                    .Include(x => x.Employee)
-                    .Where(x =>
-                        x.Month == batch.Month &&
-                        x.Year == batch.Year &&
-                        x.PaymentStatus == "Processing")
-                    .ToListAsync();
-
-            foreach (var salary in salaries)
-            {
-                salary.PaymentStatus = "Paid";
-                salary.PaidOn = DateTime.Now;
-                salary.PaidByUserId =
-                    User.FindFirstValue(ClaimTypes.NameIdentifier);
-            }
-
-            batch.PaymentStatus = "Paid";
-            batch.PaymentDate = DateTime.Today;
-            batch.TransactionReference =
-                transactionReference?.Trim();
-            batch.UpdatedOn = DateTime.Now;
-
-            await _context.SaveChangesAsync();
-
-            foreach (var salary in salaries)
+            var (error, paid) = await _batchService.CompleteAsync(
+                id, salaryIds, transactionReference, null, User.FindFirstValue(ClaimTypes.NameIdentifier));
+            foreach (var salary in paid)
             {
                 await NotifyEmployeeSalaryPaidAsync(salary);
             }
+            TempData[error == null ? "Success" : "Error"] = error ?? "Selected salaries marked paid.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
-            TempData["Success"] =
-                "Salary payment batch marked paid.";
-
-            return RedirectToAction(nameof(Index));
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelRemaining(int id, string? cancellationReason)
+        {
+            var (error, _) = await _batchService.CompleteAsync(
+                id, [], null, cancellationReason ?? "", User.FindFirstValue(ClaimTypes.NameIdentifier));
+            TempData[error == null ? "Success" : "Error"] = error ?? "Unpaid batch members returned to Pending.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         private async Task NotifyEmployeeSalaryPaidAsync(

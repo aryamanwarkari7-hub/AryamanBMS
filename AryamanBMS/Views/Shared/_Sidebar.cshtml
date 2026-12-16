@@ -171,6 +171,7 @@ currentController == "LeaveApplication" ||
     bool isSalaryActive =
         (currentController == "Salary" && currentAction is not ("MyPayslip" or "MySalary")) ||
         currentController == "SalaryStructure" ||
+        currentController == "SalaryTemplate" ||
         currentController == "SalaryAdvance" ||
         currentController == "SalaryPaymentBatch" ||
         currentController == "FullAndFinalSettlement";
@@ -783,6 +784,12 @@ currentController == "LeaveApplication" ||
                                             <i class="bi bi-cash-stack"></i>
                                             <span>Pay Days</span>
 
+                                        </a>
+
+                                        <a asp-controller="SalaryTemplate" asp-action="Index"
+                                           class="submenu-item nested-item @(currentController == "SalaryTemplate" ? "active-menu" : "")">
+                                            <i class="bi bi-file-earmark-spreadsheet"></i>
+                                            <span>Salary Templates</span>
                                         </a>
 
                                         @* ==========================================

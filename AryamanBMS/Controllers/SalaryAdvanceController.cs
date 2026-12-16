@@ -1,4 +1,5 @@
 using AryamanBMS.Data;
+using AryamanBMS.Business.Services;
 using AryamanBMS.Models;
 using AryamanBMS.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +44,20 @@ namespace AryamanBMS.Controllers
                     .ToListAsync();
 
             return View(advances);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> RecoveryHistory(int id, [FromServices] SalaryAdvanceRecoveryService recovery)
+        {
+            var advance = await _context.SalaryAdvances.AsNoTracking().Include(x => x.Employee)
+                .SingleOrDefaultAsync(x => x.SalaryAdvanceId == id);
+            if (advance == null)
+            {
+                return NotFound();
+            }
+
+            ViewBag.Advance = advance;
+            return View(await recovery.HistoryAsync(id));
         }
 
         [HttpGet]

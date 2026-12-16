@@ -1228,8 +1228,6 @@ namespace AryamanBMS.Business.Services
 
             int totalSynced = 0;
 
-            bool hasSavedReviewNote = false;
-
             foreach (var (month, year) in fyMonths)
             {
                 var existingSalaries = await _salaryRecordRepository
@@ -1320,183 +1318,41 @@ namespace AryamanBMS.Business.Services
 
                 foreach (var sal in existingSalaries)
                 {
-                    if (
-                        string.Equals(
-                            sal.PayrollStatus,
-                            "Finalized",
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                        || string.Equals(
-                            sal.PaymentStatus,
-                            "Paid",
-                            StringComparison.OrdinalIgnoreCase
-                        )
-                    )
+                    if (!string.Equals(sal.PaymentStatus, "Pending", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(sal.PayrollStatus, "Finalized", StringComparison.OrdinalIgnoreCase)
+                        || sal.IsPayslipReleased)
                     {
                         continue;
                     }
 
-                    var summary = summaries.FirstOrDefault(s => s.EmployeeId == sal.EmployeeId);
-                    if (summary != null)
+                    var summary = summaries.FirstOrDefault(x => x.EmployeeId == sal.EmployeeId);
+
+                    if (summary == null || sal.PayDays == summary.PayDays)
                     {
-                        decimal previousPayDays = sal.PayDays;
-                        bool payDaysChanged = previousPayDays != summary.PayDays;
-
-                        bool hasEarningsBaseline =
-    sal.BaselinePayDays is > 0m
-    && sal.BaselineBasicSalary.HasValue
-    && sal.BaselineHRA.HasValue
-    && sal.BaselineDA.HasValue
-    && sal.BaselineConveyance.HasValue
-    && sal.BaselineMedicalAllowance.HasValue
-    && sal.BaselineEducationAllowance.HasValue
-    && sal.BaselineSpecialAllowance.HasValue
-    && sal.BaselineOtherAllowances.HasValue
-    && sal.BaselineGrossSalary.HasValue;
-
-                        if (payDaysChanged && !hasEarningsBaseline)
-                        {
-
-
-                            result.Details.Add(
-                                $"Salary #{sal.Id}, employee ID {sal.EmployeeId}, {month:00}/{year}: "
-                                + $"payable days changed from {previousPayDays:0.##} to {summary.PayDays:0.##}, "
-                                + "but payroll was skipped because the earnings baseline is missing or invalid."
-                            );
-
-                            const string note = "Pay-day change pending: salary earnings baseline is missing or invalid.";
-
-                            if (sal.Remark?.Contains(note, StringComparison.Ordinal) != true)
-                            {
-                                sal.Remark = string.IsNullOrWhiteSpace(sal.Remark)
-                                    ? note
-                                    : $"{sal.Remark.Trim()} | {note}";
-
-                                sal.UpdatedOn = DateTime.Now;
-                                await _salaryRecordRepository.UpdateAsync(sal);
-                                hasSavedReviewNote = true;
-                            }
-
-                            continue;
-                        }
-
-                        bool attendanceTotalsChanged =
-                            payDaysChanged
-                            || sal.PaidLeaveDays != summary.PaidLeaveCount
-                            || sal.UnpaidLeaveDays != summary.TotalUnpaidDays
-                            || sal.PresentDaysValue != summary.PresentCount
-                            || sal.Holidays != summary.HolidayCount;
-
-                        var previousSalaryTotals = (
-                            sal.PerDaySalary,
-                            sal.ProratedSalary,
-                            sal.TotalDeductions,
-                            sal.NetSalary
-                        );
-
-                        sal.PaidLeaveDays = summary.PaidLeaveCount;
-                        sal.UnpaidLeaveDays = summary.TotalUnpaidDays;
-                        sal.PresentDaysValue = summary.PresentCount;
-                        sal.Holidays = summary.HolidayCount;
-                        sal.PayDays = summary.PayDays;
-                        sal.UpdatedOn = DateTime.Now;
-
-                        if (payDaysChanged)
-                        {
-                            decimal ratio = sal.PayDays / sal.BaselinePayDays.GetValueOrDefault();
-
-                            sal.BasicSalary = Math.Round(sal.BaselineBasicSalary.GetValueOrDefault() * ratio, 2);
-                            sal.HRA = Math.Round(sal.BaselineHRA.GetValueOrDefault() * ratio, 2);
-                            sal.DA = Math.Round(sal.BaselineDA.GetValueOrDefault() * ratio, 2);
-                            sal.Conveyance = Math.Round(sal.BaselineConveyance.GetValueOrDefault() * ratio, 2);
-                            sal.MedicalAllowance = Math.Round(sal.BaselineMedicalAllowance.GetValueOrDefault() * ratio, 2);
-                            sal.EducationAllowance = Math.Round(sal.BaselineEducationAllowance.GetValueOrDefault() * ratio, 2);
-                            sal.SpecialAllowance = Math.Round(sal.BaselineSpecialAllowance.GetValueOrDefault() * ratio, 2);
-                            sal.OtherAllowances = Math.Round(sal.BaselineOtherAllowances.GetValueOrDefault() * ratio, 2);
-                            sal.GrossSalary = Math.Round(sal.BaselineGrossSalary.GetValueOrDefault() * ratio, 2);
-
-                            sal.TotalEarnings = sal.GrossSalary;
-                            sal.GrossMinusConveyance = Math.Max(
-                                0m,
-                                Math.Round(sal.GrossSalary - sal.Conveyance, 2)
-                            );
-                        }
-
-                        if (payDaysChanged && sal.PayDays == 0m)
-                        {
-                            sal.ProratedSalary = 0m;
-                            sal.NetSalary = 0m;
-                        }
-                        else if (sal.ActualSalary > 0m)
-                        {
-                            decimal divisor = sal.PayrollDivisor > 0 ? sal.PayrollDivisor : totalDays;
-                            sal.PerDaySalary = Math.Round(sal.ActualSalary / divisor, 2);
-                            sal.ProratedSalary = Math.Round(sal.PerDaySalary * sal.PayDays, 2);
-                        }
-                        else if (sal.GrossSalary > 0m && sal.PayDays > 0m)
-                        {
-                            sal.PerDaySalary = Math.Round(sal.GrossSalary / sal.PayDays, 2);
-                            sal.ProratedSalary = sal.GrossSalary;
-                        }
-
-                        if (sal.ActualSalary > 0 || (payDaysChanged && sal.GrossSalary > 0))
-                        {
-                            sal.TotalDeductions =
-                                sal.PfDeduction
-                                + sal.EsicDeduction
-                                + sal.ProfessionalTax
-                                + sal.Advance
-                                + sal.TdsDeduction
-                                + sal.OtherDeductions;
-                            decimal earningsBasis =
-                                sal.ProratedSalary > 0 ? sal.ProratedSalary : sal.GrossSalary;
-                            sal.NetSalary = Math.Max(
-                                0m,
-                                Math.Round(earningsBasis - sal.TotalDeductions, 2)
-                            );
-                        }
-
-                        if (payDaysChanged)
-                        {
-                            string note =
-                                $"PayDays synced ({previousPayDays:0.##} -> {sal.PayDays:0.##}); verify PF/ESIC/PT deductions.";
-                            if (string.IsNullOrWhiteSpace(sal.Remark))
-                            {
-                                sal.Remark = note;
-                            }
-                            else if (
-                                !sal.Remark.Contains(
-                                    "PayDays synced",
-                                    StringComparison.OrdinalIgnoreCase
-                                )
-                            )
-                            {
-                                sal.Remark = $"{sal.Remark.Trim()} | {note}";
-                            }
-                        }
-
-                        var currentSalaryTotals = (
-                                sal.PerDaySalary,
-                                sal.ProratedSalary,
-                                sal.TotalDeductions,
-                                sal.NetSalary
-                            );
-
-                        if (string.Equals(sal.PayrollStatus, "Verified", StringComparison.OrdinalIgnoreCase)
-                            && (attendanceTotalsChanged || previousSalaryTotals != currentSalaryTotals))
-                        {
-                            sal.PayrollStatus = "Draft";
-                            sal.VerifiedByUserId = null;
-                            sal.VerifiedOn = null;
-                        }
-
-                        await _salaryRecordRepository.UpdateAsync(sal);
-                        totalSynced++;
+                        continue;
                     }
+
+                    result.Details.Add(
+                        $"Salary #{sal.Id}, employee ID {sal.EmployeeId}, {month:00}/{year}: "
+                        + $"imported Pay Days {sal.PayDays:0.##}, current Pay Days {summary.PayDays:0.##}. "
+                        + "Export and import a fresh salary workbook.");
+
+                    if (sal.PayrollStatus == "Re-import required")
+                    {
+                        continue;
+                    }
+
+                    sal.PayrollStatus = "Re-import required";
+                    sal.VerifiedByUserId = null;
+                    sal.VerifiedOn = null;
+                    sal.UpdatedOn = DateTime.Now;
+
+                    await _salaryRecordRepository.UpdateAsync(sal);
+                    totalSynced++;
                 }
             }
 
-            if (totalSynced > 0 || hasSavedReviewNote)
+            if (totalSynced > 0)
             {
                 await _salaryRecordRepository.SaveAsync();
             }

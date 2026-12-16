@@ -1,0 +1,160 @@
+@model AryamanBMS.Models.SalaryRecordModel
+
+@{
+    var employee = Model.Employee;
+    var period = new DateTime(Model.Year, Model.Month, 1).ToString("MMM yyyy");
+    var hasAttendanceBreakdown = Model.RecordedAbsentDays.HasValue
+        || Model.PresentDaysValue != 0m || Model.WeeklyOffs != 0m
+        || Model.Holidays != 0m || Model.PaidLeaveDays != 0m || Model.AbsentDays != 0
+        || Model.PresentDays != 0 || Model.LeaveDays != 0 || Model.UnpaidLeaveDays != 0m
+        || Model.OnDutyDays != 0m;
+    string Text(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+    string Amount(decimal value) => value.ToString("N2");
+    string Days(decimal value) => hasAttendanceBreakdown ? value.ToString("0.##") : "—";
+
+    var earnings = new List<(string Label, decimal Value)>
+    {
+        ("Basic", Model.BasicSalary),
+        ("H.R.A.", Model.HRA),
+        ("Conveyance", Model.Conveyance),
+        ("Educational Allowance", Model.EducationAllowance),
+        ("Medical Allowance", Model.MedicalAllowance),
+        ("Special Allowance", Model.SpecialAllowance)
+    };
+    if (Model.DA != 0m) { earnings.Add(("Dearness Allowance", Model.DA)); }
+    if (Model.OtherAllowances != 0m) { earnings.Add(("Other Allowances", Model.OtherAllowances)); }
+
+    var deductions = new List<(string Label, decimal Value)>
+    {
+        ("E.S.I.C.", Model.EsicDeduction),
+        ("Provident Fund", Model.PfDeduction),
+        ("Professional Tax", Model.ProfessionalTax)
+    };
+    if (Model.Advance != 0m) { deductions.Add(("Advance Recovery", Model.Advance)); }
+    if (Model.TdsDeduction != 0m) { deductions.Add(("TDS", Model.TdsDeduction)); }
+    if (Model.OtherDeductions != 0m) { deductions.Add(("Other Deductions", Model.OtherDeductions)); }
+}
+
+<div class="payslip-print">
+    <article class="payslip-document salary-slip-sheet" aria-label="Salary payslip">
+        <header class="salary-slip-letterhead">
+            <img src="~/images/aryaman-payslip-symbol.svg" asp-append-version="true" alt="" width="391" height="391" />
+            <div>
+                <h2>Aryaman Technologies Pvt. Ltd.</h2>
+                <p>Survey No. 44/22, Nav-Sahyadri Society<br />Near Tol Hospital, Karve Nagar, Pune</p>
+            </div>
+        </header>
+
+        <div class="salary-slip-period">
+            <h3>Payslip for the month of @period</h3>
+            <span><strong>Branch</strong> Pune</span>
+        </div>
+
+        <dl class="salary-slip-facts">
+            <div>
+                <dt>Emp Code</dt>
+                <dd>@Text(employee?.EmployeeCode)</dd>
+            </div>
+            <div>
+                <dt>Name</dt>
+                <dd>@Text(employee?.FullName)</dd>
+            </div>
+            <div>
+                <dt>Department</dt>
+                <dd>@Text(employee?.Department?.DepartmentName)</dd>
+            </div>
+            <div>
+                <dt>Designation</dt>
+                <dd>@Text(employee?.Designation?.DesignationName)</dd>
+            </div>
+            <div>
+                <dt>ESIC No.</dt>
+                <dd>@Text(employee?.EsicNo)</dd>
+            </div>
+            <div>
+                <dt>UAN</dt>
+                <dd>@Text(employee?.UanNo)</dd>
+            </div>
+        </dl>
+
+        <dl class="salary-slip-attendance">
+            <div>
+                <dt>Days Paid</dt>
+                <dd>@Model.PayDays.ToString("0.##")</dd>
+            </div>
+            <div>
+                <dt>Days Present</dt>
+                <dd>@Days(Model.PresentDaysValue != 0m ? Model.PresentDaysValue : Model.PresentDays)</dd>
+            </div>
+            <div>
+                <dt>Weekly Off / Holiday</dt>
+                <dd>@Days(Model.WeeklyOffs) / @Days(Model.Holidays)</dd>
+            </div>
+            <div>
+                <dt>Paid Leave / Absent</dt>
+                <dd>@Days(Model.PaidLeaveDays) / @(Model.RecordedAbsentDays?.ToString("0.##") ?? (Model.AbsentDays > 0 ? Days(Model.AbsentDays) : "—"))</dd>
+            </div>
+        </dl>
+
+        <div class="salary-slip-table-scroll" tabindex="0" role="region" aria-label="Earnings and deductions">
+            <table class="salary-slip-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Earnings &amp; Reimbursements</th>
+                        <th scope="col" class="salary-slip-amount">Gross Amt</th>
+                        <th scope="col" class="salary-slip-amount">Actual Amt</th>
+                        <th scope="col">Deductions &amp; Recoveries</th>
+                        <th scope="col" class="salary-slip-amount">Gross Amt</th>
+                        <th scope="col" class="salary-slip-amount">Actual Amt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var index = 0; index < Math.Max(earnings.Count, deductions.Count); index++)
+                    {
+                        <tr>
+                            <td>@(index < earnings.Count ? earnings[index].Label : "")</td>
+                            <td class="salary-slip-amount">@(index < earnings.Count ? "—" : "")</td>
+                            <td class="salary-slip-amount">@(index < earnings.Count ? Amount(earnings[index].Value) : "")
+                            </td>
+                            <td>@(index < deductions.Count ? deductions[index].Label : "")</td>
+                            <td class="salary-slip-amount">@(index < deductions.Count ? "—" : "")</td>
+                            <td class="salary-slip-amount">@(index<deductions.Count? Amount(deductions[index].Value) :
+                 "")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row">Total Earnings</th>
+                <td class="salary-slip-amount">—</td>
+                <td class="salary-slip-amount">@Amount(Model.TotalEarnings)</td>
+                <th scope="row">Total Deductions</th>
+                <td class="salary-slip-amount">—</td>
+                <td class="salary-slip-amount">@Amount(Model.TotalDeductions)</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<div class="salary-slip-net">
+    <span>Net Pay</span>
+    <strong>₹ @Amount(Model.NetSalary)</strong>
+</div>
+<p class="salary-slip-payment">Payment status <strong>@Model.PaymentStatus</strong>
+    @if (Model.PaidOn.HasValue)
+    {
+        <span> · @Model.PaidOn.Value.ToString("dd-MMM-yyyy")</span>
+    }
+</p>
+@if (!string.IsNullOrWhiteSpace(Model.Remark))
+{
+    <p class="salary-slip-payment"><strong>Remark</strong> @Model.Remark</p>
+}
+
+<footer class="salary-slip-signatures">
+    <span>Checked by</span>
+    <span>Approved by</span>
+    <span>Received by</span>
+</footer>
+</article>
+</div>

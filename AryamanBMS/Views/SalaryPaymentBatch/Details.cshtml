@@ -1,0 +1,75 @@
+@model AryamanBMS.Models.SalaryPaymentBatchModel
+@{
+    ViewData["Title"] = "Salary Payment Batch";
+    bool canProcess = Model.PaymentStatus is "Processing" or "Partially Paid";
+}
+
+<div class="module-header">
+    <div>
+        <h1 class="module-title">Payment Batch #@Model.SalaryPaymentBatchId</h1>
+        <p class="module-subtitle">@Model.Month.ToString("00")/@Model.Year · @Model.PaymentStatus</p>
+    </div>
+    <a asp-action="Index" class="btn-app btn-secondary-app">Back to Payment Batches</a>
+</div>
+
+<section class="app-card">
+    <div class="card-body">
+        @if (Model.Items.Count == 0)
+        {
+            <p>This batch has no saved member list. Reconcile it against the original payment records.</p>
+        }
+        else
+        {
+            <form asp-action="MarkPaid" method="post">
+                <input type="hidden" name="id" value="@Model.SalaryPaymentBatchId" />
+                <div class="table-responsive">
+                    <table class="app-table">
+                        <thead>
+                            <tr><th scope="col">Select</th><th scope="col">Employee</th><th scope="col">Net Salary</th><th scope="col">Status</th><th scope="col">Reference</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items.OrderBy(item => item.SalaryRecord.Employee?.EmployeeCode))
+                            {
+                                var employee = item.SalaryRecord.Employee;
+                                <tr>
+                                    <td>
+                                        @if (canProcess && item.Status == "Processing")
+                                        {
+                                            <input type="checkbox" name="salaryIds" value="@item.SalaryRecordId"
+                                                   aria-label="Select salary for @(employee?.FullName ?? item.SalaryRecordId.ToString())" />
+                                        }
+                                    </td>
+                                    <td>@employee?.EmployeeCode @employee?.FullName</td>
+                                    <td>@item.NetSalary.ToString("N2")</td>
+                                    <td>@item.Status</td>
+                                    <td>@(item.TransactionReference ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (canProcess)
+                {
+                    <div class="filter-form-row mt-3">
+                        <div class="form-group">
+                            <label class="form-label" for="batchReference">Payment Reference</label>
+                            <input id="batchReference" class="app-input" name="transactionReference" required maxlength="150" />
+                        </div>
+                        <button type="submit" class="btn-app btn-success-app">Mark Selected Paid</button>
+                    </div>
+                }
+            </form>
+            @if (canProcess)
+            {
+                <form asp-action="CancelRemaining" method="post" class="filter-form-row mt-3">
+                    <input type="hidden" name="id" value="@Model.SalaryPaymentBatchId" />
+                    <div class="form-group">
+                        <label class="form-label" for="batchCancellationReason">Cancellation Reason</label>
+                        <input id="batchCancellationReason" class="app-input" name="cancellationReason" required maxlength="500" />
+                    </div>
+                    <button type="submit" class="btn-app btn-danger-app">Cancel Unpaid Members</button>
+                </form>
+            }
+        }
+    </div>
+</section>

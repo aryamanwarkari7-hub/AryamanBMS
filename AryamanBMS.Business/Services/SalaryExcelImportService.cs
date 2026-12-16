@@ -1,13 +1,11 @@
 using System.Globalization;
-using AryamanBMS.Data;
+using AryamanBMS.Business.Interfaces;
 using AryamanBMS.Models;
 using AryamanBMS.Repositories.Interfaces;
-using AryamanBMS.Services.Interface;
-using AryamanBMS.ViewModels;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 
-namespace AryamanBMS.Services
+namespace AryamanBMS.Business.Services
 {
     public class SalaryExcelImportService : ISalaryExcelImportService
     {
@@ -28,33 +26,46 @@ namespace AryamanBMS.Services
 
         private readonly IEmployeeRepository _employeeRepository;
         private readonly ISalaryRecordRepository _salaryRecordRepository;
-        private readonly ApplicationDbContext _context;
+
+        private readonly SalaryWorkbookVerificationService _workbookVerification;
+        private readonly SalaryAdvanceRecoveryService _advanceRecovery;
+        private readonly ISalaryPaymentBatchRepository _payrollRepository;
+
+
 
         public SalaryExcelImportService(
             IEmployeeRepository employeeRepository,
             ISalaryRecordRepository salaryRecordRepository,
-            ApplicationDbContext context)
+            SalaryWorkbookVerificationService workbookVerification,
+            SalaryAdvanceRecoveryService advanceRecovery,
+            ISalaryPaymentBatchRepository payrollRepository)
         {
             _employeeRepository = employeeRepository;
             _salaryRecordRepository = salaryRecordRepository;
-            _context = context;
+            _workbookVerification = workbookVerification;
+            _advanceRecovery = advanceRecovery;
+            _payrollRepository = payrollRepository;
         }
 
         public async Task<SalaryImportResult> ImportAsync(
-            IFormFile file,
+            Stream? stream,
+            string? fileName,
+            long fileLength,
+            string? contentType,
             int month,
-            int year)
+            int year,
+            IReadOnlyDictionary<int, SalaryAttendanceSnapshot> currentAttendance)
         {
             var result = new SalaryImportResult();
 
-            if (file == null || file.Length == 0)
+            if (stream == null || fileLength == 0)
             {
                 result.Errors.Add("Please upload a valid Excel file.");
                 return result;
             }
 
             string originalFileName =
-                Path.GetFileName(file.FileName);
+                Path.GetFileName(fileName) ?? string.Empty;
 
             string extension =
                 Path.GetExtension(originalFileName);
@@ -65,26 +76,39 @@ namespace AryamanBMS.Services
                 return result;
             }
 
-            if (file.Length > MaxUploadBytes)
+            if (fileLength > MaxUploadBytes)
             {
                 result.Errors.Add("Salary Excel file size cannot exceed 5 MB.");
                 return result;
             }
 
-            if (!string.IsNullOrWhiteSpace(file.ContentType) &&
-                !AllowedContentTypes.Contains(file.ContentType))
+            if (!string.IsNullOrWhiteSpace(contentType) &&
+                !AllowedContentTypes.Contains(contentType))
             {
                 result.Errors.Add("Please upload a valid .xlsx salary Excel file.");
                 return result;
             }
 
-            using var stream = file.OpenReadStream();
+            await using var uploadedWorkbook = new MemoryStream();
+            await stream.CopyToAsync(uploadedWorkbook);
+            var workbookBytes = uploadedWorkbook.ToArray();
+
+            var verificationError = await _workbookVerification.VerifyAsync(
+                workbookBytes, month, year, CancellationToken.None);
+
+            if (verificationError != null)
+            {
+                result.Errors.Add(verificationError);
+                return result;
+            }
+
+            uploadedWorkbook.Position = 0;
 
             XLWorkbook workbook;
 
             try
             {
-                workbook = new XLWorkbook(stream);
+                workbook = new XLWorkbook(uploadedWorkbook);
             }
             catch
             {
@@ -105,6 +129,8 @@ namespace AryamanBMS.Services
                     return result;
                 }
 
+                await using var transaction = await _payrollRepository.BeginTransactionAsync();
+                var scheduledRecoveries = await _advanceRecovery.PreviewAsync(currentAttendance.Keys.ToList(), month, year);
                 var importBatch = new SalaryImportBatchModel
                 {
                     SourceFileName = originalFileName,
@@ -113,8 +139,8 @@ namespace AryamanBMS.Services
                     ImportedOn = DateTime.Now
                 };
 
-                await _context.SalaryImportBatches.AddAsync(importBatch);
-                await _context.SaveChangesAsync();
+                await _salaryRecordRepository.AddImportBatchAsync(importBatch);
+                await _salaryRecordRepository.SaveAsync();
 
                 result.ImportBatchId =
                     importBatch.SalaryImportBatchId;
@@ -178,6 +204,32 @@ namespace AryamanBMS.Services
                         continue;
                     }
 
+                    if (await _advanceRecovery.ConflictsWithSettlementAsync(employee.Id, month, year))
+                    {
+                        result.Errors.Add($"Row {row} ({employeeCode}): Final Payouts already includes salary for this month.");
+                        importBatch.FailedRows++;
+                        continue;
+                    }
+
+                    decimal importedPayDays = GetDecimal(worksheet, row, 5);
+
+                    if (!currentAttendance.TryGetValue(employee.Id, out var attendance))
+                    {
+                        result.Errors.Add(
+                            $"Row {row} ({employeeCode}): No current Pay Days summary was found. Review attendance and export again.");
+                        importBatch.FailedRows++;
+                        continue;
+                    }
+
+                    if (importedPayDays != attendance.PayDays)
+                    {
+                        result.Errors.Add(
+                            $"Row {row} ({employeeCode}): The workbook has {importedPayDays:0.##} Pay Days, "
+                            + $"but the current total is {attendance.PayDays:0.##}. Export a fresh workbook.");
+                        importBatch.FailedRows++;
+                        continue;
+                    }
+
                     var existingSalary =
                         await _salaryRecordRepository.SalaryRecords
                             .FirstOrDefaultAsync(x =>
@@ -225,6 +277,24 @@ namespace AryamanBMS.Services
                         continue;
                     }
 
+                    if (existingSalary != null
+                        && (string.Equals(existingSalary.PaymentStatus, "Processing", StringComparison.OrdinalIgnoreCase)
+                            || existingSalary.IsPayslipReleased))
+                    {
+                        result.Errors.Add(
+                            $"Row {row} ({employeeCode}): Payment is processing or the payslip is released.");
+                        importBatch.FailedRows++;
+                        continue;
+                    }
+
+                    decimal importedRecovery = GetDecimal(worksheet, row, 18);
+                    if (importedRecovery != scheduledRecoveries.GetValueOrDefault(employee.Id))
+                    {
+                        result.Errors.Add($"Row {row} ({employeeCode}): The advance recovery changed. Export a fresh workbook.");
+                        importBatch.FailedRows++;
+                        continue;
+                    }
+
                     var salaryRecord =
                         existingSalary ?? new SalaryRecordModel();
 
@@ -235,7 +305,14 @@ namespace AryamanBMS.Services
                         importBatch.SalaryImportBatchId;
 
                     salaryRecord.ActualSalary = GetDecimal(worksheet, row, 4);
-                    salaryRecord.PayDays = GetDecimal(worksheet, row, 5);
+                    salaryRecord.PayDays = importedPayDays;
+                    salaryRecord.PresentDaysValue = attendance.PresentDays;
+                    salaryRecord.PaidLeaveDays = attendance.PaidLeaveDays;
+                    salaryRecord.UnpaidLeaveDays = attendance.UnpaidLeaveDays;
+                    salaryRecord.WeeklyOffs = attendance.WeeklyOffs;
+                    salaryRecord.Holidays = attendance.Holidays;
+                    salaryRecord.OnDutyDays = attendance.OnDutyDays;
+                    salaryRecord.RecordedAbsentDays = attendance.AbsentDays;
                     salaryRecord.StandardMonthlySalary =
                         salaryRecord.ActualSalary;
                     salaryRecord.PayrollDivisor =
@@ -267,7 +344,7 @@ namespace AryamanBMS.Services
                     salaryRecord.PfDeduction = GetDecimal(worksheet, row, 15);
                     salaryRecord.EsicDeduction = GetDecimal(worksheet, row, 16);
                     salaryRecord.ProfessionalTax = GetDecimal(worksheet, row, 17);
-                    salaryRecord.Advance = GetDecimal(worksheet, row, 18);
+                    salaryRecord.Advance = importedRecovery;
                     salaryRecord.NetSalary = GetDecimal(worksheet, row, 19);
                     salaryRecord.Remark = worksheet.Cell(row, 20)
                         .GetString()
@@ -297,6 +374,8 @@ namespace AryamanBMS.Services
 
                     salaryRecord.PaymentStatus = "Pending";
                     salaryRecord.PayrollStatus = "Generated";
+                    salaryRecord.VerifiedByUserId = null;
+                    salaryRecord.VerifiedOn = null;
                     salaryRecord.GeneratedOn = DateTime.Now;
                     salaryRecord.SourceFileName = originalFileName;
                     salaryRecord.ImportedOn = DateTime.Now;
@@ -322,7 +401,7 @@ namespace AryamanBMS.Services
                         : null;
 
                 await _salaryRecordRepository.SaveAsync();
-                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
 
             return result;

@@ -39,6 +39,9 @@ namespace AryamanBMS.Models
 
         public decimal PresentDaysValue { get; set; }
 
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? RecordedAbsentDays { get; set; }
+
         public decimal PaidLeaveDays { get; set; }
 
         public decimal UnpaidLeaveDays { get; set; }

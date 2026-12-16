@@ -1,0 +1,4 @@
+ALTER TABLE TableFullAndFinalSettlement
+    ADD COLUMN PaymentReference VARCHAR(150) NULL,
+    ADD COLUMN PaidOn DATETIME NULL,
+    ADD COLUMN PaidByUserId VARCHAR(450) NULL;

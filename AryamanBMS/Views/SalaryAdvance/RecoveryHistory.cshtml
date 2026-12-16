@@ -1,0 +1,49 @@
+@model IReadOnlyList<AryamanBMS.Models.SalaryAdvanceRecoveryModel>
+@{
+    ViewData["Title"] = "Advance Recoveries";
+    var advance = (AryamanBMS.Models.SalaryAdvanceModel)ViewBag.Advance;
+}
+
+<div class="module-header">
+    <div>
+        <h1 class="module-title">Advance #@advance.SalaryAdvanceId Recoveries</h1>
+        <p class="module-subtitle">@advance.Employee?.FullName · Outstanding ₹@advance.OutstandingBalance.ToString("N2")</p>
+    </div>
+    <a asp-action="Index" class="btn-app btn-secondary-app">Back to Advances Tracker</a>
+</div>
+<section class="app-card">
+    <div class="card-body">
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">No recoveries posted through payroll or Final Payouts.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="app-table">
+                    <thead><tr><th scope="col">Source</th><th scope="col">Record</th><th scope="col">Amount</th><th scope="col">Posted On</th></tr></thead>
+                    <tbody>
+                        @foreach (var recovery in Model)
+                        {
+                            <tr>
+                                <td>@recovery.Source</td>
+                                <td>
+                                    @if (recovery.Source == "Salary")
+                                    {
+                                        <a asp-controller="Salary" asp-action="Details" asp-route-id="@recovery.SourceId">#@recovery.SourceId</a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="FullAndFinalSettlement" asp-action="Index" asp-route-recordId="@recovery.SourceId">#@recovery.SourceId</a>
+                                    }
+                                </td>
+                                <td>@recovery.Amount.ToString("N2")</td>
+                                <td>@recovery.PostedOn.ToString("dd-MMM-yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
