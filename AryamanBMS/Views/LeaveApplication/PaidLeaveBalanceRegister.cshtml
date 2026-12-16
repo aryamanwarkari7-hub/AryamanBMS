@@ -47,7 +47,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="year" value="@selectedYear" />
                 <button type="submit" class="btn-app btn-secondary-app"
-                        onclick="return confirm('Roll over unused paid leave into the selected financial year? This also syncs leave and attendance and recalculates eligible salary records for that entire year.');">
+                        onclick="return confirm('Roll over unused paid leave into the selected financial year? This also syncs leave and attendance and flags eligible salaries with changed payable days for re-import.');">
                     <i class="bi bi-arrow-right-circle"></i> Roll Over Previous FY
                 </button>
             </form>
@@ -55,7 +55,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="year" value="@selectedYear" />
                 <button type="submit" class="btn-app btn-primary-app"
-                        onclick="return confirm('Recalculate paid leave balances and sync attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">
+                        onclick="return confirm('Recalculate paid leave balances and sync attendance for the entire selected financial year? Salary records with changed payable days may require a new import.');">
                     <i class="bi bi-arrow-repeat"></i> Sync FY Balances
                 </button>
             </form>
@@ -154,7 +154,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="year" value="@ViewBag.SelectedYear" />
             <button type="submit" class="btn-app btn-primary-app"
-                    onclick="return confirm('Sync leave and attendance for the entire selected financial year? This also recalculates existing salary records that are eligible for updates.');">
+                    onclick="return confirm('Sync leave and attendance for the entire selected financial year? Salary records with changed payable days may require a new import.');">
                 <i class="bi bi-arrow-repeat"></i> Recalculate & Sync All
             </button>
         </form>
