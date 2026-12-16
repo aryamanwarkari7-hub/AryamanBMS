@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aryaman ERP | Salary Workflow and Checklist</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edf2f8; color: #131e32; font: 16px/1.6 system-ui, sans-serif; }
+    .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    aside { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 16px; background: #131d2f; color: #e5effa; }
+    aside strong { display: block; padding: 0 10px 12px; font-size: 1.14rem; }
+    nav a { display: block; padding: 8px 10px; border-radius: 6px; color: inherit; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { background: #264461; }
+    main { width: min(100%, 1100px); margin: auto; padding: clamp(16px, 4vw, 40px); }
+    header, section { margin-bottom: 16px; padding: clamp(18px, 3vw, 30px); background: white; border: 1px solid #d5e0ee; border-radius: 12px; }
+    header { border-left: 4px solid #1d6698; }
+    section { scroll-margin-top: 16px; }
+    h1, h2, h3 { margin: 0 0 10px; line-height: 1.25; }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); }
+    h3 { margin-top: 20px; font-size: 1.05rem; }
+    p { margin: 0 0 12px; }
+    li + li { margin-top: 5px; }
+    .path { color: #475569; font-size: .92rem; }
+    .flow { background: #e7f2fc; border: 1px solid #bdd5eb; border-radius: 6px; color: #164e75; padding: 8px 12px; font-weight: 600; }
+    .tag { display: inline-block; border-radius: 18px; padding: 2px 10px; font-size: .85rem; }
+    .done { background: #e4f6ea; color: #17613b; }
+    .open { background: #fce9e9; color: #8a2727; }
+    .check { background: #fff3d4; color: #794800; }
+    .table-wrap { overflow-x: auto; }
+    .callout { border-left: 4px solid #1d6698; background: #edf5fc; padding: 12px 16px; margin: 16px 0; }
+    .callout p:last-child { margin-bottom: 0; }
+    .steps { padding-left: 1.4rem; }
+    .steps li { margin-block: 8px; }
+    code { overflow-wrap: anywhere; }
+    @media print {
+      body { background: white; }
+      .layout { display: block; }
+      aside { display: none; }
+      main { max-width: none; padding: 0; }
+      h2, h3 { break-after: avoid; }
+      tr { break-inside: avoid; }
+      table { min-width: 0; }
+    }
+    table { width: 100%; min-width: 460px; border-collapse: collapse; }
+    th, td { border: 1px solid #d5e0ee; padding: 8px 10px; text-align: left; vertical-align: top; }
+    thead th { background: #e3edf8; color: #164e75; }
+    @media (max-width: 740px) {
+      .layout { display: block; }
+      aside { position: static; height: auto; }
+      nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <strong>Aryaman ERP</strong>
+    <nav aria-label="Salary guide">
+      <a href="#start">Start here</a>
+      <a href="#structure">Salary Structure</a>
+      <a href="#pay-days">Pay Days</a>
+      <a href="#templates">Salary Templates</a>
+      <a href="#register">Salary Register</a>
+      <a href="#corrections">Clear, delete, and correct payroll</a>
+      <a href="#advances">Advances Tracker</a>
+      <a href="#batches">Payment Batches</a>
+      <a href="#payouts">Final Payouts</a>
+      <a href="#payslips">Payslips</a>
+      <a href="#rollout">Rollout verification</a>
+    </nav>
+  </aside>
+  <main>
+    <header id="start">
+      <h1>Salary workflow and checklist</h1>
+      <p class="path">Administration → Salary · <time datetime="2026-12-16">16 December 2026</time></p>
+      <p>Follow one employee through one payroll month before processing the full Register. Use the employee code to match Salary Structure, Pay Days, Excel and the imported record.</p>
+      <p class="flow">Salary Structure → Pay Days → Salary Templates → Salary Register → Payment Batches → Payslips</p>
+      <p>Use Advances Tracker for approved recoveries and Final Payouts for exit settlements.</p>
+    </header>
+    <section id="structure">
+      <h2>1. Salary Structure</h2>
+      <p class="flow">Find the employee → Check effective dates → Add or edit the rate</p>
+      <p>Actual Salary is the agreed full-month gross rate. Basic and allowances come from Excel. Edit an unused structure to fix the amount or dates. Once payroll has used it, keep the historical record and add the replacement rate with its own effective date. Deactivate the old structure through the structure workflow. New rate changes start on the first of the month. Export flags conflicting legacy rates for unpaid payroll.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Export the month before and after a rate change. Confirm each uses the intended rate and a used structure is protected.</p>
+    </section>
+    <section id="pay-days">
+      <h2>2. Pay Days</h2>
+      <p class="flow">Select month and year → Load → Review Daily Attendance → Check Monthly Totals</p>
+      <p>Use Daily Attendance to see the dates contributing to Payable Days. Open a badge for its breakdown. Use Monthly Totals to review differences. Correct errors in Attendance Register or Leave Applications and reload the period. Approved paid leave, including paid Birthday Leave and Comp Off, can contribute to payable days. Missing, Absent, and Unpaid Leave can reduce the total. A day with 0.5 Present and 0.5 Absent contributes 0.5 payable day.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Match the export to Pay Days by employee code for the same month, including an eligible leaver and a half-day attendance split.</p>
+    </section>
+    <section id="templates">
+      <h2>3. Salary Templates</h2>
+      <p class="flow">Upload a named workbook → Preview → Activate → Select it when exporting</p>
+      <p>Use this page below Pay Days when the workbook formulas or layout change. The eye previews the version. Use the status action to deactivate or reactivate an uploaded template. The default template is available as a fallback.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Preview a template after uploading it. Confirm an inactive version is unavailable for new exports and reactivation restores it.</p>
+    </section>
+    <section id="register">
+      <h2>4. Salary Register</h2>
+      <p class="flow">Apply the period → Export Excel → Review workbook → Import → Verify → Finalize Payroll</p>
+      <p>The app supplies Actual Salary and Pay Days. Excel calculates Gross Salary, Basic, allowances, deductions, advances and Total Payable. Final payroll figures come from the completed workbook. Keep the exported app-controlled inputs and period intact. Import checks the workbook and protects ineligible payroll rows. Export covers the same employees as Pay Days and shows missing and fallback rate warnings in Remarks. Review those warnings and confirm the approved advance before import.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>For a dummy period, compare Actual Salary, Pay Days and Total Payable by employee code. Try importing a workbook under the wrong month. Confirm a valid import can be verified and finalized.</p>
+    </section>
+    <section id="corrections">
+      <h2>5. Clear, delete, and correct payroll</h2>
+      <p class="flow">Identify the affected row or month → Check its status → Correct the source → Export and import again</p>
+      <p>Delete Salary Record removes one eligible row. Clear Month Import applies to the selected payroll period, including rows hidden by list filters. A protected imported row can block the month clear. Re-import updates matching editable rows. Omitted employees keep their existing rows. If Sync finds that imported Pay Days changed, it flags the salary for re-import. Export a fresh workbook and verify the corrected import before finalization. Use Reopen with a reason for eligible finalized and unpaid payroll. Reopening clears the release flag. Processing and Paid records are protected. A separate adjustment workflow for already-paid payroll remains open.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>In dummy payroll, change attendance after import. Confirm Sync flags the changed row and a fresh import lets you review it again. Single-row delete and month clear were already verified with dummy data.</p>
+    </section>
+    <section id="advances">
+      <h2>6. Advances Tracker</h2>
+      <p class="flow">Approve the advance and recovery schedule → Export payroll → Record payment → Review recovery history</p>
+      <p>The export includes the approved recovery due for the selected month, capped at the outstanding balance. Payment records the recovery against the correct advance. An Excel import alone leaves the outstanding balance intact. If approved recovery changes before payment, reconcile it before marking salary paid.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Import the same workbook twice and verify the advance balance stays the same. Mark one test salary paid and confirm the tracker shows exactly one recovery against the correct advance.</p>
+    </section>
+    <section id="batches">
+      <h2>7. Payment Batches</h2>
+      <p class="flow">Finalize salary → Create batch → Confirm payment externally → Mark selected employees paid</p>
+      <p>A new batch captures the exact salary rows and amounts. Record the payment reference and mark the rows that were fully paid. The remaining rows stay Processing until they are paid or cancelled. Cancelling unpaid members returns them to Pending and preserves paid members and batch history. Partial payment is supported across employee rows. Older batches without recorded membership require manual reconciliation.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Create a two-employee test batch. Record payment for one employee, cancel the other, and check the Register and batch history.</p>
+    </section>
+    <section id="payouts">
+      <h2>8. Final Payouts</h2>
+      <p class="flow">Create Draft → Review settlement → Approve → Record payment and reference</p>
+      <p>Enter the exit settlement components and recoveries. Review the Final Net Payable against regular salary for the exit month and outstanding advances. Approval and payment are distinct steps. The workflow checks for overlapping salary and advance recovery. Recording payment posts eligible settlement recoveries to the tracker.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Approve a dummy settlement, check that overlapping regular salary is flagged, then record payment and review the reference and recovery history.</p>
+    </section>
+    <section id="payslips">
+      <h2>9. Payslips</h2>
+      <p class="flow">Finalize payroll → Release Payslip → Open My Payslip → Print or save PDF</p>
+      <p>The updated payslip uses the Aryaman symbol and the new earnings, deductions and signature layout. New payroll imports save the attendance breakdown used for that period. Older slips may have missing attendance details. Separate gross component amounts show a dash when the workbook has no pre-proration amounts. Release and payment are separate actions. Clear Headers and footers in the browser print dialog to omit the browser’s URL, date and page number.</p>
+      <h3><span class="tag check">What to check</span></h3>
+      <p>Open a newly imported and released payslip. Compare its Days Paid, attendance breakdown and net pay with the approved payroll, then check the print preview.</p>
+    </section>
+    <section id="rollout">
+      <h2>Rollout verification</h2>
+      <p>The payroll changes passed the Release build. Apply these database scripts manually before running the new workflows in the test database.</p>
+      <ul>
+        <li><a href="ADD_SALARY_ATTENDANCE_SNAPSHOT.sql">Salary attendance snapshot</a></li>
+        <li><a href="CREATE_SALARY_PAYMENT_BATCH_ITEMS.sql">Payment batch membership</a></li>
+        <li><a href="CREATE_SALARY_ADVANCE_RECOVERY.sql">Advance recovery history</a></li>
+        <li><a href="ADD_FINAL_PAYOUT_PAYMENT.sql">Final payout payment fields</a></li>
+      </ul>
+      <p>End-to-end browser and database verification is pending. The checks above cover the current workflows.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>
