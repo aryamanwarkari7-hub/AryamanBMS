@@ -1,69 +1,69 @@
 (function () {
-    if (window.__bmsDwrInitialized) return;
-    window.__bmsDwrInitialized = true;
+  if (window.__bmsDwrInitialized) return;
+  window.__bmsDwrInitialized = true;
 
-    document.addEventListener("DOMContentLoaded", function () {
-        var workDetailsBody = document.getElementById("workDetailsBody");
-        var nextDayPlansBody = document.getElementById("nextDayPlansBody");
-        var btnAddDetail = document.getElementById("btnAddDetail");
-        var btnAddPlan = document.getElementById("btnAddPlan");
-        var btnImportPrevious = document.getElementById("btnImportPrevious");
-        var reportDateInput = document.getElementById("reportDateInput");
+  document.addEventListener("DOMContentLoaded", function () {
+    var workDetailsBody = document.getElementById("workDetailsBody");
+    var nextDayPlansBody = document.getElementById("nextDayPlansBody");
+    var btnAddDetail = document.getElementById("btnAddDetail");
+    var btnAddPlan = document.getElementById("btnAddPlan");
+    var btnImportPrevious = document.getElementById("btnImportPrevious");
+    var reportDateInput = document.getElementById("reportDateInput");
 
-        // 1. Recalculate totals
-        function recalculateTotals() {
-            var plannedSum = 0;
-            var actualSum = 0;
-            var estimatedSum = 0;
+    // 1. Recalculate totals
+    function recalculateTotals() {
+      var plannedSum = 0;
+      var actualSum = 0;
+      var estimatedSum = 0;
 
-            document.querySelectorAll(".planned-hours-input").forEach(function (inp) {
-                plannedSum += parseFloat(inp.value) || 0;
-            });
-            document.querySelectorAll(".actual-hours-input").forEach(function (inp) {
-                actualSum += parseFloat(inp.value) || 0;
-            });
-            document.querySelectorAll(".estimated-hours-input").forEach(function (inp) {
-                estimatedSum += parseFloat(inp.value) || 0;
-            });
+      document.querySelectorAll(".planned-hours-input").forEach(function (inp) {
+        plannedSum += parseFloat(inp.value) || 0;
+      });
+      document.querySelectorAll(".actual-hours-input").forEach(function (inp) {
+        actualSum += parseFloat(inp.value) || 0;
+      });
+      document.querySelectorAll(".estimated-hours-input").forEach(function (inp) {
+        estimatedSum += parseFloat(inp.value) || 0;
+      });
 
-            var totalPlannedEl = document.getElementById("totalPlannedDisplay");
-            var totalActualEl = document.getElementById("totalActualDisplay");
-            var totalEstimatedEl = document.getElementById("totalEstimatedDisplay");
+      var totalPlannedEl = document.getElementById("totalPlannedDisplay");
+      var totalActualEl = document.getElementById("totalActualDisplay");
+      var totalEstimatedEl = document.getElementById("totalEstimatedDisplay");
 
-            if (totalPlannedEl) totalPlannedEl.textContent = plannedSum.toFixed(2) + " hrs";
-            if (totalActualEl) totalActualEl.textContent = actualSum.toFixed(2) + " hrs";
-            if (totalEstimatedEl) totalEstimatedEl.textContent = estimatedSum.toFixed(2) + " hrs";
-        }
+      if (totalPlannedEl) totalPlannedEl.textContent = plannedSum.toFixed(2) + " hrs";
+      if (totalActualEl) totalActualEl.textContent = actualSum.toFixed(2) + " hrs";
+      if (totalEstimatedEl) totalEstimatedEl.textContent = estimatedSum.toFixed(2) + " hrs";
+    }
 
-        // 2. Row builders & helpers
-        function escapeHtml(str) {
-            return String(str == null ? "" : str)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
-        }
+    // 2. Row builders & helpers
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
-        function reindexBody(tbody) {
-            if (!tbody) return;
-            tbody.querySelectorAll("tr").forEach(function (tr, i) {
-                var sr = tr.querySelector(".sr-no");
-                if (sr) sr.textContent = i + 1;
+    function reindexBody(tbody) {
+      if (!tbody) return;
+      tbody.querySelectorAll("tr").forEach(function (tr, i) {
+        var sr = tr.querySelector(".sr-no");
+        if (sr) sr.textContent = i + 1;
 
-                tr.querySelectorAll("input, select").forEach(function (input) {
-                    var name = input.getAttribute("name");
-                    if (name) {
-                        input.setAttribute("name", name.replace(/\[\d+\]/, "[" + i + "]"));
-                    }
-                });
-            });
-        }
+        tr.querySelectorAll("input, select").forEach(function (input) {
+          var name = input.getAttribute("name");
+          if (name) {
+            input.setAttribute("name", name.replace(/\[\d+\]/, "[" + i + "]"));
+          }
+        });
+      });
+    }
 
-        function createDetailRow(index, data) {
-            var d = data || {};
-            var row = document.createElement("tr");
-            row.className = "work-detail-row";
-            row.innerHTML = `
+    function createDetailRow(index, data) {
+      var d = data || {};
+      var row = document.createElement("tr");
+      row.className = "work-detail-row";
+      row.innerHTML = `
                 <td class="text-center align-middle sr-no">${index + 1}</td>
                 <td>
                     <input type="text" name="WorkDetails[${index}].ProjectName" value="${escapeHtml(d.projectName)}" class="app-input app-input-sm" placeholder="Project name" required />
