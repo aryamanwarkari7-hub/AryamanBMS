@@ -307,16 +307,40 @@
    ============================================================ */
 
 /* Table Column Widths */
-.dwr-col-sr { width: 50px; text-align: center; }
-.dwr-col-date { width: 120px; }
-.dwr-col-emp { width: 180px; }
-.dwr-col-project { width: 180px; }
-.dwr-col-activity { width: 220px; }
-.dwr-col-hours { width: 110px; text-align: right; }
-.dwr-col-priority { width: 110px; text-align: center; }
-.dwr-col-deps { width: 150px; }
-.dwr-col-issues { width: 160px; }
-.dwr-col-action { width: 60px; text-align: center; }
+.dwr-col-sr {
+  width: 50px;
+  text-align: center;
+}
+.dwr-col-date {
+  width: 120px;
+}
+.dwr-col-emp {
+  width: 180px;
+}
+.dwr-col-project {
+  width: 180px;
+}
+.dwr-col-activity {
+  width: 220px;
+}
+.dwr-col-hours {
+  width: 110px;
+  text-align: right;
+}
+.dwr-col-priority {
+  width: 110px;
+  text-align: center;
+}
+.dwr-col-deps {
+  width: 150px;
+}
+.dwr-col-issues {
+  width: 160px;
+}
+.dwr-col-action {
+  width: 60px;
+  text-align: center;
+}
 
 /* Detail Meta Bar (Matches Index Filter Card Exactly) */
 .dwr-detail-meta-row {
@@ -421,4 +445,30 @@
   .dwr-summary-grid-5 {
     grid-template-columns: 1fr;
   }
+}
+
+#dwrExcelPasteModal textarea.app-input {
+  min-height: 6rem;
+  padding-block: 0.625rem;
+  resize: vertical;
+}
+
+.dwr-quick-note #dwrQuickWorkNote {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 5.5rem;
+  padding: 0.625rem 0.75rem;
+  resize: vertical;
+}
+
+.dwr-quick-note .dwr-quick-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.dwr-quick-note #dwrAddQuickWorkNote {
+  margin-inline-start: auto;
 }

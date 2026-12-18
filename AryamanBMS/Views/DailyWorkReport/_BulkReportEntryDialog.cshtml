@@ -1,0 +1,36 @@
+<div class="modal fade" id="dwrExcelPasteModal" tabindex="-1" aria-labelledby="dwrExcelPasteModalLabel"
+     aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title h5 mb-1" id="dwrExcelPasteModalLabel">Paste from Excel</h2>
+                    <p id="dwrExcelPasteTargetLabel" class="small text-muted mb-0"></p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Copy cells directly from Excel in the existing column order.
+                    For a full-day block, include the work and next-day plan headings.
+                </p>
+
+                <label for="dwrExcelPasteTextarea" class="form-label">Copied Excel cells</label>
+                <textarea id="dwrExcelPasteTextarea" class="app-input" rows="5"></textarea>
+
+                <p id="dwrBulkMessage" class="small mt-3 mb-0" aria-live="polite"></p>
+                <section id="dwrBulkPreview" class="border rounded-3 p-3 mt-3" hidden aria-label="Entries to append">
+                    <h3 class="h6 mb-2">Preview</h3>
+                    <div id="dwrBulkPreviewRows"></div>
+                </section>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-app btn-secondary-app" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn-app btn-secondary-app" id="dwrBulkPreviewButton">Preview Entries</button>
+                <button type="button" class="btn-app btn-primary-app" id="btnConfirmExcelPaste" disabled>Append Entries</button>
+            </div>
+        </div>
+    </div>
+</div>
